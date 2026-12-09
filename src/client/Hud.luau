@@ -1,0 +1,369 @@
+-- Everything on the player's screen: coins, rolls, rock collection, race timer, announcements.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local RockData = require(Shared:WaitForChild("RockData"))
+
+local Hud = {}
+
+local player = Players.LocalPlayer
+local FONT = Enum.Font.FredokaOne
+local DARK = Color3.fromRGB(30, 30, 45)
+local WHITE = Color3.new(1, 1, 1)
+local GOLD = Color3.fromRGB(255, 210, 70)
+
+-- Small helper: new("Frame", { props }, { children })
+local function new(className, props, children)
+	local inst = Instance.new(className)
+	for key, value in props do
+		if key ~= "Parent" then
+			inst[key] = value
+		end
+	end
+	for _, child in children or {} do
+		child.Parent = inst
+	end
+	inst.Parent = props.Parent
+	return inst
+end
+
+local function rounded(radius)
+	return new("UICorner", { CornerRadius = radius or UDim.new(0, 12) })
+end
+
+local function outline(thickness)
+	return new("UIStroke", { Thickness = thickness or 3, Color = DARK, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+end
+
+local function text(props)
+	props.BackgroundTransparency = 1
+	props.Font = FONT
+	props.TextColor3 = props.TextColor3 or WHITE
+	props.TextScaled = true
+	return new("TextLabel", props, { new("UIStroke", { Thickness = 2, Color = DARK }) })
+end
+
+local function formatNumber(n)
+	local s = tostring(math.floor(n))
+	local withCommas = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	if withCommas:sub(1, 1) == "," then
+		withCommas = withCommas:sub(2)
+	end
+	return withCommas
+end
+
+-- A little rock face made of UI circles. Returns the body frame.
+local function rockFace(size, parent)
+	local circle = UDim.new(0.5, 0)
+	local body = new("Frame", {
+		Name = "Face",
+		Size = UDim2.fromOffset(size, size),
+		BackgroundColor3 = Color3.fromRGB(140, 140, 145),
+		Parent = parent,
+	}, { rounded(circle), outline(2) })
+	for _, x in { 0.32, 0.68 } do
+		new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(x, 0.42),
+			Size = UDim2.fromScale(0.17, 0.17),
+			BackgroundColor3 = Color3.fromRGB(20, 20, 25),
+			Parent = body,
+		}, { rounded(circle) })
+	end
+	for _, x in { 0.2, 0.8 } do
+		new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(x, 0.62),
+			Size = UDim2.fromScale(0.15, 0.1),
+			BackgroundColor3 = Color3.fromRGB(255, 140, 170),
+			BackgroundTransparency = 0.2,
+			Parent = body,
+		}, { rounded(circle) })
+	end
+	return body
+end
+
+function Hud.Start()
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+	local gui = new("ScreenGui", {
+		Name = "RollARockHud",
+		ResetOnSpawn = false,
+		Parent = player:WaitForChild("PlayerGui"),
+	})
+
+	---------------------------------------------------------------- Coins
+	local coinPanel = new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 12, 0.42, 0),
+		Size = UDim2.fromOffset(210, 78),
+		BackgroundColor3 = Color3.fromRGB(255, 190, 50),
+		Parent = gui,
+	}, { rounded(), outline() })
+	local coinLabel = text({ Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 40), Text = "0 coins", Parent = coinPanel })
+	local incomeLabel = text({
+		Position = UDim2.fromOffset(10, 46),
+		Size = UDim2.new(1, -20, 0, 24),
+		Text = "+0 / sec",
+		TextColor3 = Color3.fromRGB(255, 250, 220),
+		Parent = coinPanel,
+	})
+
+	local function refreshCoins()
+		local stats = player:FindFirstChild("leaderstats")
+		local coins = stats and stats:FindFirstChild("Coins")
+		coinLabel.Text = formatNumber(coins and coins.Value or 0) .. " coins"
+		incomeLabel.Text = "+" .. formatNumber(player:GetAttribute("Income") or 0) .. " / sec"
+	end
+	task.spawn(function()
+		local coins = player:WaitForChild("leaderstats"):WaitForChild("Coins")
+		coins.Changed:Connect(refreshCoins)
+		refreshCoins()
+	end)
+	player:GetAttributeChangedSignal("Income"):Connect(refreshCoins)
+
+	---------------------------------------------------------------- Rock collection
+	local rocksButton = new("TextButton", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 12, 0.42, 72),
+		Size = UDim2.fromOffset(210, 48),
+		BackgroundColor3 = Color3.fromRGB(120, 110, 200),
+		Font = FONT,
+		Text = "My Rocks",
+		TextColor3 = WHITE,
+		TextScaled = true,
+		Parent = gui,
+	}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }) })
+
+	local collection = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(440, 420),
+		BackgroundColor3 = Color3.fromRGB(60, 55, 90),
+		Visible = false,
+		Parent = gui,
+	}, { rounded(UDim.new(0, 16)), outline(4), new("UISizeConstraint", { MaxSize = Vector2.new(440, 420) }) })
+	text({ Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -80, 0, 40), Text = "My Rocks", TextXAlignment = Enum.TextXAlignment.Left, Parent = collection })
+	local closeButton = new("TextButton", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -10, 0, 10),
+		Size = UDim2.fromOffset(40, 40),
+		BackgroundColor3 = Color3.fromRGB(230, 80, 80),
+		Font = FONT,
+		Text = "X",
+		TextColor3 = WHITE,
+		TextScaled = true,
+		Parent = collection,
+	}, { rounded(), outline(2) })
+	local list = new("ScrollingFrame", {
+		Position = UDim2.fromOffset(12, 60),
+		Size = UDim2.new(1, -24, 1, -72),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 8,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = collection,
+	}, { new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+
+	rocksButton.Activated:Connect(function()
+		collection.Visible = not collection.Visible
+	end)
+	closeButton.Activated:Connect(function()
+		collection.Visible = false
+	end)
+
+	local hint = text({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -20),
+		Size = UDim2.new(0.8, 0, 0, 34),
+		Text = "Walk to the Rock Roller and press E to roll your first rock!",
+		TextColor3 = GOLD,
+		Parent = gui,
+	})
+
+	local inventory = {}
+	local function renderInventory()
+		for _, child in list:GetChildren() do
+			if child:IsA("Frame") then
+				child:Destroy()
+			end
+		end
+
+		local owned = {}
+		for rockId, count in inventory do
+			local rock = RockData.ById[rockId]
+			if rock and count > 0 then
+				table.insert(owned, { rock = rock, rarity = RockData.GetRarity(rockId), count = count })
+			end
+		end
+		table.sort(owned, function(a, b)
+			if a.rarity.Order ~= b.rarity.Order then
+				return a.rarity.Order > b.rarity.Order
+			end
+			return a.rock.Name < b.rock.Name
+		end)
+
+		hint.Visible = #owned == 0
+		if #owned == 0 then
+			text({ Size = UDim2.new(1, 0, 0, 30), Text = "No rocks yet. Go roll one!", Parent = new("Frame", { Size = UDim2.new(1, -10, 0, 30), BackgroundTransparency = 1, Parent = list }) })
+			return
+		end
+
+		for i, entry in owned do
+			local row = new("Frame", {
+				LayoutOrder = i,
+				Size = UDim2.new(1, -10, 0, 60),
+				BackgroundColor3 = Color3.fromRGB(85, 80, 120),
+				Parent = list,
+			}, { rounded(), new("UIStroke", { Thickness = 2, Color = entry.rarity.Color }) })
+			local face = rockFace(44, row)
+			face.Position = UDim2.fromOffset(8, 8)
+			face.BackgroundColor3 = entry.rock.Color
+			text({ Position = UDim2.fromOffset(62, 6), Size = UDim2.new(1, -150, 0, 26), Text = entry.rock.Name, TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
+			text({ Position = UDim2.fromOffset(62, 32), Size = UDim2.new(1, -150, 0, 20), Text = entry.rarity.Name, TextColor3 = entry.rarity.Color, TextXAlignment = Enum.TextXAlignment.Left, Parent = row })
+			text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 6), Size = UDim2.fromOffset(80, 26), Text = "x" .. entry.count, TextXAlignment = Enum.TextXAlignment.Right, Parent = row })
+			text({
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -10, 0, 32),
+				Size = UDim2.fromOffset(80, 20),
+				Text = "+" .. formatNumber(entry.rarity.Income * entry.count) .. "/s",
+				TextColor3 = GOLD,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				Parent = row,
+			})
+		end
+	end
+
+	remotes:WaitForChild("InventoryUpdate").OnClientEvent:Connect(function(rocks)
+		inventory = rocks
+		renderInventory()
+	end)
+	task.spawn(function()
+		inventory = remotes:WaitForChild("GetInventory"):InvokeServer()
+		renderInventory()
+	end)
+
+	---------------------------------------------------------------- Roll result popup
+	local popup = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.45),
+		Size = UDim2.fromOffset(300, 250),
+		BackgroundColor3 = Color3.fromRGB(60, 55, 90),
+		Visible = false,
+		Parent = gui,
+	}, { rounded(UDim.new(0, 16)), outline(4) })
+	local popupScale = new("UIScale", { Parent = popup })
+	local popupStroke = popup:FindFirstChildOfClass("UIStroke")
+	local popupTitle = text({ Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 0, 32), Text = "Rolling...", Parent = popup })
+	local popupFace = rockFace(100, popup)
+	popupFace.AnchorPoint = Vector2.new(0.5, 0)
+	popupFace.Position = UDim2.new(0.5, 0, 0, 50)
+	local popupName = text({ Position = UDim2.fromOffset(10, 158), Size = UDim2.new(1, -20, 0, 32), Text = "", Parent = popup })
+	local popupRarity = text({ Position = UDim2.fromOffset(10, 190), Size = UDim2.new(1, -20, 0, 24), Text = "", Parent = popup })
+	local popupIncome = text({ Position = UDim2.fromOffset(10, 216), Size = UDim2.new(1, -20, 0, 22), Text = "", TextColor3 = GOLD, Parent = popup })
+
+	local function showRock(rock, revealed)
+		local rarity = RockData.RarityByName[rock.Rarity]
+		popupFace.BackgroundColor3 = rock.Color
+		popupName.Text = rock.Name
+		popupRarity.Text = revealed and rarity.Name or "?"
+		popupRarity.TextColor3 = rarity.Color
+		popupIncome.Text = revealed and ("+" .. rarity.Income .. " coins / sec") or ""
+		popupStroke.Color = revealed and rarity.Color or DARK
+	end
+
+	local rollToken = 0
+	remotes:WaitForChild("RollResult").OnClientEvent:Connect(function(rockId)
+		local rock = RockData.ById[rockId]
+		if not rock then
+			return
+		end
+		rollToken += 1
+		local token = rollToken
+
+		popup.Visible = true
+		popupTitle.Text = "Rolling..."
+		for i = 1, 12 do
+			if token ~= rollToken then
+				return
+			end
+			showRock(RockData.Rocks[math.random(#RockData.Rocks)], false)
+			task.wait(0.05 + i * 0.012)
+		end
+		if token ~= rollToken then
+			return
+		end
+
+		popupTitle.Text = "You got..."
+		showRock(rock, true)
+		popupScale.Scale = 0.6
+		TweenService:Create(popupScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+
+		task.wait(2.5)
+		if token == rollToken then
+			popup.Visible = false
+		end
+	end)
+
+	---------------------------------------------------------------- Race timer
+	local timerLabel = text({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.fromOffset(360, 34),
+		Text = "",
+		Parent = gui,
+	})
+	local elapsed = 0
+	RunService.Heartbeat:Connect(function(dt)
+		elapsed += dt
+		if elapsed < 0.2 then
+			return
+		end
+		elapsed = 0
+		if workspace:GetAttribute("RaceActive") then
+			timerLabel.Text = "RACE IN PROGRESS!"
+			timerLabel.TextColor3 = GOLD
+			return
+		end
+		local nextRace = workspace:GetAttribute("NextRaceTime")
+		if not nextRace then
+			timerLabel.Text = ""
+			return
+		end
+		local seconds = math.max(0, math.floor(nextRace - workspace:GetServerTimeNow()))
+		timerLabel.Text = string.format("Next Rock Race in %d:%02d", seconds // 60, seconds % 60)
+		timerLabel.TextColor3 = seconds <= 10 and GOLD or WHITE
+	end)
+
+	---------------------------------------------------------------- Big announcements
+	local banner = text({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.2),
+		Size = UDim2.new(0.8, 0, 0, 130),
+		Text = "",
+		TextColor3 = GOLD,
+		Visible = false,
+		Parent = gui,
+	})
+	banner:FindFirstChildOfClass("UIStroke").Thickness = 3
+	local bannerScale = new("UIScale", { Parent = banner })
+	local bannerToken = 0
+	remotes:WaitForChild("Announce").OnClientEvent:Connect(function(message, duration)
+		bannerToken += 1
+		local token = bannerToken
+		banner.Text = message
+		banner.Visible = true
+		bannerScale.Scale = 0.7
+		TweenService:Create(bannerScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		task.wait(duration or 3)
+		if token == bannerToken then
+			banner.Visible = false
+		end
+	end)
+end
+
+return Hud

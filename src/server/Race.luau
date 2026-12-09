@@ -1,0 +1,318 @@
+-- The Great Rock Roll: everyone's best rock races down a big hill.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = require(script.Parent.Remotes)
+local PlayerData = require(script.Parent.PlayerData)
+local RockModel = require(script.Parent.RockModel)
+
+local Race = {}
+
+-- Hill shape: top and bottom of the ramp (the middle of its surface)
+local TOP = Vector3.new(120, 200, -420)
+local BOTTOM = Vector3.new(120, 2, 420)
+local WIDTH = 50
+local BALL_SIZE = 4
+
+local LENGTH = (BOTTOM - TOP).Magnitude
+-- Ramp's CFrame: its front (-Z) points downhill, +Z is the top end
+local TRACK = CFrame.lookAt((TOP + BOTTOM) / 2, BOTTOM)
+
+local finishLine = nil
+local rocksModel = nil
+local active = false
+local currentBalls = {} -- [player] = ball
+
+local function part(parent, props)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	for key, value in props do
+		p[key] = value
+	end
+	p.Parent = parent
+	return p
+end
+
+local function ordinal(n)
+	local endings = { "st", "nd", "rd" }
+	local lastTwo = n % 100
+	if lastTwo >= 11 and lastTwo <= 13 then
+		return n .. "th"
+	end
+	return n .. (endings[n % 10] or "th")
+end
+
+function Race.BuildTrack()
+	local hill = Instance.new("Model")
+	hill.Name = "RaceHill"
+	hill.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+
+	local wood = Color3.fromRGB(125, 95, 65)
+	local stone = Color3.fromRGB(115, 115, 120)
+
+	part(hill, {
+		Name = "Ramp",
+		Size = Vector3.new(WIDTH, 2, LENGTH),
+		CFrame = TRACK,
+		Color = Color3.fromRGB(95, 165, 75),
+		Material = Enum.Material.Grass,
+	})
+	for _, side in { -1, 1 } do
+		part(hill, {
+			Name = "SideWall",
+			Size = Vector3.new(2, 12, LENGTH),
+			CFrame = TRACK * CFrame.new(side * (WIDTH / 2 + 1), 5, 0),
+			Color = wood,
+			Material = Enum.Material.WoodPlanks,
+		})
+	end
+	part(hill, {
+		Name = "BackWall",
+		Size = Vector3.new(WIDTH + 4, 12, 2),
+		CFrame = TRACK * CFrame.new(0, 5, LENGTH / 2 + 1),
+		Color = wood,
+		Material = Enum.Material.WoodPlanks,
+	})
+
+	-- Boulders scattered down the hill (same layout every time)
+	local rng = Random.new(42)
+	for _ = 1, 25 do
+		local z = LENGTH / 2 - 80 - rng:NextNumber() * (LENGTH - 140)
+		local x = rng:NextNumber(-WIDTH / 2 + 4, WIDTH / 2 - 4)
+		part(hill, {
+			Name = "Boulder",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * rng:NextNumber(4, 7),
+			CFrame = TRACK * CFrame.new(x, 1, z),
+			Color = stone,
+			Material = Enum.Material.Rock,
+		})
+	end
+
+	-- Logs blocking half the track, alternating sides, so you have to steer
+	local logCount = 6
+	for i = 1, logCount do
+		local z = LENGTH / 2 - 60 - (LENGTH - 140) * (i / (logCount + 1))
+		local side = (i % 2 == 0) and 1 or -1
+		part(hill, {
+			Name = "Log",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(WIDTH / 2, 3, 3),
+			CFrame = TRACK * CFrame.new(side * WIDTH / 4, 2, z),
+			Color = wood,
+			Material = Enum.Material.Wood,
+		})
+	end
+
+	-- Flat finish area at the bottom
+	local floorTop = BOTTOM.Y + TRACK.UpVector.Y
+	local floorLength = 120
+	part(hill, {
+		Name = "FinishFloor",
+		Size = Vector3.new(WIDTH + 20, 2, floorLength),
+		CFrame = CFrame.new(BOTTOM.X, floorTop - 1, BOTTOM.Z + floorLength / 2),
+		Color = Color3.fromRGB(200, 190, 160),
+		Material = Enum.Material.Sand,
+	})
+	for _, side in { -1, 1 } do
+		part(hill, {
+			Name = "FinishWall",
+			Size = Vector3.new(2, 8, floorLength),
+			CFrame = CFrame.new(BOTTOM.X + side * (WIDTH / 2 + 11), floorTop + 4, BOTTOM.Z + floorLength / 2),
+			Color = wood,
+			Material = Enum.Material.WoodPlanks,
+		})
+	end
+	part(hill, {
+		Name = "EndWall",
+		Size = Vector3.new(WIDTH + 24, 8, 2),
+		CFrame = CFrame.new(BOTTOM.X, floorTop + 4, BOTTOM.Z + floorLength + 1),
+		Color = wood,
+		Material = Enum.Material.WoodPlanks,
+	})
+
+	finishLine = part(hill, {
+		Name = "FinishLine",
+		Size = Vector3.new(WIDTH + 20, 16, 4),
+		CFrame = CFrame.new(BOTTOM.X, floorTop + 8, BOTTOM.Z + 20),
+		Color = Color3.new(1, 1, 1),
+		Material = Enum.Material.Neon,
+		Transparency = 0.7,
+		CanCollide = false,
+	})
+	RockModel.AddLabel(finishLine, "FINISH", Color3.fromRGB(255, 220, 90), 11).MaxDistance = 400
+
+	local startMarker = part(hill, {
+		Name = "StartMarker",
+		Size = Vector3.new(1, 1, 1),
+		CFrame = TRACK * CFrame.new(0, 10, LENGTH / 2 - 5),
+		Transparency = 1,
+		CanCollide = false,
+	})
+	RockModel.AddLabel(startMarker, "THE GREAT ROCK ROLL", Color3.fromRGB(255, 220, 90), 6).MaxDistance = 600
+
+	hill.Parent = workspace
+
+	rocksModel = Instance.new("Model")
+	rocksModel.Name = "RaceRocks"
+	rocksModel.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	rocksModel.Parent = workspace
+end
+
+function Race.IsActive()
+	return active
+end
+
+-- Stop the player's character from walking around while they steer their rock.
+local function setFrozen(player, frozen)
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	if frozen then
+		humanoid:SetAttribute("SavedWalkSpeed", humanoid.WalkSpeed)
+		humanoid:SetAttribute("SavedJumpPower", humanoid.JumpPower)
+		humanoid:SetAttribute("SavedJumpHeight", humanoid.JumpHeight)
+		humanoid.WalkSpeed = 0
+		humanoid.JumpPower = 0
+		humanoid.JumpHeight = 0
+	elseif humanoid:GetAttribute("SavedWalkSpeed") then
+		humanoid.WalkSpeed = humanoid:GetAttribute("SavedWalkSpeed")
+		humanoid.JumpPower = humanoid:GetAttribute("SavedJumpPower")
+		humanoid.JumpHeight = humanoid:GetAttribute("SavedJumpHeight")
+	end
+end
+
+local function runRace()
+	local racers = {}
+	for _, player in Players:GetPlayers() do
+		if PlayerData.Get(player) then
+			table.insert(racers, player)
+		end
+	end
+	if #racers == 0 then
+		return
+	end
+
+	Remotes.Announce:FireAllClients("THE GREAT ROCK ROLL IS STARTING!", 3)
+
+	-- Line everyone's best rock up at the top
+	local perRow = 8
+	local spacing = (WIDTH - 10) / (perRow - 1)
+	for i, player in racers do
+		local column = (i - 1) % perRow
+		local row = math.floor((i - 1) / perRow)
+		local x = -WIDTH / 2 + 5 + column * spacing
+		local z = LENGTH / 2 - 6 - row * 7
+
+		local ball = RockModel.Create(player:GetAttribute("BestRock") or "PebblePete", BALL_SIZE)
+		ball.Name = "RaceRock_" .. player.UserId
+		ball:SetAttribute("OwnerUserId", player.UserId)
+		ball.Anchored = true
+		ball.CustomPhysicalProperties = PhysicalProperties.new(1.5, 0.4, 0.3) -- density, friction, bounciness
+		ball.CFrame = TRACK * CFrame.new(x, 1 + BALL_SIZE / 2 + 0.2, z)
+		RockModel.AddLabel(ball, player.DisplayName, Color3.new(1, 1, 1))
+		ball.Parent = rocksModel
+
+		currentBalls[player] = ball
+		setFrozen(player, true)
+		Remotes.RaceBall:FireClient(player, true)
+	end
+
+	task.wait(3)
+	for n = Config.RaceCountdown, 1, -1 do
+		Remotes.Announce:FireAllClients(tostring(n), 1)
+		task.wait(1)
+	end
+	Remotes.Announce:FireAllClients("GO! Steer with A and D", 2)
+
+	for player, ball in currentBalls do
+		ball.Anchored = false
+		if player.Parent then
+			pcall(function()
+				ball:SetNetworkOwner(player) -- lets the player steer smoothly
+			end)
+		end
+	end
+
+	-- Watch the finish line
+	local finishOrder = {}
+	local finished = {}
+	local connection = finishLine.Touched:Connect(function(hit)
+		local userId = hit:GetAttribute("OwnerUserId")
+		local player = userId and Players:GetPlayerByUserId(userId)
+		if not player or finished[player] or currentBalls[player] ~= hit then
+			return
+		end
+		finished[player] = true
+		table.insert(finishOrder, player)
+		Remotes.Announce:FireAllClients(player.DisplayName .. " finished " .. ordinal(#finishOrder) .. "!", 2)
+	end)
+
+	local deadline = os.clock() + Config.RaceTimeLimit
+	while os.clock() < deadline do
+		local stillRacing = 0
+		for player in currentBalls do
+			if player.Parent and not finished[player] then
+				stillRacing += 1
+			end
+		end
+		if stillRacing == 0 then
+			break
+		end
+		task.wait(0.25)
+	end
+	connection:Disconnect()
+
+	-- Prizes
+	local medals = { "1st", "2nd", "3rd" }
+	local lines = {}
+	for place, player in finishOrder do
+		local reward = Config.RaceRewards[place] or Config.FinishReward
+		if player.Parent then
+			PlayerData.AddCoins(player, reward)
+			if place == 1 then
+				PlayerData.AddWin(player)
+			end
+		end
+		if medals[place] then
+			table.insert(lines, medals[place] .. ": " .. player.DisplayName .. " (+" .. reward .. " coins)")
+		end
+	end
+
+	if #finishOrder == 0 then
+		Remotes.Announce:FireAllClients("Nobody made it to the bottom!", 4)
+	else
+		Remotes.Announce:FireAllClients("RACE RESULTS\n" .. table.concat(lines, "\n"), 6)
+	end
+	task.wait(4)
+end
+
+-- Runs one whole race. Always cleans up, even if something goes wrong.
+function Race.Run()
+	if active then
+		return
+	end
+	active = true
+	workspace:SetAttribute("RaceActive", true)
+
+	local ok, err = pcall(runRace)
+	if not ok then
+		warn("[Roll a Rock] Race error: " .. tostring(err))
+	end
+
+	for player, ball in currentBalls do
+		ball:Destroy()
+		if player.Parent then
+			setFrozen(player, false)
+			Remotes.RaceBall:FireClient(player, false)
+		end
+	end
+	table.clear(currentBalls)
+
+	active = false
+	workspace:SetAttribute("RaceActive", false)
+end
+
+return Race

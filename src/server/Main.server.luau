@@ -1,1 +1,60 @@
+-- Starts everything on the server.
+local Players = game:GetService("Players")
+
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local Server = script.Parent
+local PlayerData = require(Server.PlayerData)
+local RollMachine = require(Server.RollMachine)
+local Pets = require(Server.Pets)
+local Race = require(Server.Race)
+
+RollMachine.Build()
+Race.BuildTrack()
+
+local function onPlayerAdded(player)
+	PlayerData.Load(player)
+	Pets.Track(player)
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, player)
+end
+Players.PlayerRemoving:Connect(PlayerData.SaveAndRelease)
+game:BindToClose(PlayerData.SaveAll)
+
+-- Rocks earn coins every second
+task.spawn(function()
+	while true do
+		task.wait(1)
+		PlayerData.PayIncome()
+	end
+end)
+
+-- Save everyone every 2 minutes, in case the server crashes
+task.spawn(function()
+	while true do
+		task.wait(120)
+		for _, player in Players:GetPlayers() do
+			if PlayerData.Get(player) then
+				task.spawn(PlayerData.Save, player)
+			end
+		end
+	end
+end)
+
+-- Race timer
+task.spawn(function()
+	local nextRace = workspace:GetServerTimeNow() + Config.FirstRaceDelay
+	workspace:SetAttribute("NextRaceTime", nextRace)
+	while true do
+		task.wait(1)
+		if workspace:GetServerTimeNow() >= nextRace then
+			Race.Run()
+			nextRace = workspace:GetServerTimeNow() + Config.RaceInterval
+			workspace:SetAttribute("NextRaceTime", nextRace)
+		end
+	end
+end)
+
 print("Roll a Rock: server started")
