@@ -134,12 +134,13 @@ return {
 	-- then paste its ID here. While an ID is 0, that pass shows "Coming soon".
 	-- Prices are set on the website; the shop shows the real price automatically.
 	Passes = {
-		DoubleCoins = { Id = 2117052512, Name = "Double Coins", Icon = "x2", Color = Color3.fromRGB(255, 195, 50), Description = "Earn 2x coins from mining. Forever!" },
+		DoubleCoins = { Id = 2117052512, Name = "Double Coins", Icon = "x2", Color = Color3.fromRGB(255, 195, 50), Description = "Earn 2x coins from mining. Forever!", Tag = "MOST POPULAR" },
 		AutoRoll = { Id = 2118012674, Name = "Auto Roll", Icon = "AUTO", Color = Color3.fromRGB(90, 170, 255), Description = "Press T at any roller and it keeps rolling for you." },
-		Lucky = { Id = 2117064747, Name = "Lucky", Icon = "LUCK", Color = Color3.fromRGB(90, 210, 100), Description = "Rare, Epic, Legendary and Mythic rocks are 1.5x as likely." },
+		Lucky = { Id = 2117064747, Name = "Lucky", Icon = "LUCK", Color = Color3.fromRGB(90, 210, 100), Description = "Rare, Epic, Legendary and Mythic rocks are 1.5x as likely.", Tag = "RARE ROCKS" },
 		ExtraSlot = { Id = 2118450682, Name = "Golden Mine Slot", Icon = "+1", Color = Color3.fromRGB(255, 170, 60), Description = "An extra mine slot on your plot that mines 25% faster." },
-		StarterBundle = { Id = 2117538715, Name = "Starter Bundle", Icon = "GIFT", Color = Color3.fromRGB(255, 110, 170), Description = "5,000 coins and 3 free Shiny Roller rolls. One time!" },
+		StarterBundle = { Id = 2117538715, Name = "Starter Bundle", Icon = "GIFT", Color = Color3.fromRGB(255, 110, 170), Description = "5,000 coins and 3 free Shiny Roller rolls. One time!", Tag = "STARTER DEAL" },
 	},
+	-- Tag = a ribbon on the shop card (like "BEST VALUE"); leave it out for none
 	PassOrder = { "StarterBundle", "DoubleCoins", "AutoRoll", "Lucky", "ExtraSlot" }, -- order in the shop
 
 	LuckyMultiplier = 1.5, -- Lucky pass: Rare and rarer rocks are this many times as likely
@@ -153,9 +154,9 @@ return {
 	CoinPacks = {
 		{ Id = 3742305333, Name = "Pouch of Coins", Minutes = 10, Min = 1000 },
 		{ Id = 3742413778, Name = "Bag of Coins", Minutes = 30, Min = 4000 },
-		{ Id = 3742413970, Name = "Chest of Coins", Minutes = 90, Min = 15000 },
+		{ Id = 3742413970, Name = "Chest of Coins", Minutes = 90, Min = 15000, Tag = "POPULAR" },
 		{ Id = 3742414320, Name = "Minecart of Coins", Minutes = 240, Min = 50000 },
-		{ Id = 3742414534, Name = "Vault of Coins", Minutes = 720, Min = 200000 },
+		{ Id = 3742414534, Name = "Vault of Coins", Minutes = 720, Min = 200000, Tag = "BEST VALUE" },
 	},
 
 	-- Offline earnings: while you're away your rocks keep mining at this fraction of their normal speed,
