@@ -21,18 +21,18 @@ local function stationDirection(i)
 	return Vector3.new(math.cos(angle), 0, math.sin(angle))
 end
 
--- Where a roller stands. Rollers are built with their front (+Z) facing out.
+-- Where a roller stands. Rollers are built with their front (+Z), so it faces the fountain.
 function Hub.RollerCFrame(index)
 	local direction = stationDirection(index)
 	local position = CENTER + direction * 29
-	return CFrame.lookAt(position, position - direction) -- so +Z points outward
+	return CFrame.lookAt(position, position + direction) -- so +Z points at the middle
 end
 
--- Where the Mutation Station stands. It's built with its front (-Z, the arch) facing out.
+-- Where the Mutation Station stands. Its front (-Z, the arch) faces the fountain.
 function Hub.StationCFrame()
 	local direction = stationDirection(STATION_COUNT)
-	local position = CENTER + direction * 36
-	return CFrame.lookAt(position, position + direction)
+	local position = CENTER + direction * 38
+	return CFrame.lookAt(position, position - direction)
 end
 
 local function part(parent, props)
