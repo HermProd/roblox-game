@@ -345,7 +345,7 @@ function Map.Build(track)
 	grass.Color = Color3.fromRGB(95, 225, 60)
 	grass.Material = Enum.Material.Plastic
 	grass.BottomSurface = Enum.SurfaceType.Smooth
-	applyStuds(grass, 4)
+	applyStuds(grass, 2)
 	grass.Parent = workspace
 
 	-- Move the default spawn point (if there is one) out of the middle; players get sent
@@ -353,6 +353,15 @@ function Map.Build(track)
 	for _, spawnPoint in workspace:GetDescendants() do
 		if spawnPoint:IsA("SpawnLocation") then
 			spawnPoint.CFrame = CFrame.new(HUB + Vector3.new(0, 0.5, 45))
+			-- hidden: nobody needs to see it
+			spawnPoint.Transparency = 1
+			spawnPoint.CanCollide = false
+			spawnPoint.CanQuery = false
+			for _, child in spawnPoint:GetChildren() do
+				if child:IsA("Decal") or child:IsA("Texture") then
+					child:Destroy()
+				end
+			end
 		end
 	end
 
@@ -379,7 +388,7 @@ function Map.Build(track)
 		p.Color = ROCK_COLORS[material]
 		p.Material = Enum.Material.Plastic
 		p.BottomSurface = Enum.SurfaceType.Smooth
-		applyStuds(p, 4, true)
+		applyStuds(p, 2, true)
 		p.Parent = canyon
 	end
 	for degrees = 0, 358, 4 do

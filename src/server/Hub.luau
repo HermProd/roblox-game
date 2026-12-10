@@ -163,10 +163,10 @@ function Hub.Build()
 
 	-- Plaza floor: light stone with darker rings
 	disc(model, "PlazaTrim", PLAZA_RADIUS + 1.5, 1, 0, Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic) -- white edge
-	disc(model, "Plaza", PLAZA_RADIUS, 1.1, 0.02, Color3.fromRGB(230, 222, 208), Enum.Material.SmoothPlastic)
-	disc(model, "PlazaRing", 46, 1.12, 0.03, Color3.fromRGB(205, 190, 170), Enum.Material.SmoothPlastic)
-	disc(model, "PlazaInner", 44, 1.14, 0.04, Color3.fromRGB(230, 222, 208), Enum.Material.SmoothPlastic)
-	disc(model, "PlazaCenter", 16, 1.16, 0.05, Color3.fromRGB(255, 200, 90), Enum.Material.SmoothPlastic)
+	disc(model, "Plaza", PLAZA_RADIUS, 1.1, 0.02, Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic)
+	disc(model, "PlazaRing", 46, 1.12, 0.03, Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic)
+	disc(model, "PlazaInner", 44, 1.14, 0.04, Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic)
+	disc(model, "PlazaCenter", 16, 1.16, 0.05, Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic)
 
 	-- Bright green checkerboard tiles with studs, like a classic cartoon floor
 	local TILE = 6
@@ -180,9 +180,9 @@ function Hub.Build()
 					Name = "PlazaTile",
 					Size = Vector3.new(TILE, 0.2, TILE),
 					CFrame = CFrame.new(CENTER + Vector3.new(x, 0.62, z)),
-					Color = (ix + iz) % 2 == 0 and Color3.fromRGB(115, 225, 75) or Color3.fromRGB(90, 200, 60),
+					Color = Color3.fromRGB(255, 255, 255), -- all white
 					Material = Enum.Material.Plastic,
-				}), 3)
+				}), 2)
 			end
 		end
 	end
@@ -221,7 +221,7 @@ function Hub.Build()
 			CFrame = CFrame.lookAt(middle + Vector3.new(0, 0.2, 0), to + Vector3.new(0, 0.2, 0)),
 			Color = Color3.fromRGB(255, 150, 45), -- bright orange path with white edges
 			Material = Enum.Material.Plastic,
-		}), 4)
+		}), 2)
 		for _, side in { -1, 1 } do
 			part(model, {
 				Name = "WalkwayEdge",
