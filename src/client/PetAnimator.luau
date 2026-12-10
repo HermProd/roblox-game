@@ -181,7 +181,12 @@ function PetAnimator.Start()
 					state.jump = -0.12 * (slot - 1) -- wait a moment, then jump
 				end
 				local personality = pet:GetAttribute("Personality") or "Bouncy"
-				target.CFrame = animate(state, personality, OFFSETS[slot] or OFFSETS[1], dt, clock, moving, idleTime)
+				local offset = OFFSETS[slot] or OFFSETS[1]
+				local offsetY = pet:GetAttribute("OffsetY") -- walking pets stay near the ground, flying ones float higher
+				if offsetY then
+					offset = Vector3.new(3, offsetY, offset.Z)
+				end
+				target.CFrame = animate(state, personality, offset, dt, clock, moving, idleTime)
 			end
 		end
 	end)

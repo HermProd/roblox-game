@@ -352,7 +352,7 @@ local function dockButton(label, icon, color, order, parent)
 		Size = UDim2.fromOffset(TILE, TILE),
 		Text = "",
 		AutoButtonColor = true,
-		Parent = parent or getDock((order or 0) <= 4 and "Left" or "Right"),
+		Parent = parent or getDock((order or 0) <= 4.5 and "Left" or "Right"),
 	}, { rounded(UDim.new(0, 16)), new("UIStroke", { Thickness = 3.5, Color = DARK, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
 	gloss(button, color)
 	-- a light inner border for a shiny edge

@@ -94,3 +94,11 @@ In Studio, buying it is a free test purchase, so you can try it safely.
 Saving only works after you publish the game and turn on
 **Game Settings → Security → Enable Studio Access to API Services**.
 Until then, progress resets each time you press Play.
+
+## Pets
+
+- Two **Pet Rollers** on the plaza: the Pet Roller (10,000 coins) and the Gem Pet Roller (200,000 coins, better odds).
+- 25 pets: 5 each of Common, Rare, Epic, Legendary and Mythic (cave and gem creatures). Pet list and odds: `src/shared/PetData.luau`, models: `src/shared/PetModels.luau`.
+- You can hold up to 10 pets. Sell extras at the **Sell Station** (Pets tab).
+- Equip one pet in the **Pets** menu: it follows you and boosts all your coin income.
+- Admin: `/pet <player> <pet name>` gives a pet.

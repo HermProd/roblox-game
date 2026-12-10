@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local RockData = require(ReplicatedStorage.Shared.RockData)
 local Customize = require(ReplicatedStorage.Shared.Customize)
+local PetData = require(ReplicatedStorage.Shared.PetData)
 local Remotes = require(script.Parent.Remotes)
 
 local PlayerData = {}
@@ -29,14 +30,26 @@ local function newData()
 	return { Coins = Config.StartingCoins, Wins = 0, Rocks = {}, Discovered = {} }
 end
 
--- How much more everything mines: Rock Index bonus, friends in the server, plot level, and x2 with Double Coins
+-- The equipped pet's boost (% more coins), or 0
+local function petBoost(data)
+	for _, pet in data.Pets or {} do
+		if pet.Uid == data.EquippedPet then
+			local info = PetData.ById[pet.Id]
+			return info and info.Boost or 0
+		end
+	end
+	return 0
+end
+
+-- How much more everything mines: Rock Index bonus, friends in the server, plot level, your pet,
+-- and x2 with Double Coins
 local function getMultiplier(player, data)
 	local plotLevel = Customize.GetLevel(data.Custom and data.Custom.Level).Bonus
 	local bonus = RockData.GetIndexBonus(data.Discovered, Config.IndexBonusPerRow)
 	local doubled = player:GetAttribute("DoubleCoins") and 2 or 1
 	local friends = player:GetAttribute("FriendCount") or 0
 	local friendBonus = math.min(friends * Config.FriendBoost.PerFriend, Config.FriendBoost.Max)
-	return (1 + bonus / 100) * (1 + friendBonus / 100) * (1 + plotLevel / 100) * doubled
+	return (1 + bonus / 100) * (1 + friendBonus / 100) * (1 + plotLevel / 100) * (1 + petBoost(data) / 100) * doubled
 end
 
 -- The Golden Mine Slot (Extra Slot game pass) comes after all the normal slots
@@ -147,6 +160,10 @@ local function save(player)
 			Receipts = data.Receipts, -- coin pack purchases already given (so none is given twice)
 			Daily = data.Daily, -- daily reward streak
 			Custom = data.Custom, -- plot customization: theme, skins, decorations, level, likes
+			Pets = data.Pets, -- { { Id, Uid } }
+			EquippedPet = data.EquippedPet, -- Uid of the pet following you (0 = none)
+			NextPetUid = data.NextPetUid,
+			PetsSeen = data.PetsSeen, -- every pet you've ever rolled: [id] = true
 		})
 	end)
 	if not ok then
@@ -218,6 +235,25 @@ function PlayerData.Load(player)
 	custom.Likes = math.max(0, math.floor(tonumber(custom.Likes) or 0))
 	if type(custom.Liked) ~= "table" or type(custom.Liked.Ids) ~= "table" then
 		custom.Liked = { Day = -1, Ids = {} } -- who you liked today (one like per plot per day)
+	end
+
+	-- Pets (see shared/PetData.luau)
+	if type(data.Pets) ~= "table" then
+		data.Pets = {}
+	end
+	for i = #data.Pets, 1, -1 do
+		local pet = data.Pets[i]
+		if type(pet) ~= "table" or not PetData.ById[pet.Id] or type(pet.Uid) ~= "number" then
+			table.remove(data.Pets, i)
+		end
+	end
+	data.NextPetUid = math.max(tonumber(data.NextPetUid) or 1, 1)
+	for _, pet in data.Pets do
+		data.NextPetUid = math.max(data.NextPetUid, pet.Uid + 1)
+	end
+	data.EquippedPet = tonumber(data.EquippedPet) or 0
+	if type(data.PetsSeen) ~= "table" then
+		data.PetsSeen = {}
 	end
 
 	if type(data.Receipts) ~= "table" then
@@ -511,6 +547,72 @@ function PlayerData.SaveAll()
 end
 
 -- Recalculates coins per second (e.g. after buying Double Coins).
+-- Gives a pet. Returns its Uid, or nil if they already have PetData.MaxPets.
+function PlayerData.AddPet(player, id)
+	local data = profiles[player]
+	if not data or not PetData.ById[id] or #data.Pets >= PetData.MaxPets then
+		return nil
+	end
+	local uid = data.NextPetUid
+	data.NextPetUid += 1
+	table.insert(data.Pets, { Id = id, Uid = uid })
+	data.PetsSeen[id] = true
+	return uid
+end
+
+-- Takes a pet away (sold). Returns its id, or nil.
+function PlayerData.RemovePet(player, uid)
+	local data = profiles[player]
+	if not data then
+		return nil
+	end
+	for i, pet in data.Pets do
+		if pet.Uid == uid then
+			table.remove(data.Pets, i)
+			if data.EquippedPet == uid then
+				data.EquippedPet = 0
+				updateRocks(player, data)
+			end
+			return pet.Id
+		end
+	end
+	return nil
+end
+
+-- Equips a pet (0 = unequip). Returns true if it worked.
+function PlayerData.EquipPet(player, uid)
+	local data = profiles[player]
+	if not data then
+		return false
+	end
+	if uid ~= 0 then
+		local found = false
+		for _, pet in data.Pets do
+			found = found or pet.Uid == uid
+		end
+		if not found then
+			return false
+		end
+	end
+	data.EquippedPet = uid
+	updateRocks(player, data)
+	return true
+end
+
+-- The id of the equipped pet, or nil
+function PlayerData.EquippedPetId(player)
+	local data = profiles[player]
+	if not data then
+		return nil
+	end
+	for _, pet in data.Pets do
+		if pet.Uid == data.EquippedPet then
+			return pet.Id
+		end
+	end
+	return nil
+end
+
 function PlayerData.RefreshIncome(player)
 	local data = profiles[player]
 	if data then

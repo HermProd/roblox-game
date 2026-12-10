@@ -30,6 +30,8 @@ local Remotes = {
 	GetDaily = make("RemoteFunction", "GetDaily"), -- player -> server: my daily reward streak
 	ClaimDaily = make("RemoteFunction", "ClaimDaily"), -- player -> server: claim today's reward
 	Customize = make("RemoteFunction", "Customize"), -- player -> server: plot customization (buy, equip, place, like...)
+	PetResult = make("RemoteEvent", "PetResult"), -- server -> player: you got this pet
+	Pets = make("RemoteFunction", "Pets"), -- player -> server: my pets / equip / sell
 	Toast = make("RemoteEvent", "Toast"), -- server -> player: small message near the bottom (e.g. "+45 coins")
 }
 

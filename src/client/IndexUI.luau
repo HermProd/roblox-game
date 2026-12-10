@@ -101,7 +101,8 @@ function IndexUI.Start(button)
 			local rowDone = complete[currentVariant .. ":" .. rarity.Name]
 			local row = new("Frame", {
 				LayoutOrder = order,
-				Size = UDim2.new(1, -10, 0, 124),
+				Size = UDim2.new(1, -10, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y, -- grows to fit however many rows of rocks it has
 				BackgroundColor3 = Color3.fromRGB(75, 90, 125),
 				Selectable = true,
 				Parent = list,
@@ -117,14 +118,16 @@ function IndexUI.Start(button)
 				Parent = row,
 			})
 
-			local cells = new("Frame", { Position = UDim2.fromOffset(12, 34), Size = UDim2.new(1, -24, 0, 84), BackgroundTransparency = 1, Parent = row }, {
-				new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+			-- the rocks wrap onto more lines instead of running off the side, so every one is visible
+			local cells = new("Frame", { Position = UDim2.fromOffset(12, 34), Size = UDim2.new(1, -24, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = row }, {
+				new("UIGridLayout", { CellSize = UDim2.fromOffset(100, 84), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+				new("UIPadding", { PaddingBottom = UDim.new(0, 8) }),
 			})
 			for i, rock in RockData.Rocks do
 				if rock.Rarity == rarity.Name then
 					local key = RockData.MakeKey(rock.Id, currentVariant ~= "Normal" and currentVariant or nil)
 					local found = discovered[key] == true
-					local cell = new("Frame", { LayoutOrder = i, Size = UDim2.fromOffset(110, 84), BackgroundTransparency = 1, Parent = cells })
+					local cell = new("Frame", { LayoutOrder = i, Size = UDim2.fromOffset(100, 84), BackgroundTransparency = 1, Selectable = true, Parent = cells })
 					local face = UIKit.rockFace(56, cell)
 					face.AnchorPoint = Vector2.new(0.5, 0)
 					face.Position = UDim2.new(0.5, 0, 0, 0)

@@ -2,6 +2,7 @@
 --   /coins <player> <amount>          e.g.  /coins bob 50000
 --   /roll <player> <roller 1-4> [n]   e.g.  /roll bob 4 3   (3 free Cosmic Roller rolls)
 --   /rock <player> <rock> [mutation]  e.g.  /rock bob mossy mo golden
+--   /pet <player> <pet>               e.g.  /pet bob cosmic dragon
 --   /adminhelp                         lists the commands
 -- <player> can be part of a username or display name, "me" or "all".
 -- The game's creator can always use them; add more people's UserIds to Config.Admins.
@@ -14,6 +15,8 @@ local RockData = require(ReplicatedStorage.Shared.RockData)
 local Server = script.Parent
 local PlayerData = require(Server.PlayerData)
 local Remotes = require(Server.Remotes)
+local Pets = require(Server.Pets)
+local PetData = require(ReplicatedStorage.Shared.PetData)
 
 local Admin = {}
 
@@ -155,8 +158,38 @@ commands.rock = function(caller, words)
 	end
 end
 
+commands.pet = function(caller, words)
+	local targets = findPlayers(caller, table.remove(words, 1))
+	local wanted = squash(table.concat(words, ""))
+	local found = nil
+	if wanted ~= "" then
+		for _, pet in PetData.Pets do
+			if squash(pet.Name) == wanted or squash(pet.Id) == wanted then
+				found = pet
+				break
+			end
+		end
+		for _, pet in PetData.Pets do
+			if not found and string.find(squash(pet.Name), wanted, 1, true) then
+				found = pet
+			end
+		end
+	end
+	if #targets == 0 or not found then
+		return tell(caller, "Use: /pet <player> <pet name>  e.g. /pet me cosmic dragon", RED)
+	end
+	for _, p in targets do
+		if Pets.Give(p, found.Id) then
+			PlayerData.Save(p)
+			tell(p, caller.DisplayName .. " gave you a " .. found.Name .. "!")
+		else
+			tell(caller, p.DisplayName .. "'s pets are full (" .. PetData.MaxPets .. "/" .. PetData.MaxPets .. ")", RED)
+		end
+	end
+end
+
 commands.adminhelp = function(caller)
-	tell(caller, "/coins <player> <amount>  |  /roll <player> <1-4> [count]  |  /rock <player> <rock> [mutation]")
+	tell(caller, "/coins <player> <amount>  |  /roll <player> <1-4> [count]  |  /rock <player> <rock> [mutation]  |  /pet <player> <pet>")
 end
 
 local function run(player, text)

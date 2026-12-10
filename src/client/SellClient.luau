@@ -1,6 +1,8 @@
--- The Sell Station screen: a list of your rocks (not the ones mining on your plot),
--- each with "Sell 1" and "Sell All" buttons, plus a "Sell All Rocks" button (asks to confirm first).
--- A rock sells for half its roller's roll price, or 3/4 if it's mutated.
+-- The Sell Station screen, with two tabs:
+--   Rocks: your rocks (not the ones mining on your plot), each with "Sell 1" and "Sell All"
+--          buttons, plus "Sell All Rocks" (asks to confirm first). A rock sells for half its
+--          roller's roll price, or 3/4 if it's mutated.
+--   Pets:  your pets, each with a Sell button, plus "Sell All Pets" (keeps the equipped one).
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -8,7 +10,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local RockData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RockData"))
+local PetData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PetData"))
 local UIKit = require(script.Parent.UIKit)
+local PetView = require(script.Parent.PetView)
 local new, rounded, outline, text = UIKit.new, UIKit.rounded, UIKit.outline, UIKit.text
 local FONT, WHITE, GOLD = UIKit.FONT, UIKit.WHITE, UIKit.GOLD
 
@@ -36,10 +40,12 @@ function SellClient.Start()
 		Parent = gui,
 	}, { rounded(UDim.new(0, 16)), outline(4), new("UISizeConstraint", { MaxSize = Vector2.new(520, 520) }) })
 	local windowTitle = text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "Sell Station", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
-	text({
+	local ROCKS_HINT = "Half the roll price back (3/4 if mutated). Mining rocks are kept."
+	local PETS_HINT = "Pets sell by rarity. Your equipped pet is kept by Sell All."
+	local hint = text({
 		Position = UDim2.fromOffset(16, 44),
 		Size = UDim2.new(1, -32, 0, 20),
-		Text = "Half the roll price back (3/4 if mutated). Mining rocks are kept.",
+		Text = ROCKS_HINT,
 		TextColor3 = GOLD,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = panel,
@@ -56,9 +62,24 @@ function SellClient.Start()
 		Parent = panel,
 	}, { rounded(), outline(2) })
 	UIKit.skinPanel(panel, { title = windowTitle, close = close, color = Color3.fromRGB(70, 200, 90), icon = "💰" })
+	-- Rocks / Pets tabs
+	local mode = "Rocks"
+	local tabs = {}
+	for i, name in { "Rocks", "Pets" } do
+		tabs[name] = new("TextButton", {
+			Position = UDim2.new((i - 1) / 2, i == 1 and 12 or 4, 0, 72),
+			Size = UDim2.new(0.5, -16, 0, 38),
+			BackgroundColor3 = Color3.fromRGB(70, 72, 88),
+			Font = FONT,
+			Text = name,
+			TextColor3 = WHITE,
+			TextScaled = true,
+			Parent = panel,
+		}, { rounded(), outline(2), new("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6) }) })
+	end
 	local list = new("ScrollingFrame", {
-		Position = UDim2.fromOffset(12, 72),
-		Size = UDim2.new(1, -24, 1, -146),
+		Position = UDim2.fromOffset(12, 118),
+		Size = UDim2.new(1, -24, 1, -192),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 8,
@@ -125,8 +146,9 @@ function SellClient.Start()
 	}, { rounded(), outline(2), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }) })
 
 	local busy = false
-	local fill
+	local fill, fillPets, refresh
 	local totalCount, totalCoins = 0, 0
+	local petState = nil
 
 	local function setOpen(open)
 		panel.Visible = open
@@ -182,6 +204,106 @@ function SellClient.Start()
 		fill(rocks or {})
 	end
 
+	local function sellPet(uid)
+		if busy then
+			return
+		end
+		busy = true
+		petState = remotes.Pets:InvokeServer("Sell", uid) or petState
+		busy = false
+		fillPets()
+	end
+
+	local function clearList()
+		for _, child in list:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+	end
+
+	-- the Pets tab
+	fillPets = function()
+		clearList()
+		totalCount, totalCoins = 0, 0
+		local pets = petState and petState.Pets or {}
+		for _, pet in pets do
+			if pet.Uid ~= petState.Equipped then
+				totalCount += 1
+				totalCoins += PetData.SellPrice(pet.Id)
+			end
+		end
+		sellAllButton.Text = totalCount > 0 and ("Sell All Pets  (+" .. UIKit.formatNumber(totalCoins) .. ")") or "Sell All Pets"
+		UIKit.setColor(sellAllButton, totalCount > 0 and Color3.fromRGB(215, 75, 60) or Color3.fromRGB(110, 100, 95))
+		if #pets == 0 then
+			text({ Size = UDim2.new(1, -10, 0, 40), Text = "You don't have any pets to sell!", Parent = list })
+			return nil
+		end
+		local sorted = table.clone(pets)
+		table.sort(sorted, function(a, b) -- cheapest first
+			local pa, pb = PetData.ById[a.Id], PetData.ById[b.Id]
+			if pa.Boost ~= pb.Boost then
+				return pa.Boost < pb.Boost
+			end
+			return a.Uid < b.Uid
+		end)
+		local first = nil
+		for i, pet in sorted do
+			local info = PetData.ById[pet.Id]
+			local rarity = PetData.GetRarity(pet.Id)
+			local equipped = pet.Uid == petState.Equipped
+			local row = new("Frame", {
+				LayoutOrder = i,
+				Size = UDim2.new(1, -10, 0, 60),
+				BackgroundColor3 = Color3.fromRGB(115, 92, 62),
+				Parent = list,
+			}, { rounded(), new("UIStroke", { Thickness = 2, Color = rarity.Color }) })
+			PetView.Make(pet.Id, { Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(52, 52), Parent = row }, false)
+			text({
+				Position = UDim2.fromOffset(64, 6),
+				Size = UDim2.new(1, -180, 0, 26),
+				Text = info.Name .. (equipped and "  (equipped)" or ""),
+				TextColor3 = rarity.Color,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Parent = row,
+			})
+			text({
+				Position = UDim2.fromOffset(64, 32),
+				Size = UDim2.new(1, -180, 0, 20),
+				Text = rarity.Name .. "  ·  " .. UIKit.formatNumber(PetData.SellPrice(pet.Id)) .. " coins",
+				TextColor3 = GOLD,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Parent = row,
+			})
+			local b = sellButton(row, "Sell", Color3.fromRGB(215, 120, 60), -8, function()
+				sellPet(pet.Uid)
+			end)
+			first = first or b
+		end
+		return first
+	end
+
+	-- switches tabs and fills the list. Returns the first button (for controllers).
+	refresh = function(newMode)
+		mode = newMode or mode
+		for name, tab in tabs do
+			UIKit.setTab(tab, name == mode)
+		end
+		hint.Text = mode == "Pets" and PETS_HINT or ROCKS_HINT
+		confirm.Visible = false
+		if mode == "Pets" then
+			petState = remotes.Pets:InvokeServer("Get") or petState
+			return fillPets()
+		end
+		local rocks = remotes.GetInventory:InvokeServer()
+		return fill(rocks or {})
+	end
+	for name, tab in tabs do
+		tab.Activated:Connect(function()
+			refresh(name)
+		end)
+	end
+
 	fill = function(rocks)
 		for _, child in list:GetChildren() do
 			if child:IsA("GuiObject") then
@@ -199,7 +321,7 @@ function SellClient.Start()
 		end
 		sellAllButton.Text = totalCount > 0 and ("Sell All Rocks  (+" .. UIKit.formatNumber(totalCoins) .. ")") or "Sell All Rocks"
 		sellAllButton.AutoButtonColor = totalCount > 0
-		sellAllButton.BackgroundColor3 = totalCount > 0 and Color3.fromRGB(215, 75, 60) or Color3.fromRGB(110, 100, 95)
+		UIKit.setColor(sellAllButton, totalCount > 0 and Color3.fromRGB(215, 75, 60) or Color3.fromRGB(110, 100, 95))
 		-- cheapest first: those are the ones you'll usually want to get rid of
 		table.sort(owned, function(a, b)
 			if a.income ~= b.income then
@@ -255,7 +377,11 @@ function SellClient.Start()
 		if busy or totalCount == 0 then
 			return
 		end
-		confirmText.Text = "Sell ALL " .. totalCount .. " of your rocks for " .. UIKit.formatNumber(totalCoins) .. " coins?\nRocks mining on your plot are kept."
+		if mode == "Pets" then
+			confirmText.Text = "Sell " .. totalCount .. " pets for " .. UIKit.formatNumber(totalCoins) .. " coins?\nYour equipped pet is kept."
+		else
+			confirmText.Text = "Sell ALL " .. totalCount .. " of your rocks for " .. UIKit.formatNumber(totalCoins) .. " coins?\nRocks mining on your plot are kept."
+		end
 		confirm.Visible = true
 		if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(panel) then
 			GuiService.SelectedObject = no -- controller: start on Cancel, to be safe
@@ -270,6 +396,12 @@ function SellClient.Start()
 		end
 		confirm.Visible = false
 		busy = true
+		if mode == "Pets" then
+			petState = remotes.Pets:InvokeServer("SellAll") or petState
+			busy = false
+			fillPets()
+			return
+		end
 		remotes.SellAll:InvokeServer()
 		local rocks = remotes.GetInventory:InvokeServer()
 		busy = false
@@ -277,8 +409,7 @@ function SellClient.Start()
 	end)
 
 	remotes:WaitForChild("OpenSell").OnClientEvent:Connect(function()
-		local rocks = remotes.GetInventory:InvokeServer()
-		local first = fill(rocks or {})
+		local first = refresh("Rocks")
 		setOpen(true)
 		if first and GuiService:IsTenFootInterface() then
 			GuiService.SelectedObject = first -- controller: start on the first button

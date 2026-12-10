@@ -1,4 +1,5 @@
--- The Sell Station on the plaza: a market stall where you sell rocks you don't want anymore.
+-- The Sell Station on the plaza: a market stall where you sell rocks and pets you don't want
+-- anymore (selling pets is handled in server/Pets.luau).
 -- Each rock sells for half of what its roller costs per roll (Config.SellFraction),
 -- or 3/4 if it's mutated (Config.MutatedSellFraction). Rocks mining on your plot can't be sold.
 local CollectionService = game:GetService("CollectionService")
@@ -115,8 +116,8 @@ function SellStation.Build()
 	local sign = part(model, { Name = "Sign", Size = Vector3.new(12, 3.4, 0.4), CFrame = cf * CFrame.new(0, 13.4, -3), Color = darkWood, Material = Enum.Material.WoodPlanks })
 	part(model, { Name = "SignTrim", Size = Vector3.new(12.6, 4, 0.3), CFrame = cf * CFrame.new(0, 13.4, -2.85), Color = gold, Material = Enum.Material.Neon, CanCollide = false })
 	local lines = {
-		{ text = "SELL ROCKS", y = 0.05, height = 0.55, color = gold },
-		{ text = "Get half the roll price back", y = 0.62, height = 0.3, color = Color3.new(1, 1, 1) },
+		{ text = "SELL STATION", y = 0.05, height = 0.55, color = gold },
+		{ text = "Sell rocks and pets", y = 0.62, height = 0.3, color = Color3.new(1, 1, 1) },
 	}
 	signText(sign, Enum.NormalId.Front, lines)
 	signText(sign, Enum.NormalId.Back, lines)
@@ -168,7 +169,7 @@ function SellStation.Build()
 	light.Parent = sign
 
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Sell rocks"
+	prompt.ActionText = "Sell rocks & pets"
 	prompt.ObjectText = "Sell Station"
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 12

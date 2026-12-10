@@ -220,27 +220,6 @@ function Hub.Build()
 
 	buildFountain(model)
 
-	-- Spots for the two Pet Rollers (coming soon): a round pad with a sign for now
-	for index = 1, 2 do
-		local cf = Hub.PetRollerCFrame(index)
-		part(model, {
-			Name = "PetPad",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.6, 10, 10),
-			CFrame = cf * CFrame.new(0, 0.85, 0) * CFrame.Angles(0, 0, math.pi / 2),
-			Color = Color3.fromRGB(255, 170, 220),
-		})
-		local marker = part(model, {
-			Name = "PetPadMarker",
-			Size = Vector3.new(1, 1, 1),
-			CFrame = cf * CFrame.new(0, 1.2, 0),
-			Transparency = 1,
-			CanCollide = false,
-			CanQuery = false,
-		})
-		RockModel.AddLabel(marker, "PET ROLLER\nComing soon!", Color3.fromRGB(255, 170, 220), 5)
-	end
-
 	-- Planters between the stations (closer to the fountain, so they don't crowd the stations)
 	for i = 1, STATION_COUNT do
 		local angle = math.rad(-90 + (i - 0.5) * 45)
