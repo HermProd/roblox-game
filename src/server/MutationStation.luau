@@ -190,8 +190,8 @@ function MutationStation.Build()
 		gui.Parent = archSign
 		for row, info in { { "MUTATION STATION", GREEN, 0, 0.62 }, { Config.MutationCost .. " rocks in, 1 maybe-mutated rock out", Color3.new(1, 1, 1), 0.62, 0.34 } } do
 			local label = Instance.new("TextLabel")
-			label.Position = UDim2.fromScale(0.03, info[3])
-			label.Size = UDim2.fromScale(0.94, info[4])
+			label.Position = UDim2.fromScale(0.14, info[3]) -- clear of the arch posts on each side
+			label.Size = UDim2.fromScale(0.72, info[4])
 			label.BackgroundTransparency = 1
 			label.Font = Enum.Font.FredokaOne
 			label.TextScaled = true
