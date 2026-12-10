@@ -6,11 +6,11 @@ local RockData = {}
 -- Income = coins per second for each rock of this rarity you own.
 RockData.Rarities = {
 	{ Name = "Common", Weight = 60, Income = 1, Color = Color3.fromRGB(190, 190, 190) },
-	{ Name = "Uncommon", Weight = 25, Income = 4, Color = Color3.fromRGB(90, 210, 90) },
-	{ Name = "Rare", Weight = 10, Income = 15, Color = Color3.fromRGB(70, 150, 255) },
-	{ Name = "Epic", Weight = 4, Income = 50, Color = Color3.fromRGB(180, 90, 255) },
-	{ Name = "Legendary", Weight = 0.9, Income = 200, Color = Color3.fromRGB(255, 195, 40) },
-	{ Name = "Mythic", Weight = 0.1, Income = 1000, Color = Color3.fromRGB(255, 70, 150) },
+	{ Name = "Uncommon", Weight = 25, Income = 3, Color = Color3.fromRGB(90, 210, 90) },
+	{ Name = "Rare", Weight = 10, Income = 8, Color = Color3.fromRGB(70, 150, 255) },
+	{ Name = "Epic", Weight = 4, Income = 25, Color = Color3.fromRGB(180, 90, 255) },
+	{ Name = "Legendary", Weight = 0.9, Income = 80, Color = Color3.fromRGB(255, 195, 40) },
+	{ Name = "Mythic", Weight = 0.1, Income = 300, Color = Color3.fromRGB(255, 70, 150) },
 }
 
 RockData.Rocks = {
@@ -34,9 +34,17 @@ RockData.Rocks = {
 	{ Id = "DiamondDuke", Name = "Diamond Duke", Rarity = "Mythic", Color = Color3.fromRGB(200, 240, 255), Material = Enum.Material.Glass, Transparency = 0.25, Reflectance = 0.3 },
 }
 
+-- Mutations from the Mutation Station. Chance is the % chance of getting that mutation;
+-- whatever is left over is the chance of no mutation.
+RockData.Mutations = {
+	{ Name = "Golden", Chance = 35, Multiplier = 3, Color = Color3.fromRGB(255, 205, 50) },
+	{ Name = "Rainbow", Chance = 10, Multiplier = 10, Color = Color3.fromRGB(255, 120, 220) },
+}
+
 -- Lookup tables, built from the lists above
 RockData.ById = {}
 RockData.RarityByName = {}
+RockData.MutationByName = {}
 
 for order, rarity in ipairs(RockData.Rarities) do
 	rarity.Order = order -- higher = rarer
@@ -45,15 +53,72 @@ end
 for _, rock in ipairs(RockData.Rocks) do
 	RockData.ById[rock.Id] = rock
 end
+for _, mutation in ipairs(RockData.Mutations) do
+	RockData.MutationByName[mutation.Name] = mutation
+end
 
-function RockData.GetRarity(rockId)
-	local rock = RockData.ById[rockId]
+-- Inventory keys are a rock Id, plus "@Mutation" for mutated rocks: "MossyMo" or "MossyMo@Golden".
+function RockData.MakeKey(rockId, mutationName)
+	if mutationName then
+		return rockId .. "@" .. mutationName
+	end
+	return rockId
+end
+
+-- Returns rock info, mutation info (or nil) for an inventory key.
+function RockData.Parse(key)
+	local rockId, mutationName = string.match(key, "^([^@]+)@?(.*)$")
+	local rock = RockData.ById[rockId or key]
+	local mutation = mutationName ~= "" and RockData.MutationByName[mutationName] or nil
+	return rock, mutation
+end
+
+function RockData.GetRarity(key)
+	local rock = RockData.Parse(key)
 	return rock and RockData.RarityByName[rock.Rarity]
 end
 
-function RockData.GetIncome(rockId)
-	local rarity = RockData.GetRarity(rockId)
-	return rarity and rarity.Income or 0
+-- Coins per second for one rock with this key.
+function RockData.GetIncome(key)
+	local rock, mutation = RockData.Parse(key)
+	if not rock then
+		return 0
+	end
+	return RockData.RarityByName[rock.Rarity].Income * (mutation and mutation.Multiplier or 1)
+end
+
+-- "Golden Mossy Mo"
+function RockData.GetDisplayName(key)
+	local rock, mutation = RockData.Parse(key)
+	if not rock then
+		return "???"
+	end
+	return mutation and (mutation.Name .. " " .. rock.Name) or rock.Name
+end
+
+-- Which rocks earn coins: only your best `slots` rocks count.
+-- Returns total income and a table of { [key] = how many of that key are earning }.
+function RockData.GetEarning(rocks, slots)
+	local units = {}
+	for key, count in rocks do
+		local income = RockData.GetIncome(key)
+		if income > 0 then
+			for _ = 1, math.min(count, slots) do
+				table.insert(units, { key = key, income = income })
+			end
+		end
+	end
+	table.sort(units, function(a, b)
+		return a.income > b.income
+	end)
+
+	local total, earning = 0, {}
+	for i = 1, math.min(slots, #units) do
+		local unit = units[i]
+		total += unit.income
+		earning[unit.key] = (earning[unit.key] or 0) + 1
+	end
+	return total, earning
 end
 
 -- Picks a rarity by weight, then a random rock of that rarity.

@@ -27,22 +27,20 @@ local function newData()
 end
 
 local function getIncome(data)
-	local total = 0
-	for rockId, count in data.Rocks do
-		total += RockData.GetIncome(rockId) * count
-	end
+	local total = RockData.GetEarning(data.Rocks, Config.EarningSlots)
 	return total
 end
 
+-- The rock that earns the most (this one follows you around and races for you)
 local function getBestRock(data)
-	local bestId, bestOrder = nil, 0
-	for rockId, count in data.Rocks do
-		local rarity = RockData.GetRarity(rockId)
-		if rarity and count > 0 and rarity.Order > bestOrder then
-			bestId, bestOrder = rockId, rarity.Order
+	local bestKey, bestIncome = nil, 0
+	for key, count in data.Rocks do
+		local income = RockData.GetIncome(key)
+		if count > 0 and income > bestIncome then
+			bestKey, bestIncome = key, income
 		end
 	end
-	return bestId
+	return bestKey
 end
 
 local function updateStats(player, data)
@@ -159,13 +157,50 @@ function PlayerData.SpendCoins(player, amount)
 	return true
 end
 
-function PlayerData.AddRock(player, rockId)
+function PlayerData.AddRock(player, key)
 	local data = profiles[player]
 	if not data then
 		return
 	end
-	data.Rocks[rockId] = (data.Rocks[rockId] or 0) + 1
+	data.Rocks[key] = (data.Rocks[key] or 0) + 1
 	updateRocks(player, data)
+end
+
+-- Mutation Station: takes Config.MutationCost of a (non-mutated) rock and gives one back,
+-- maybe mutated. Returns the key of the rock you got and the mutation (or nil), or nil if not allowed.
+local mutationRng = Random.new()
+function PlayerData.Mutate(player, rockId)
+	local data = profiles[player]
+	if not data or type(rockId) ~= "string" then
+		return nil
+	end
+	local rock, mutation = RockData.Parse(rockId)
+	if not rock or mutation or rockId ~= rock.Id then
+		return nil -- only plain rocks can be mutated
+	end
+	if (data.Rocks[rockId] or 0) < Config.MutationCost then
+		return nil
+	end
+
+	data.Rocks[rockId] -= Config.MutationCost
+
+	local roll = mutationRng:NextNumber() * 100
+	local result = nil
+	for _, option in RockData.Mutations do
+		roll -= option.Chance
+		if roll <= 0 then
+			result = option
+			break
+		end
+	end
+
+	local key = RockData.MakeKey(rockId, result and result.Name)
+	data.Rocks[key] = (data.Rocks[key] or 0) + 1
+	if data.Rocks[rockId] <= 0 then
+		data.Rocks[rockId] = nil
+	end
+	updateRocks(player, data)
+	return key, result and result.Name
 end
 
 function PlayerData.AddWin(player)
@@ -180,7 +215,7 @@ end
 -- Called once a second: every rock earns its coins.
 function PlayerData.PayIncome()
 	for player, data in profiles do
-		local income = getIncome(data)
+		local income = player:GetAttribute("Income") or 0
 		if income > 0 then
 			data.Coins += income
 			updateStats(player, data)
@@ -211,6 +246,16 @@ function PlayerData.SaveAll()
 	while pending > 0 and os.clock() - started < 25 do
 		task.wait(0.1)
 	end
+end
+
+local lastMutate = setmetatable({}, { __mode = "k" })
+Remotes.Mutate.OnServerInvoke = function(player, rockId)
+	local now = os.clock()
+	if lastMutate[player] and now - lastMutate[player] < 0.5 then
+		return nil
+	end
+	lastMutate[player] = now
+	return PlayerData.Mutate(player, rockId)
 end
 
 Remotes.GetInventory.OnServerInvoke = function(player)

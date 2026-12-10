@@ -83,36 +83,172 @@ local function isClear(x, z, hillX)
 	return true
 end
 
+local TREE_KINDS = {
+	{ Color3.fromRGB(110, 210, 80), Color3.fromRGB(85, 190, 70), Color3.fromRGB(135, 225, 95) }, -- green
+	{ Color3.fromRGB(90, 195, 95), Color3.fromRGB(70, 175, 85), Color3.fromRGB(120, 215, 110) }, -- deep green
+	{ Color3.fromRGB(255, 175, 210), Color3.fromRGB(255, 150, 195), Color3.fromRGB(255, 205, 225) }, -- pink blossom
+}
+
+local function smoothPart(parent, props)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.Material = M.SmoothPlastic
+	for key, value in props do
+		p[key] = value
+	end
+	p.Parent = parent
+	return p
+end
+
 local function buildTree(parent, position)
 	local tree = Instance.new("Model")
 	tree.Name = "Tree"
 
-	local height = rng:NextNumber(10, 16)
-	local trunk = Instance.new("Part")
-	trunk.Name = "Trunk"
-	trunk.Anchored = true
-	trunk.Shape = Enum.PartType.Cylinder
-	trunk.Size = Vector3.new(height, 2.2, 2.2)
-	trunk.CFrame = CFrame.new(position + Vector3.new(0, height / 2 - 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	trunk.Color = Color3.fromRGB(110, 75, 50)
-	trunk.Material = M.Wood
-	trunk.Parent = tree
+	local height = rng:NextNumber(9, 15)
+	local lean = CFrame.Angles(rng:NextNumber(-0.06, 0.06), 0, rng:NextNumber(-0.06, 0.06))
+	local base = CFrame.new(position) * lean
+	smoothPart(tree, {
+		Name = "Trunk",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(height, 2.4, 2.4),
+		CFrame = base * CFrame.new(0, height / 2 - 0.5, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(150, 100, 65),
+	})
 
-	local green = Color3.fromRGB(70, 150 + rng:NextInteger(-20, 25), 60)
-	for i = 1, 3 do
-		local leaves = Instance.new("Part")
-		leaves.Name = "Leaves"
-		leaves.Anchored = true
-		leaves.Shape = Enum.PartType.Ball
-		leaves.Size = Vector3.one * rng:NextNumber(7, 11)
-		local spread = i == 1 and Vector3.zero or Vector3.new(rng:NextNumber(-2.5, 2.5), rng:NextNumber(-2, 1), rng:NextNumber(-2.5, 2.5))
-		leaves.Position = position + Vector3.new(0, height, 0) + spread
-		leaves.Color = green
-		leaves.Material = M.Grass
-		leaves.Parent = tree
+	local kind = TREE_KINDS[rng:NextNumber() < 0.25 and 3 or rng:NextInteger(1, 2)]
+	local top = base * CFrame.new(0, height, 0)
+	local puffs = {
+		{ Vector3.new(0, 1, 0), 10 },
+		{ Vector3.new(3, -0.5, 1), 7.5 },
+		{ Vector3.new(-3, -0.5, -1), 7.5 },
+		{ Vector3.new(0.5, -0.5, 3), 7 },
+		{ Vector3.new(-0.5, 3.5, -0.5), 6.5 },
+	}
+	for i, puff in puffs do
+		smoothPart(tree, {
+			Name = "Leaves",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * puff[2] * rng:NextNumber(0.9, 1.1),
+			CFrame = top * CFrame.new(puff[1]),
+			Color = kind[(i - 1) % #kind + 1],
+			CanCollide = false,
+		})
 	end
 
 	tree.Parent = parent
+end
+
+local FLOWER_COLORS = {
+	Color3.fromRGB(255, 120, 170),
+	Color3.fromRGB(255, 225, 80),
+	Color3.fromRGB(255, 255, 255),
+	Color3.fromRGB(190, 130, 255),
+	Color3.fromRGB(255, 140, 90),
+	Color3.fromRGB(120, 200, 255),
+}
+
+-- A little patch of flowers around a spot
+local function buildFlowerPatch(parent, center)
+	local color = FLOWER_COLORS[rng:NextInteger(1, #FLOWER_COLORS)]
+	for _ = 1, rng:NextInteger(4, 7) do
+		local spot = center + Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4))
+		local stemHeight = rng:NextNumber(1.2, 2)
+		smoothPart(parent, {
+			Name = "Stem",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(stemHeight, 0.25, 0.25),
+			CFrame = CFrame.new(spot + Vector3.new(0, stemHeight / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = Color3.fromRGB(80, 170, 70),
+			CanCollide = false,
+			CanQuery = false,
+		})
+		smoothPart(parent, {
+			Name = "Flower",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * rng:NextNumber(0.8, 1.2),
+			Position = spot + Vector3.new(0, stemHeight, 0),
+			Color = color,
+			CanCollide = false,
+			CanQuery = false,
+		})
+	end
+end
+
+local function buildBush(parent, position)
+	local green = Color3.fromRGB(95, 195 + rng:NextInteger(-15, 15), 80)
+	for i = 1, 3 do
+		smoothPart(parent, {
+			Name = "Bush",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * rng:NextNumber(3.5, 5),
+			Position = position + Vector3.new((i - 2) * 2.2, 1.2, rng:NextNumber(-0.8, 0.8)),
+			Color = green,
+		})
+	end
+end
+
+-- Bright, sunny, colorful lighting
+local function setupLighting()
+	Lighting.ClockTime = 14.5
+	Lighting.Brightness = 3
+	Lighting.Ambient = Color3.fromRGB(110, 110, 125)
+	Lighting.OutdoorAmbient = Color3.fromRGB(165, 165, 180)
+	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.EnvironmentSpecularScale = 1
+	Lighting.GlobalShadows = true
+	Lighting.ShadowSoftness = 0.3
+
+	local function effect(className)
+		local existing = Lighting:FindFirstChildOfClass(className)
+		if existing then
+			return existing
+		end
+		local new = Instance.new(className)
+		new.Parent = Lighting
+		return new
+	end
+
+	local atmosphere = effect("Atmosphere")
+	atmosphere.Density = 0.28
+	atmosphere.Offset = 0.25
+	atmosphere.Color = Color3.fromRGB(205, 230, 255)
+	atmosphere.Decay = Color3.fromRGB(130, 160, 210)
+	atmosphere.Glare = 0.2
+	atmosphere.Haze = 1
+
+	local color = effect("ColorCorrectionEffect")
+	color.Saturation = 0.25
+	color.Contrast = 0.08
+	color.Brightness = 0.02
+	color.TintColor = Color3.fromRGB(255, 250, 240)
+
+	local bloom = effect("BloomEffect")
+	bloom.Intensity = 0.4
+	bloom.Size = 24
+	bloom.Threshold = 1.2
+
+	local rays = effect("SunRaysEffect")
+	rays.Intensity = 0.06
+	rays.Spread = 0.8
+end
+
+-- Brighter, more cartoony colors for every terrain material we use
+local function setupTerrainColors()
+	Terrain:SetMaterialColor(M.Grass, Color3.fromRGB(105, 205, 80))
+	Terrain:SetMaterialColor(M.Ground, Color3.fromRGB(220, 170, 110))
+	Terrain:SetMaterialColor(M.Cobblestone, Color3.fromRGB(230, 220, 205))
+	Terrain:SetMaterialColor(M.Sand, Color3.fromRGB(255, 230, 165))
+	Terrain:SetMaterialColor(M.Rock, Color3.fromRGB(170, 160, 180))
+	Terrain:SetMaterialColor(M.Slate, Color3.fromRGB(150, 145, 165))
+	Terrain:SetMaterialColor(M.Snow, Color3.fromRGB(250, 252, 255))
+	Terrain.WaterColor = Color3.fromRGB(60, 200, 255)
+	Terrain.WaterTransparency = 0.5
+	Terrain.WaterReflectance = 0.4
+	Terrain.WaterWaveSize = 0.1
+	Terrain.WaterWaveSpeed = 6
+	pcall(function()
+		Terrain.Decoration = true -- little grass blades (only works on some settings)
+	end)
 end
 
 function Map.Build(track)
@@ -121,6 +257,9 @@ function Map.Build(track)
 	if baseplate then
 		baseplate:Destroy()
 	end
+
+	setupLighting()
+	setupTerrainColors()
 
 	-- Ground (top at y = 0)
 	Terrain:FillBlock(CFrame.new(0, -6, 60), Vector3.new(1000, 12, 1300), M.Grass)
@@ -179,13 +318,29 @@ function Map.Build(track)
 		end
 	end
 
-	-- A little haze so the far mountains fade nicely
-	if not Lighting:FindFirstChildOfClass("Atmosphere") then
-		local atmosphere = Instance.new("Atmosphere")
-		atmosphere.Density = 0.3
-		atmosphere.Offset = 0.2
-		atmosphere.Parent = Lighting
+	-- Flower patches (allowed closer to spawn than trees)
+	local patches = 0
+	for _ = 1, 800 do
+		if patches >= 90 then
+			break
+		end
+		local x = rng:NextNumber(MIN_X, MAX_X)
+		local z = rng:NextNumber(MIN_Z, MAX_Z)
+		local nearPlaza = Vector2.new(x, z + 10).Magnitude < 62
+		if not nearPlaza and (isClear(x, z, track.Top.X) or Vector2.new(x, z).Magnitude < 120) and math.abs(x - track.Top.X) >= 125 then
+			buildFlowerPatch(scenery, Vector3.new(x, 0, z))
+			patches += 1
+		end
 	end
+
+	-- Bushes around the edge of the spawn plaza, with gaps to walk through
+	for i = 0, 23 do
+		if i % 3 ~= 0 then -- every third spot is left open
+			local angle = (i / 24) * math.pi * 2
+			buildBush(scenery, Vector3.new(math.cos(angle) * 60, 0, -10 + math.sin(angle) * 60))
+		end
+	end
+
 end
 
 return Map

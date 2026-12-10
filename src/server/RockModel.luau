@@ -1,4 +1,5 @@
 -- Builds a cute rock character: a ball with eyes and rosy cheeks.
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RockData = require(ReplicatedStorage.Shared.RockData)
@@ -32,17 +33,34 @@ local function addBit(body, size, color, offset, scale)
 end
 
 -- Returns a Part (not yet parented). The face looks toward the part's front (-Z).
-function RockModel.Create(rockId, size)
-	local info = RockData.ById[rockId] or RockData.Rocks[1]
+-- `key` is a rock Id, or a mutated one like "MossyMo@Golden".
+function RockModel.Create(key, size)
+	local info, mutation = RockData.Parse(key)
+	info = info or RockData.Rocks[1]
 
 	local body = Instance.new("Part")
-	body.Name = info.Name
+	body.Name = RockData.GetDisplayName(key)
 	body.Shape = Enum.PartType.Ball
 	body.Size = Vector3.one * size
 	body.Color = info.Color
 	body.Material = info.Material or Enum.Material.Slate
 	body.Transparency = info.Transparency or 0
 	body.Reflectance = info.Reflectance or 0
+
+	if mutation and mutation.Name == "Golden" then
+		body.Color = info.Color:Lerp(mutation.Color, 0.75)
+		body.Material = Enum.Material.Foil
+		body.Reflectance = 0.15
+		local sparkles = Instance.new("Sparkles")
+		sparkles.SparkleColor = mutation.Color
+		sparkles.Parent = body
+	elseif mutation and mutation.Name == "Rainbow" then
+		body.Material = Enum.Material.SmoothPlastic
+		CollectionService:AddTag(body, "RainbowRock") -- players' screens cycle its color
+		local sparkles = Instance.new("Sparkles")
+		sparkles.SparkleColor = Color3.new(1, 1, 1)
+		sparkles.Parent = body
+	end
 
 	-- eyes
 	addBit(body, size, BLACK, Vector3.new(-0.17, 0.1, -0.42), 0.18)

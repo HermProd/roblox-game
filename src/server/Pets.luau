@@ -60,9 +60,8 @@ local function update(player)
 	turn.Responsiveness = 20
 	turn.Parent = pet
 
-	local info = RockData.ById[rockId]
 	local rarity = RockData.GetRarity(rockId)
-	RockModel.AddLabel(pet, info.Name, rarity.Color, 1.8).MaxDistance = 50
+	RockModel.AddLabel(pet, RockData.GetDisplayName(rockId), rarity.Color, 1.8).MaxDistance = 50
 
 	pet.Parent = character
 	pcall(function()

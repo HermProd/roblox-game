@@ -68,8 +68,8 @@ local function buildRoller(roller, origin)
 		Name = "Base",
 		Size = Vector3.new(8, 5, 8),
 		CFrame = origin * CFrame.new(0, 2.5, 0),
-		Color = Color3.fromRGB(60, 60, 85),
-		Material = Enum.Material.Metal,
+		Color = Color3.fromRGB(250, 248, 255),
+		Material = Enum.Material.SmoothPlastic,
 	})
 	part(model, {
 		Name = "Trim",

@@ -51,14 +51,14 @@ function Race.BuildTrack()
 	hill.Name = "RaceHill"
 	hill.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
-	local wood = Color3.fromRGB(125, 95, 65)
-	local stone = Color3.fromRGB(115, 115, 120)
+	local wood = Color3.fromRGB(215, 150, 95)
+	local stone = Color3.fromRGB(175, 165, 190)
 
 	part(hill, {
 		Name = "Ramp",
 		Size = Vector3.new(WIDTH, 2, LENGTH),
 		CFrame = TRACK,
-		Color = Color3.fromRGB(95, 165, 75),
+		Color = Color3.fromRGB(110, 210, 85),
 		Material = Enum.Material.Grass,
 	})
 	for _, side in { -1, 1 } do
@@ -89,7 +89,7 @@ function Race.BuildTrack()
 			Size = Vector3.one * rng:NextNumber(4, 7),
 			CFrame = TRACK * CFrame.new(x, 1, z),
 			Color = stone,
-			Material = Enum.Material.Rock,
+			Material = Enum.Material.SmoothPlastic,
 		})
 	end
 
@@ -115,7 +115,7 @@ function Race.BuildTrack()
 		Name = "FinishFloor",
 		Size = Vector3.new(WIDTH + 20, 2, floorLength),
 		CFrame = CFrame.new(BOTTOM.X, floorTop - 1, BOTTOM.Z + floorLength / 2),
-		Color = Color3.fromRGB(200, 190, 160),
+		Color = Color3.fromRGB(255, 230, 165),
 		Material = Enum.Material.Sand,
 	})
 	for _, side in { -1, 1 } do

@@ -8,11 +8,13 @@ local RollMachine = require(Server.RollMachine)
 local Pets = require(Server.Pets)
 local Race = require(Server.Race)
 local Map = require(Server.Map)
+local MutationStation = require(Server.MutationStation)
 
 if Config.BuildMap then
 	Map.Build(Race.Track)
 end
 RollMachine.Build()
+MutationStation.Build()
 Race.BuildTrack()
 
 local function onPlayerAdded(player)

@@ -13,24 +13,30 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
 ## How the game works
 
 - **Rock Rollers** (in a row in front of spawn): press **E** (or **X** on a controller) to roll. Pricier rollers have better odds, shown on the front of each machine:
-  - Rock Roller: 10 coins
-  - Shiny Roller: 100 coins (no Commons)
-  - Crystal Roller: 1,000 coins (Rare or better)
-  - Cosmic Roller: 10,000 coins (Epic or better)
-- **Rocks earn coins every second.** Rarer rocks earn more.
+  - Rock Roller: 50 coins
+  - Shiny Roller: 2,000 coins (no Commons)
+  - Crystal Roller: 40,000 coins (Rare or better)
+  - Cosmic Roller: 500,000 coins (Epic or better)
+- **Your best 8 rocks earn coins every second.** Rarer and mutated rocks earn more. Extra rocks don't earn, so use them at the Mutation Station.
+- **Mutation Station** (the bubbling cauldron left of spawn): put in 5 of the same rock, get 1 back. 35% Golden (3x coins), 10% Rainbow (10x coins), 55% no mutation.
 - **Your best rock follows you around** as a pet.
-- **My Rocks**: click the button, or press **Q** / **Y** on a controller (**B** closes it).
+- **My Rocks**: click the button, or press **Q** / **Y** on a controller (**B** closes menus).
 - **The Great Rock Roll**: every 15 minutes, everyone's best rock races down the hill. Steer with **A / D**, the **left stick**, or the on-screen arrows on phones. The top 3 win coins, and 1st place gets a Race Win on the leaderboard.
-- **The map** (grassy valley, lake, trees, mountains, terrain under the race hill) is built by `src/server/Map.luau` when the game starts, so you only see it after pressing Play.
+- **The map** is built by `src/server/Map.luau` when the game starts, so you only see it after pressing Play.
+- **Music**: add Roblox audio IDs to `MusicIds` in `src/shared/Config.luau`.
+
+Rough pacing: Shiny Roller after about 5-10 minutes, Crystal after about 15-35 minutes, Cosmic after about 1.5-2.5 hours.
 
 ## Where things are
 
 | File | What it does |
 |---|---|
-| `src/shared/Config.luau` | Roller prices and odds, race timer, rewards. **Change numbers here to tune the game.** |
-| `src/shared/RockData.luau` | Every rarity and rock character. Add new rocks here. |
+| `src/shared/Config.luau` | Roller prices and odds, earning slots, race rewards, music. **Change numbers here to tune the game.** |
+| `src/shared/RockData.luau` | Every rarity, rock character and mutation. Add new rocks here. |
 | `src/server/RollMachine.luau` | The Rock Roller machines |
-| `src/server/Map.luau` | Terrain, trees, lake and mountains |
+| `src/server/Map.luau` | Terrain, trees, flowers, lake, mountains and lighting |
+| `src/server/MutationStation.luau` | The Mutation Station cauldron |
+| `src/client/Music.luau` | Background music and the music button |
 | `src/server/Race.luau` | The hill and the race |
 | `src/server/PlayerData.luau` | Coins, rocks, saving |
 | `src/server/Pets.luau` | The rock that follows you |

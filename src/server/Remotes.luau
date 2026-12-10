@@ -17,6 +17,8 @@ local Remotes = {
 	InventoryUpdate = make("RemoteEvent", "InventoryUpdate"), -- server -> player: your rocks changed
 	RaceBall = make("RemoteEvent", "RaceBall"), -- server -> player: your race rock is ready / race is over
 	GetInventory = make("RemoteFunction", "GetInventory"), -- player -> server: what rocks do I have?
+	OpenMutation = make("RemoteEvent", "OpenMutation"), -- server -> player: open the Mutation Station screen
+	Mutate = make("RemoteFunction", "Mutate"), -- player -> server: mutate 5 of this rock
 }
 
 folder.Parent = ReplicatedStorage
