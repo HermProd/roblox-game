@@ -19,13 +19,14 @@ local WeatherClient = {}
 local player = Players.LocalPlayer
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 local SOFT = "rbxasset://textures/particles/smoke_main.dds"
+local DROP = "rbxasset://textures/whiteCircle.png" -- a solid dot, stretched into a raindrop streak
 local FADE = TweenInfo.new(4, Enum.EasingStyle.Sine)
 
 -- How each weather tints the screen, and how its clouds look
 local LOOKS = {
 	None = { tint = { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) }, clouds = nil },
 	Rain = {
-		tint = { Brightness = -0.1, Contrast = 0.03, Saturation = -0.25, TintColor = Color3.fromRGB(205, 215, 240) },
+		tint = { Brightness = -0.14, Contrast = 0.05, Saturation = -0.3, TintColor = Color3.fromRGB(195, 208, 240) },
 		clouds = { color = Color3.fromRGB(150, 155, 170), transparency = 0.1 },
 	},
 	Snow = {
@@ -85,27 +86,39 @@ function WeatherClient.Start()
 
 	-- Sheets that follow the camera: one above (rain/snow falls from it), one at your feet (splashes)
 	local sky = invisiblePart("WeatherSky", Vector3.new(180, 1, 180))
+	local near = invisiblePart("WeatherNear", Vector3.new(60, 1, 60)) -- extra-thick rain right around you
 	local ground = invisiblePart("WeatherGround", Vector3.new(70, 1, 70))
 
 	local rainProps = {
-		Texture = SOFT,
-		Color = ColorSequence.new(Color3.fromRGB(190, 210, 245)),
-		Size = NumberSequence.new(0.2),
-		Squash = NumberSequence.new(2.8), -- long thin streaks
+		Texture = DROP,
+		Color = ColorSequence.new(Color3.fromRGB(205, 225, 255)),
+		Size = NumberSequence.new(0.18),
+		Squash = NumberSequence.new(3), -- long thin streaks
 		Orientation = Enum.ParticleOrientation.VelocityParallel,
-		Transparency = NumberSequence.new(0.25),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.08, 0.15),
+			NumberSequenceKeypoint.new(1, 0.15),
+		}),
 		Lifetime = NumberRange.new(0.75),
-		Speed = NumberRange.new(75, 85),
-		Rate = 1100,
-		LightEmission = 0.2,
+		Speed = NumberRange.new(80, 90),
+		Rate = 1500,
+		LightEmission = 0.35,
+		LightInfluence = 0, -- stays visible even when the sky is dark
 	}
+	local nearRainProps = table.clone(rainProps)
+	nearRainProps.Lifetime = NumberRange.new(0.45)
+	nearRainProps.Rate = 1400
 	local stormProps = table.clone(rainProps)
-	stormProps.Color = ColorSequence.new(Color3.fromRGB(165, 180, 220))
-	stormProps.Size = NumberSequence.new(0.24)
-	stormProps.Speed = NumberRange.new(100, 115)
+	stormProps.Color = ColorSequence.new(Color3.fromRGB(185, 200, 240))
+	stormProps.Size = NumberSequence.new(0.22)
+	stormProps.Speed = NumberRange.new(105, 120)
 	stormProps.Lifetime = NumberRange.new(0.55)
-	stormProps.Rate = 2200
+	stormProps.Rate = 2600
 	stormProps.Acceleration = Vector3.new(60, 0, 25) -- wind blows the rain sideways
+	local nearStormProps = table.clone(stormProps)
+	nearStormProps.Lifetime = NumberRange.new(0.35)
+	nearStormProps.Rate = 2000
 
 	local splashProps = {
 		Texture = SPARKLE,
@@ -116,12 +129,18 @@ function WeatherClient.Start()
 		Speed = NumberRange.new(4, 7),
 		SpreadAngle = Vector2.new(60, 60),
 		EmissionDirection = Enum.NormalId.Top,
-		Rate = 250,
+		Rate = 450,
+		LightInfluence = 0,
 	}
 
 	local emitters = {
-		Rain = { makeEmitter(sky, rainProps), makeEmitter(ground, splashProps) },
-		Thunderstorm = { makeEmitter(sky, stormProps), makeEmitter(ground, splashProps), makeEmitter(ground, splashProps) },
+		Rain = { makeEmitter(sky, rainProps), makeEmitter(near, nearRainProps), makeEmitter(ground, splashProps) },
+		Thunderstorm = {
+			makeEmitter(sky, stormProps),
+			makeEmitter(near, nearStormProps),
+			makeEmitter(ground, splashProps),
+			makeEmitter(ground, splashProps),
+		},
 		Snow = {
 			makeEmitter(sky, {
 				Texture = SPARKLE,
@@ -231,6 +250,10 @@ function WeatherClient.Start()
 	workspace:GetAttributeChangedSignal("Weather"):Connect(apply)
 	apply()
 
+	local groundParams = RaycastParams.new()
+	groundParams.FilterType = Enum.RaycastFilterType.Include
+	groundParams.FilterDescendantsInstances = { workspace.Terrain }
+
 	-- Everything follows the camera; the clouds slowly drift with the wind
 	RunService.RenderStepped:Connect(function()
 		local camera = workspace.CurrentCamera
@@ -239,7 +262,14 @@ function WeatherClient.Start()
 		end
 		local position = camera.CFrame.Position
 		sky.CFrame = CFrame.new(position + Vector3.new(0, 45, 0))
-		ground.CFrame = CFrame.new(position.X, 0.6, position.Z)
+		-- the close-up rain falls from just above the camera, a little ahead of where you're looking
+		local look = camera.CFrame.LookVector
+		near.CFrame = CFrame.new(position + Vector3.new(look.X * 12, 26, look.Z * 12))
+		-- splashes go on the actual ground under you (hills too)
+		if active == "Rain" or active == "Thunderstorm" then
+			local hit = workspace:Raycast(position + Vector3.new(0, 50, 0), Vector3.new(0, -400, 0), groundParams)
+			ground.CFrame = CFrame.new(position.X, hit and hit.Position.Y + 0.6 or 0.6, position.Z)
+		end
 		local drift = os.clock() * (active == "Thunderstorm" and 14 or 5)
 		for _, cloud in clouds do
 			local o = cloud.offset
