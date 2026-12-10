@@ -15,6 +15,7 @@ local Weather = require(Server.Weather)
 local Plots = require(Server.Plots)
 local Hub = require(Server.Hub)
 local SellStation = require(Server.SellStation)
+local Friends = require(Server.Friends)
 
 if Config.BuildMap then
 	Map.Build(Race.Track)
@@ -28,6 +29,7 @@ Race.BuildTrack()
 Quests.SetFreeRollHandler(RollMachine.FreeRoll)
 Pebbles.Start()
 Weather.Start()
+Friends.Start()
 
 local function onPlayerAdded(player)
 	PlayerData.Load(player)

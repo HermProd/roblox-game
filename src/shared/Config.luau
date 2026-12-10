@@ -133,6 +133,13 @@ return {
 	-- Shop: Double Coins game pass. Create the pass on the Roblox website (see README),
 	-- then paste its ID here. While it's 0, the shop shows "Coming soon".
 	DoubleCoinsPassId = 2117052512,
+
+	-- Offline earnings: while you're away your rocks keep mining at this fraction of their normal speed,
+	-- for up to MaxHours. The coins wait in your minecart when you come back.
+	OfflineEarnings = { Rate = 0.5, MaxHours = 8 },
+
+	-- Friend boost: +PerFriend % coins for each friend in the same server, up to Max %
+	FriendBoost = { PerFriend = 10, Max = 50 },
 	DoubleCoinsPrice = 5, -- only shown in the shop; the real price is set on the Roblox website
 
 	-- Music: Roblox audio IDs, played in order on repeat. Leave empty for no music.

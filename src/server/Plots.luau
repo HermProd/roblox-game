@@ -799,7 +799,22 @@ function Plots.Assign(player)
 			plot.owner = player
 			plotOf[player] = plot
 			refreshAll(plot)
-			Remotes.Toast:FireClient(player, "Welcome to your plot! Put a rock in a mine slot to start earning.", Color3.fromRGB(140, 255, 150))
+			local report = PlayerData.TakeOfflineReport(player)
+			if report then
+				local hours = report.seconds // 3600
+				local minutes = (report.seconds % 3600) // 60
+				local away = hours > 0 and (hours .. "h " .. minutes .. "m") or (minutes .. "m")
+				Remotes.Announce:FireClient(
+					player,
+					"Welcome back! Your rocks mined " .. formatNumber(report.coins) .. " coins while you were away (" .. away .. ").\nGrab them from your minecart!",
+					6
+				)
+				if report.capped then
+					Remotes.Toast:FireClient(player, "Offline mining stops after " .. Config.OfflineEarnings.MaxHours .. " hours, so come back often!", Color3.fromRGB(255, 215, 90))
+				end
+			else
+				Remotes.Toast:FireClient(player, "Welcome to your plot! Put a rock in a mine slot to start earning.", Color3.fromRGB(140, 255, 150))
+			end
 			-- you always spawn at your own plot
 			sendHome(player)
 			player.CharacterAdded:Connect(function(character)
@@ -810,11 +825,13 @@ function Plots.Assign(player)
 				end
 			end)
 			-- the "x2" from Double Coins changes the mining numbers
-			player:GetAttributeChangedSignal("DoubleCoins"):Connect(function()
-				if plotOf[player] == plot then
-					refreshAll(plot)
-				end
-			end)
+			for _, boost in { "DoubleCoins", "FriendCount" } do
+				player:GetAttributeChangedSignal(boost):Connect(function()
+					if plotOf[player] == plot then
+						refreshAll(plot)
+					end
+				end)
+			end
 			return
 		end
 	end

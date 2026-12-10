@@ -21,16 +21,19 @@ end
 local profiles = {} -- [player] = { Coins, Wins, Rocks = { [rockId] = count } }
 local canSave = {} -- [player] = true if their data loaded fine (so we never overwrite a save we couldn't read)
 local warnedAboutSaving = false
+local offlineReports = {} -- [player] = { coins, seconds, capped } (what they earned while away)
 
 local function newData()
 	return { Coins = Config.StartingCoins, Wins = 0, Rocks = {}, Discovered = {} }
 end
 
--- How much more everything mines: Rock Index bonus, and x2 with Double Coins
+-- How much more everything mines: Rock Index bonus, friends in the server, and x2 with Double Coins
 local function getMultiplier(player, data)
 	local bonus = RockData.GetIndexBonus(data.Discovered, Config.IndexBonusPerRow)
 	local doubled = player:GetAttribute("DoubleCoins") and 2 or 1
-	return (1 + bonus / 100) * doubled
+	local friends = player:GetAttribute("FriendCount") or 0
+	local friendBonus = math.min(friends * Config.FriendBoost.PerFriend, Config.FriendBoost.Max)
+	return (1 + bonus / 100) * (1 + friendBonus / 100) * doubled
 end
 
 -- Coins per second one rock makes in a mine slot (rocks only earn while mining)
@@ -123,6 +126,7 @@ local function save(player)
 			Discovered = data.Discovered,
 			Quests = data.Quests,
 			Plot = data.Plot,
+			LastOnline = os.time(), -- for offline earnings
 		})
 	end)
 	if not ok then
@@ -181,6 +185,17 @@ function PlayerData.Load(player)
 	plot.SpeedLevel = math.clamp(tonumber(plot.SpeedLevel) or 1, 1, Config.Plots.MaxSpeedLevel)
 	plot.Stored = tonumber(plot.Stored) or 0
 
+	-- Offline earnings: your rocks kept mining (slower) while you were away
+	local away = os.time() - (tonumber(data.LastOnline) or os.time())
+	if away >= 60 then
+		local seconds = math.min(away, Config.OfflineEarnings.MaxHours * 3600)
+		local earned = math.floor(getIncome(player, data) * seconds * Config.OfflineEarnings.Rate)
+		if earned > 0 then
+			plot.Stored += earned
+			offlineReports[player] = { coins = earned, seconds = seconds, capped = away > seconds }
+		end
+	end
+
 	if not player.Parent then
 		return -- they left while we were loading
 	end
@@ -200,6 +215,13 @@ function PlayerData.Load(player)
 
 	updateStats(player, data)
 	updateRocks(player, data)
+end
+
+-- What the player's rocks mined while they were away (only returned once), or nil
+function PlayerData.TakeOfflineReport(player)
+	local report = offlineReports[player]
+	offlineReports[player] = nil
+	return report
 end
 
 function PlayerData.Get(player)
@@ -369,6 +391,7 @@ function PlayerData.SaveAndRelease(player)
 	save(player)
 	profiles[player] = nil
 	canSave[player] = nil
+	offlineReports[player] = nil
 end
 
 function PlayerData.SaveAll()

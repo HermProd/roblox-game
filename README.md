@@ -18,6 +18,8 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
   - Crystal Roller: 40,000 coins, x25 (Common to Legendary)
   - Cosmic Roller: 500,000 coins, x125 (Common to Mythic)
 - **Rocks only earn coins while mining on your plot.** Rarer and mutated rocks mine more.
+- **Offline earnings**: while you're away, your mining rocks keep going at half speed for up to 8 hours. The coins wait in your minecart (`Config.OfflineEarnings`).
+- **Friend boost**: +10% coins for each Roblox friend in the same server, up to +50% (`Config.FriendBoost`).
 - **Sell Station** (the striped market stall on the plaza): sell rocks you don't need for **half their roller's roll price**, or **3/4 if mutated** (`Config.SellFraction`, `Config.MutatedSellFraction`). Sell one, all of one kind, or **Sell All Rocks** (asks to confirm). Rocks mining on your plot are never sold.
 - **Your own plot**: the 8 plots form a ring around the rollers and Mutation Station in the middle, and you spawn at yours (**My Plot** / **Go to Rollers** button on the left). Up to 10 mine slots: the first is free, each one after costs more. Plots look like little mineshafts. Put a rock in a slot and it swings a pickaxe, mining its coins/sec nonstop; the gold piles up in your **minecart**, so walk into the cart on the right wall of your plot to grab the coins. Upgrade **Mining Speed** (+25% per level, up to level 30) at the board on the left wall of your plot. The Rock Index bonus and Double Coins boost mining. Set the game's **Max Players to 8** (Creator Hub > your game > Places > Configure Place).
 - **Mutation Station** (the glowing cauldron right behind the rollers): put in 5 of the same rock, get 1 back. 35% Golden (3x coins), 10% Rainbow (10x coins), 55% no mutation.
@@ -56,6 +58,7 @@ Rough pacing: Shiny Roller after about 5-10 minutes, Crystal after about 15-35 m
 | `src/server/Race.luau` | The hill and the race |
 | `src/server/SellStation.luau` | The Sell Station stall and selling rocks |
 | `src/client/SellClient.luau` | The Sell Station screen |
+| `src/server/Friends.luau` | The friend boost |
 | `src/server/Hub.luau` | The plaza in the middle: fountain, golden statue, walkways, where the rollers and Mutation Station go |
 | `src/server/Plots.luau` | Mineshaft plots, mine slots, pickaxes, Mining Speed, the minecart |
 | `src/client/PlotClient.luau` | Rock picker, mining animation, My Plot button |
