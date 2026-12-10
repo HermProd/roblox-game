@@ -79,41 +79,38 @@ local function smoothPart(parent, props)
 	return p
 end
 
+-- Blocky cartoon trees: a square trunk and stacked cubes of leaves (lighter on top)
 local function buildTree(parent, position, colors)
 	local tree = Instance.new("Model")
 	tree.Name = "Tree"
-
-	local height = rng:NextNumber(9, 15)
-	local lean = CFrame.Angles(rng:NextNumber(-0.06, 0.06), 0, rng:NextNumber(-0.06, 0.06))
-	local base = CFrame.new(position) * lean
-	smoothPart(tree, {
-		Name = "Trunk",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(height, 2.4, 2.4),
-		CFrame = base * CFrame.new(0, height / 2 - 0.5, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		Color = Color3.fromRGB(150, 100, 65),
-	})
-
 	local kind = colors or TREE_KINDS[rng:NextNumber() < 0.25 and 3 or rng:NextInteger(1, 2)]
-	local top = base * CFrame.new(0, height, 0)
-	local puffs = {
-		{ Vector3.new(0, 1, 0), 10 },
-		{ Vector3.new(3, -0.5, 1), 7.5 },
-		{ Vector3.new(-3, -0.5, -1), 7.5 },
-		{ Vector3.new(0.5, -0.5, 3), 7 },
-		{ Vector3.new(-0.5, 3.5, -0.5), 6.5 },
-	}
-	for i, puff in puffs do
-		smoothPart(tree, {
-			Name = "Leaves",
-			Shape = Enum.PartType.Ball,
-			Size = Vector3.one * puff[2] * rng:NextNumber(0.9, 1.1),
-			CFrame = top * CFrame.new(puff[1]),
-			Color = kind[(i - 1) % #kind + 1],
-			CanCollide = false,
-		})
+	local height = rng:NextNumber(7, 11)
+	local base = CFrame.new(position) * CFrame.Angles(0, rng:NextNumber(0, math.pi / 2), 0)
+	smoothPart(tree, { Name = "Trunk", Size = Vector3.new(2.2, height, 2.2), CFrame = base * CFrame.new(0, height / 2 - 0.5, 0), Color = Color3.fromRGB(140, 85, 45) })
+	if rng:NextNumber() < 0.5 then
+		-- pine: three stacked layers, each smaller
+		for i, layer in { { 10, 3 }, { 7.5, 3 }, { 5, 3 }, { 2.6, 2 } } do
+			smoothPart(tree, {
+				Name = "Leaves",
+				Size = Vector3.new(layer[1], layer[2], layer[1]),
+				CFrame = base * CFrame.new(0, height - 2 + (i - 1) * 2.8, 0) * CFrame.Angles(0, i * 0.2, 0),
+				Color = kind[(i - 1) % #kind + 1],
+				CanCollide = false,
+			})
+		end
+	else
+		-- round tree: a cluster of cubes
+		local top = base * CFrame.new(0, height + 2, 0)
+		for i, cube in { { Vector3.new(0, 0, 0), 8 }, { Vector3.new(3, -1, 1.5), 5.5 }, { Vector3.new(-3, -1, -1.5), 5.5 }, { Vector3.new(0.5, 3.5, -0.5), 5 } } do
+			smoothPart(tree, {
+				Name = "Leaves",
+				Size = Vector3.one * cube[2],
+				CFrame = top * CFrame.new(cube[1]) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0),
+				Color = kind[(i - 1) % #kind + 1],
+				CanCollide = false,
+			})
+		end
 	end
-
 	tree.Parent = parent
 end
 
@@ -156,11 +153,11 @@ end
 local function buildBush(parent, position)
 	local green = Color3.fromRGB(95, 195 + rng:NextInteger(-15, 15), 80)
 	for i = 1, 3 do
+		local size = rng:NextNumber(3, 4.2)
 		smoothPart(parent, {
 			Name = "Bush",
-			Shape = Enum.PartType.Ball,
-			Size = Vector3.one * rng:NextNumber(3.5, 5),
-			Position = position + Vector3.new((i - 2) * 2.2, 1.2, rng:NextNumber(-0.8, 0.8)),
+			Size = Vector3.one * size,
+			CFrame = CFrame.new(position + Vector3.new((i - 2) * 2.6, size / 2 - 0.2, rng:NextNumber(-0.8, 0.8))) * CFrame.Angles(0, rng:NextNumber(0, 1.5), 0),
 			Color = green,
 		})
 	end
@@ -168,13 +165,13 @@ end
 
 local function setupLighting()
 	Lighting.ClockTime = 14.5
-	Lighting.Brightness = 3
-	Lighting.Ambient = Color3.fromRGB(110, 110, 125)
-	Lighting.OutdoorAmbient = Color3.fromRGB(165, 165, 180)
+	Lighting.Brightness = 3.4
+	Lighting.Ambient = Color3.fromRGB(135, 135, 145)
+	Lighting.OutdoorAmbient = Color3.fromRGB(190, 190, 200)
 	Lighting.EnvironmentDiffuseScale = 1
 	Lighting.EnvironmentSpecularScale = 1
 	Lighting.GlobalShadows = true
-	Lighting.ShadowSoftness = 0.3
+	Lighting.ShadowSoftness = 0.15 -- crisp cartoon shadows
 
 	local function effect(className)
 		local existing = Lighting:FindFirstChildOfClass(className)
@@ -192,18 +189,18 @@ local function setupLighting()
 	sky.CelestialBodiesShown = true
 
 	local atmosphere = effect("Atmosphere")
-	atmosphere.Density = 0.28
-	atmosphere.Offset = 0.25
-	atmosphere.Color = Color3.fromRGB(205, 230, 255)
-	atmosphere.Decay = Color3.fromRGB(130, 160, 210)
-	atmosphere.Glare = 0.2
-	atmosphere.Haze = 1
+	atmosphere.Density = 0.18 -- clear, bright air
+	atmosphere.Offset = 0.1
+	atmosphere.Color = Color3.fromRGB(190, 225, 255)
+	atmosphere.Decay = Color3.fromRGB(120, 170, 230)
+	atmosphere.Glare = 0
+	atmosphere.Haze = 0.4
 
 	local color = effect("ColorCorrectionEffect")
-	color.Saturation = 0.25
-	color.Contrast = 0.08
-	color.Brightness = 0.02
-	color.TintColor = Color3.fromRGB(255, 250, 240)
+	color.Saturation = 0.4 -- extra bright, cartoony colors
+	color.Contrast = 0.12
+	color.Brightness = 0.03
+	color.TintColor = Color3.fromRGB(255, 252, 245)
 
 	local bloom = effect("BloomEffect")
 	bloom.Intensity = 0.4
@@ -217,12 +214,13 @@ end
 
 -- Brighter, more cartoony colors for every terrain material we use
 local function setupTerrainColors()
-	Terrain:SetMaterialColor(M.Grass, Color3.fromRGB(105, 205, 80))
+	Terrain:SetMaterialColor(M.Grass, Color3.fromRGB(95, 225, 60))
 	Terrain:SetMaterialColor(M.Ground, Color3.fromRGB(220, 170, 110))
 	Terrain:SetMaterialColor(M.Cobblestone, Color3.fromRGB(230, 220, 205))
 	Terrain:SetMaterialColor(M.Mud, Color3.fromRGB(70, 60, 50)) -- dark lake and river beds
-	Terrain:SetMaterialColor(M.Rock, Color3.fromRGB(170, 160, 180))
-	Terrain:SetMaterialColor(M.Slate, Color3.fromRGB(150, 145, 165))
+	Terrain:SetMaterialColor(M.Rock, Color3.fromRGB(215, 120, 60)) -- orange canyon walls
+	Terrain:SetMaterialColor(M.Slate, Color3.fromRGB(185, 95, 50))
+	Terrain:SetMaterialColor(M.Sandstone, Color3.fromRGB(240, 160, 80))
 	Terrain:SetMaterialColor(M.Snow, Color3.fromRGB(250, 252, 255))
 	Terrain.WaterColor = Color3.fromRGB(60, 200, 255)
 	Terrain.WaterTransparency = 0.5
@@ -233,7 +231,7 @@ local function setupTerrainColors()
 		Terrain.Decoration = true -- little grass blades (only works on some settings)
 	end)
 	pcall(function()
-		Terrain.GrassLength = 0.1 -- short grass blades (Roblox's default is 0.7). Players' screens set this too.
+		Terrain.GrassLength = 0.01 -- no grass blades: clean, blocky cartoon ground. Players' screens set this too.
 	end)
 end
 
@@ -287,10 +285,10 @@ local function buildClouds(parent)
 	for _ = 1, 12 do
 		local center = Vector3.new(rng:NextNumber(-400, 400), rng:NextNumber(170, 240), rng:NextNumber(-450, 520))
 		for i = 1, rng:NextInteger(4, 6) do
+			local size = rng:NextNumber(16, 26)
 			smoothPart(parent, {
 				Name = "Cloud",
-				Shape = Enum.PartType.Ball,
-				Size = Vector3.one * rng:NextNumber(18, 30),
+				Size = Vector3.new(size * 1.3, size * 0.55, size),
 				Position = center + Vector3.new((i - 3) * 12 + rng:NextNumber(-4, 4), rng:NextNumber(-4, 5), rng:NextNumber(-8, 8)),
 				Color = Color3.new(1, 1, 1), -- tinted blue at night by client/DayNight.luau
 				Transparency = 0.1,
@@ -345,21 +343,24 @@ function Map.Build(track)
 	-- Mountain under the race hill
 	buildMountainUnderHill(track)
 
-	-- The border: rocky cliffs right behind the plots, with big snowy mountains behind them
-	for degrees = 0, 357, 5 do
-		local angle = math.rad(degrees + rng:NextNumber(-1.5, 1.5))
+	-- The border: blocky orange canyon walls right behind the plots, with taller mesas
+	-- (grass on top) behind them
+	for degrees = 0, 358, 4 do
+		local angle = math.rad(degrees)
 		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		local radius = rng:NextNumber(20, 30)
-		local cliff = HUB + out * (BORDER + radius - 2)
-		Terrain:FillBall(cliff + Vector3.new(0, radius * 0.25, 0), radius, rng:NextNumber() < 0.6 and M.Rock or M.Slate)
+		local height = rng:NextNumber(22, 34)
+		local spot = HUB + out * (BORDER + 10)
+		Terrain:FillBlock(CFrame.lookAt(spot, HUB) * CFrame.new(0, height / 2 - 6, 0), Vector3.new(18, height + 12, 20), rng:NextNumber() < 0.7 and M.Rock or M.Slate)
 	end
-	for degrees = 0, 350, 12 do
-		local angle = math.rad(degrees + rng:NextNumber(-4, 4))
+	for degrees = 0, 355, 7 do
+		local angle = math.rad(degrees + rng:NextNumber(-2, 2))
 		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		local radius = rng:NextNumber(50, 70)
-		local center = HUB + out * (BORDER + 30 + radius * 0.8) + Vector3.new(0, -radius * 0.2, 0)
-		Terrain:FillBall(center, radius, M.Rock)
-		Terrain:FillBall(center + Vector3.new(0, radius * 0.72, 0), radius * 0.38, M.Snow)
+		local height = rng:NextNumber(45, 75)
+		local spot = HUB + out * (BORDER + rng:NextNumber(38, 60))
+		local cf = CFrame.lookAt(spot, HUB) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0)
+		local width = rng:NextNumber(30, 46)
+		Terrain:FillBlock(cf * CFrame.new(0, height / 2 - 6, 0), Vector3.new(width, height + 12, width), rng:NextNumber() < 0.6 and M.Rock or M.Sandstone)
+		Terrain:FillBlock(cf * CFrame.new(0, height + 1, 0), Vector3.new(width, 4, width), M.Grass)
 	end
 	-- an invisible wall so nobody climbs out
 	local walls = Instance.new("Folder")

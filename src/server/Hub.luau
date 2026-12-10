@@ -163,11 +163,31 @@ function Hub.Build()
 	workspace.Terrain:FillCylinder(CFrame.new(CENTER + Vector3.new(0, -2, 0)), 4, PLAZA_RADIUS + 4, Enum.Material.Cobblestone)
 
 	-- Plaza floor: light stone with darker rings
-	disc(model, "PlazaTrim", PLAZA_RADIUS + 1.5, 1, 0, Color3.fromRGB(160, 145, 130), Enum.Material.Cobblestone)
+	disc(model, "PlazaTrim", PLAZA_RADIUS + 1.5, 1, 0, Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic) -- white edge
 	disc(model, "Plaza", PLAZA_RADIUS, 1.1, 0.02, Color3.fromRGB(230, 222, 208), Enum.Material.SmoothPlastic)
 	disc(model, "PlazaRing", 46, 1.12, 0.03, Color3.fromRGB(205, 190, 170), Enum.Material.SmoothPlastic)
 	disc(model, "PlazaInner", 44, 1.14, 0.04, Color3.fromRGB(230, 222, 208), Enum.Material.SmoothPlastic)
-	disc(model, "PlazaCenter", 16, 1.16, 0.05, Color3.fromRGB(200, 185, 165), Enum.Material.Cobblestone)
+	disc(model, "PlazaCenter", 16, 1.16, 0.05, Color3.fromRGB(255, 200, 90), Enum.Material.SmoothPlastic)
+
+	-- Bright green checkerboard tiles with studs, like a classic cartoon floor
+	local TILE = 6
+	for ix = -11, 10 do
+		for iz = -11, 10 do
+			local x, z = (ix + 0.5) * TILE, (iz + 0.5) * TILE
+			local far = math.sqrt((math.abs(x) + TILE / 2) ^ 2 + (math.abs(z) + TILE / 2) ^ 2)
+			local near = math.sqrt(math.max(0, math.abs(x) - TILE / 2) ^ 2 + math.max(0, math.abs(z) - TILE / 2) ^ 2)
+			if far <= PLAZA_RADIUS - 0.5 and near >= 16.5 then
+				part(model, {
+					Name = "PlazaTile",
+					Size = Vector3.new(TILE, 0.2, TILE),
+					CFrame = CFrame.new(CENTER + Vector3.new(x, 0.62, z)),
+					Color = (ix + iz) % 2 == 0 and Color3.fromRGB(115, 225, 75) or Color3.fromRGB(90, 200, 60),
+					Material = Enum.Material.Plastic,
+					TopSurface = Enum.SurfaceType.Studs,
+				})
+			end
+		end
+	end
 
 	-- a little glowing star pattern around the fountain
 	for i = 1, 10 do
@@ -202,15 +222,16 @@ function Hub.Build()
 			Name = "Walkway",
 			Size = Vector3.new(9, 0.4, (to - from).Magnitude),
 			CFrame = CFrame.lookAt(middle + Vector3.new(0, 0.2, 0), to + Vector3.new(0, 0.2, 0)),
-			Color = Color3.fromRGB(205, 190, 170),
-			Material = Enum.Material.Cobblestone,
+			Color = Color3.fromRGB(255, 150, 45), -- bright orange path with white edges
+			Material = Enum.Material.Plastic,
+			TopSurface = Enum.SurfaceType.Studs,
 		})
 		for _, side in { -1, 1 } do
 			part(model, {
 				Name = "WalkwayEdge",
 				Size = Vector3.new(0.8, 0.5, (to - from).Magnitude),
 				CFrame = CFrame.lookAt(middle + Vector3.new(0, 0.25, 0), to + Vector3.new(0, 0.25, 0)) * CFrame.new(side * 4.9, 0, 0),
-				Color = Color3.fromRGB(150, 135, 120),
+				Color = Color3.fromRGB(255, 255, 255),
 			})
 		end
 	end

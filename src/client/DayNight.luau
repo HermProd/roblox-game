@@ -14,13 +14,13 @@ local DayNight = {}
 local LOOKS = {
 	Day = {
 		Lighting = {
-			Brightness = 3,
-			Ambient = Color3.fromRGB(110, 110, 125),
-			OutdoorAmbient = Color3.fromRGB(165, 165, 180),
+			Brightness = 3.4,
+			Ambient = Color3.fromRGB(135, 135, 145),
+			OutdoorAmbient = Color3.fromRGB(190, 190, 200),
 			EnvironmentDiffuseScale = 1,
 		},
-		Atmosphere = { Density = 0.28, Offset = 0.25, Color = Color3.fromRGB(205, 230, 255), Decay = Color3.fromRGB(130, 160, 210), Glare = 0.2, Haze = 1 },
-		ColorCorrectionEffect = { Saturation = 0.25, Contrast = 0.08, Brightness = 0.02, TintColor = Color3.fromRGB(255, 250, 240) },
+		Atmosphere = { Density = 0.18, Offset = 0.1, Color = Color3.fromRGB(190, 225, 255), Decay = Color3.fromRGB(120, 170, 230), Glare = 0, Haze = 0.4 },
+		ColorCorrectionEffect = { Saturation = 0.4, Contrast = 0.12, Brightness = 0.03, TintColor = Color3.fromRGB(255, 252, 245) },
 		BloomEffect = { Intensity = 0.4, Size = 24, Threshold = 1.2 },
 		SunRaysEffect = { Intensity = 0.06 },
 		Cloud = { Color = Color3.new(1, 1, 1), Transparency = 0.1 },
@@ -93,7 +93,7 @@ end
 function DayNight.Start()
 	-- short grass (this setting lives on each player's screen; the server tries too)
 	pcall(function()
-		workspace.Terrain.GrassLength = 0.1
+		workspace.Terrain.GrassLength = 0.01
 	end)
 	workspace:GetAttributeChangedSignal("Night"):Connect(function()
 		apply(workspace:GetAttribute("Night") == true, false)
