@@ -7,7 +7,7 @@ return {
 
 	-- The big stud look on the grass and floors: upload assets/StudTile.png to Roblox and put its
 	-- image ID number here (0 = Roblox's small built-in studs instead)
-	StudTexture = 0,
+	StudTexture = 104937861276089,
 
 	-- The middle of the map: a plaza with the rollers and Mutation Station in a circle around a
 	-- fountain, and the player plots in a ring around that.
