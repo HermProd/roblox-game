@@ -84,7 +84,7 @@ return {
 
 	-- Weather sounds: paste Roblox audio IDs here (from the Creator Store) to hear rain and thunder.
 	-- 0 = no sound.
-	WeatherSounds = { Rain = 0, Thunder = 0, Wind = 0 },
+	WeatherSounds = { Rain = 1516791621, Thunder = 130457325001606, Wind = 93035214379043 },
 
 	-- Weather: every so often it rains, snows, storms or (rarely) stars fall from the sky.
 	-- While it's happening, every roll has MutationChance % to come out with that
@@ -137,7 +137,7 @@ return {
 
 	-- Music: Roblox audio IDs, played in order on repeat. Leave empty for no music.
 	-- Find calm tracks in Studio: Toolbox > Audio, search "calm" or "peaceful".
-	MusicIds = {},
+	MusicIds = { 123478815876484, 9046864489, 92558930509566 },
 	MusicVolume = 0.3,
 
 	-- Map: builds the terrain, trees and mountains when the game starts (and removes the gray Baseplate)
