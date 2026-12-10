@@ -23,7 +23,7 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
 - **Your 3 best rocks follow you around** as pets, each with a personality (Bouncy, Sleepy, Zoomy, Curious, Shy or Show-off).
 - **24 rocks** to collect, 5 to 7 per roller.
 - **The map**: hills, rock spires, a rounded lake with an island, a river with a bridge, a glowing crystal grove, a rock arch, an autumn grove, mushrooms and a fairy ring.
-- **Weather**: every 8 minutes it rains, snows, storms or (rarely) stars fall for 3 minutes. Rolls during weather can get its exclusive mutation: Rain = Dewdrop (2x), Snow = Frosty (3x), Thunderstorm = Electric (5x), Starfall = Starstruck (12x).
+- **Weather**: every 8 minutes, for 1 minute, it rains, snows, storms (dark clouds, wind, lightning) or (rarely) stars fall. Every roll during weather has a 1% chance of its exclusive mutation: Rain = Dewdrop (2x), Snow = Frosty (3x), Thunderstorm = Electric (5x), Starfall = Starstruck (12x). Add audio IDs to `WeatherSounds` in Config for rain/thunder/wind sounds.
 - **Night event**: every 10 minutes the sky fades to a starry night for 3 minutes and the **shiny pebble hunt** begins: glowing pebbles appear around the map. Walk into them for coins (Shiny Pebble, Shiny Gem, or a rare Golden Nugget).
 - **Quests sidebar** (button on the right, **F** or **LB**): 3 daily quests (new ones every day at midnight UTC) and a free Crystal Roller roll for finishing all 3.
 - **Gifts** (button above the coins, or **LT**): playtime gifts at 5, 15, 30 and 60 minutes.

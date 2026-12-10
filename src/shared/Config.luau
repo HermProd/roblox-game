@@ -76,18 +76,22 @@ return {
 		SpeedCostGrowth = 1.6, -- each upgrade costs this many times more than the last
 	},
 
+	-- Weather sounds: paste Roblox audio IDs here (from the Creator Store) to hear rain and thunder.
+	-- 0 = no sound.
+	WeatherSounds = { Rain = 0, Thunder = 0, Wind = 0 },
+
 	-- Weather: every so often it rains, snows, storms or (rarely) stars fall from the sky.
 	-- While it's happening, every roll has MutationChance % to come out with that
 	-- weather's exclusive mutation (multipliers are in RockData.WeatherMutations).
 	Weather = {
 		Interval = 8 * 60, -- seconds from the start of one weather to the next (8 minutes)
-		Duration = 3 * 60, -- how long each weather lasts (3 minutes)
+		Duration = 60, -- how long each weather lasts (1 minute)
 		FirstDelay = 5 * 60, -- seconds until the first weather after the server starts
 		Kinds = {
-			{ Name = "Rain", Chance = 40, Mutation = "Dewdrop", MutationChance = 15 },
-			{ Name = "Snow", Chance = 30, Mutation = "Frosty", MutationChance = 12 },
-			{ Name = "Thunderstorm", Chance = 20, Mutation = "Electric", MutationChance = 10 },
-			{ Name = "Starfall", Chance = 10, Mutation = "Starstruck", MutationChance = 8 },
+			{ Name = "Rain", Chance = 40, Mutation = "Dewdrop", MutationChance = 1 },
+			{ Name = "Snow", Chance = 30, Mutation = "Frosty", MutationChance = 1 },
+			{ Name = "Thunderstorm", Chance = 20, Mutation = "Electric", MutationChance = 1 },
+			{ Name = "Starfall", Chance = 10, Mutation = "Starstruck", MutationChance = 1 },
 		},
 	},
 
