@@ -19,6 +19,7 @@ local Pets = {}
 local PET_SCALE = 0.85
 local rng = Random.new()
 local lastRoll = {} -- [player] = os.clock() of their last pet roll
+local lastRollTime = {} -- [player] = how long that roll's reveal lasts
 
 local function formatNumber(n)
 	local s = tostring(math.floor(n))
@@ -203,7 +204,10 @@ end
 
 -- How long the pet reveal plays on the player's screen (client/PetsUI.luau). They can't roll
 -- again until it's done, and big announcements wait for it so they don't spoil the surprise.
-local REVEAL_TIME = 2.8
+local REVEAL_TIMES = { 4.3, 4.7 } -- Pet Roller, Gem Pet Roller (the Gem one's suspense is longer)
+local function revealTime(rollerIndex)
+	return REVEAL_TIMES[rollerIndex] or REVEAL_TIMES[1]
+end
 
 -- Gives pets (from a roll or an admin) and plays the reveal. Returns how many were given
 -- (fewer if their pets filled up).
@@ -230,7 +234,7 @@ function Pets.GiveMany(player, ids, rollerIndex)
 		PlayerData.EquipPet(player, best.Uid)
 	end
 	Remotes.PetResult:FireClient(player, results, rollerIndex or 0)
-	task.delay(REVEAL_TIME, function()
+	task.delay(revealTime(rollerIndex), function()
 		if autoEquip and player.Parent then
 			Pets.Refresh(player)
 		end
@@ -257,7 +261,7 @@ local function roll(player, index, count, quiet)
 	if not data then
 		return "busy"
 	end
-	if os.clock() - (lastRoll[player] or 0) < REVEAL_TIME then
+	if os.clock() - (lastRoll[player] or 0) < (lastRollTime[player] or 0) then
 		return "busy" -- still watching the last one
 	end
 	local space = PetData.MaxPets - #data.Pets
@@ -277,6 +281,7 @@ local function roll(player, index, count, quiet)
 		return "poor"
 	end
 	lastRoll[player] = os.clock()
+	lastRollTime[player] = revealTime(index)
 	local ids = {}
 	local best = nil
 	for _ = 1, count do
@@ -289,7 +294,7 @@ local function roll(player, index, count, quiet)
 	Pets.GiveMany(player, ids, index)
 	local emitter = emitters[index]
 	if emitter then
-		task.delay(REVEAL_TIME - 0.6, function()
+		task.delay(revealTime(index) - 2.2, function() -- when the pet pops out on their screen
 			emitter.Color = ColorSequence.new(PetData.GetRarity(best).Color)
 			emitter:Emit(30)
 		end)
@@ -466,6 +471,7 @@ local function buildRoller(index, origin)
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 	prompt.Parent = base
+	CollectionService:AddTag(prompt, "RollPrompt") -- players' screens hide it during a reveal
 	prompt.Triggered:Connect(function(player)
 		roll(player, index, 1)
 	end)
@@ -481,6 +487,7 @@ local function buildRoller(index, origin)
 	prompt3.GamepadKeyCode = Enum.KeyCode.DPadUp
 	prompt3.UIOffset = Vector2.new(0, 80) -- just below the normal Roll prompt
 	prompt3.Parent = base
+	CollectionService:AddTag(prompt3, "RollPrompt") -- players' screens hide it during a reveal
 	prompt3.Triggered:Connect(function(player)
 		roll(player, index, 3)
 	end)
@@ -496,6 +503,7 @@ local function buildRoller(index, origin)
 	autoPrompt.GamepadKeyCode = Enum.KeyCode.ButtonY
 	autoPrompt.UIOffset = Vector2.new(0, 160)
 	autoPrompt.Parent = base
+	CollectionService:AddTag(autoPrompt, "RollPrompt") -- players' screens hide it during a reveal
 	autoPrompt.Triggered:Connect(function(player)
 		if player:GetAttribute("AutoRoll") then
 			startAutoRoll(player, index, base)
@@ -533,6 +541,7 @@ function Pets.Start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		lastRoll[player] = nil
+		lastRollTime[player] = nil
 		autoRolling[player] = nil
 	end)
 end
