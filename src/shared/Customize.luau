@@ -235,10 +235,10 @@ function Customize.GetLevel(level)
 	return Customize.Levels[math.clamp(level or 1, 1, #Customize.Levels)]
 end
 
--- Can a decoration go here? x, z are plot-local (-Z is the entrance side).
--- Keeps the walkway, mine slots, minecart, Mining Speed board and walls clear.
+-- Parts of the plot that are always kept clear (no decorations, no rock to dig):
+-- the walkway, mine slots, minecart, Mining Speed board, walls and the built-in props.
 local blocked = nil
-function Customize.CanPlaceAt(x, z)
+local function isBlocked(x, z)
 	local half = Customize.PlotSize / 2
 	if not blocked then
 		blocked = {
@@ -246,20 +246,89 @@ function Customize.CanPlaceAt(x, z)
 			{ -24.5, 24.5, 1.5, 23.5 }, -- the mine slots
 			{ -4.5, 4.5, -14.5, -5.5 }, -- the Golden Mine Slot
 			{ half - 8, half, -18, half }, -- minecart, rails and tunnel (right side)
+			{ half - 13, half, -24, -14 }, -- ore pile and rail buffer by the minecart
 			{ -half, -half + 6, -18, -4 }, -- Mining Speed board (left side)
 			{ -half, half, half - 7, half }, -- back wall
 			{ -half, -half + 4.5, 1, half }, -- left wall rocks
+			{ -half, -half + 18, -half, -half + 10.5 }, -- crates, barrels and TNT (front left)
+			{ half - 13, half, -half, -half + 10 }, -- mine shaft and winch (front right)
 		}
 	end
 	if math.abs(x) > half - 2.5 or math.abs(z) > half - 2.5 then
-		return false
+		return true
 	end
 	for _, box in blocked do
 		if x > box[1] and x < box[2] and z > box[3] and z < box[4] then
-			return false
+			return true
 		end
 	end
-	return true
+	return false
+end
+
+---------------------------------------------------------------- Digging out the plot
+-- At level 1 most of the open floor is still solid rock. Every plot level digs out the next ring,
+-- so your plot gets bigger as you level it up. (Rocks are built in server/PlotCustom.luau.)
+Customize.DigTileSize = 4
+Customize.OpenAtStart = 0.25 -- how much of the open floor is already dug out at level 1
+
+local tiles, tileAt = nil, nil
+-- Every tile of rock to dig: { X, Z, Level } (plot-local center, the plot level that digs it out)
+function Customize.DigTiles()
+	if tiles then
+		return tiles
+	end
+	tiles, tileAt = {}, {}
+	local half = Customize.PlotSize / 2
+	local size = Customize.DigTileSize
+	local count = math.floor((half * 2) / size)
+	local start = -count * size / 2 + size / 2
+	for ix = 0, count - 1 do
+		for iz = 0, count - 1 do
+			local x, z = start + ix * size, start + iz * size
+			local clear = true
+			for _, corner in { { 0, 0 }, { -1.3, -1.3 }, { 1.3, -1.3 }, { -1.3, 1.3 }, { 1.3, 1.3 } } do
+				if isBlocked(x + corner[1], z + corner[2]) then
+					clear = false
+					break
+				end
+			end
+			if clear then
+				-- grows out from the middle of the plot like a square
+				table.insert(tiles, { X = x, Z = z, Distance = math.max(math.abs(x), math.abs(z + 6) * 1.1) + (ix * 7 + iz * 13) % 5 * 0.01 })
+			end
+		end
+	end
+	table.sort(tiles, function(a, b)
+		return a.Distance < b.Distance
+	end)
+	local maxLevel = #Customize.Levels
+	for i, tile in tiles do
+		local share = (i - 1) / #tiles
+		if share < Customize.OpenAtStart then
+			tile.Level = 1
+		else
+			tile.Level = math.min(maxLevel, 2 + math.floor((share - Customize.OpenAtStart) / (1 - Customize.OpenAtStart) * (maxLevel - 1)))
+		end
+		tileAt[math.floor((tile.X - start) / size + 0.5) .. "," .. math.floor((tile.Z - start) / size + 0.5)] = tile
+	end
+	Customize.TileStart = start
+	return tiles
+end
+
+-- Has this spot been dug out at this plot level? (spots that never had rock count as dug)
+function Customize.IsDug(x, z, level)
+	Customize.DigTiles()
+	local size = Customize.DigTileSize
+	local tile = tileAt[math.floor((x - Customize.TileStart) / size + 0.5) .. "," .. math.floor((z - Customize.TileStart) / size + 0.5)]
+	return tile == nil or tile.Level <= level
+end
+
+-- Can a decoration go here? x, z are plot-local (-Z is the entrance side); level = the plot's level.
+function Customize.CanPlaceAt(x, z, level)
+	if isBlocked(x, z) then
+		return false
+	end
+	return level == nil or Customize.IsDug(x, z, level)
 end
 
 return Customize

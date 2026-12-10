@@ -5,6 +5,7 @@
 --  * Likes: visitors like your plot, a Top Plots board in the middle, and a "Plot of the Hour"
 -- Prices and lists are in shared/Customize.luau. The menus are in client/CustomizeUI.luau.
 local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -135,7 +136,7 @@ function PlotCustom.Prepare(plot)
 			end
 		end
 	end
-	for _, name in { "ThemeExtras", "Decor" } do
+	for _, name in { "ThemeExtras", "Decor", "DigRocks", "LevelProps" } do
 		local folder = Instance.new("Folder")
 		folder.Name = name
 		folder.Parent = plot.model
@@ -143,6 +144,8 @@ function PlotCustom.Prepare(plot)
 end
 
 ---------------------------------------------------------------- Theme extras
+
+local accentColor -- defined further down
 
 local function part(parent, props)
 	local p = Instance.new("Part")
@@ -370,6 +373,210 @@ extras.Space = function(folder, cf, half, r)
 	})
 end
 
+---------------------------------------------------------------- Digging out the plot (plot levels)
+
+-- Solid rock on every part of the plot that isn't dug out yet at this level
+local function buildRocks(plot, level, theme)
+	local folder = plot.model.DigRocks
+	folder:ClearAllChildren()
+	local size = Customize.DigTileSize
+	local cliff = theme.Cliff or { rgb(110, 100, 95), rgb(70, 62, 58) }
+	local ores = theme.Ore or { rgb(255, 205, 60), rgb(120, 210, 255), rgb(200, 120, 255) }
+	for i, tile in Customize.DigTiles() do
+		if tile.Level > level then
+			local r = Random.new(plot.number * 1000 + i)
+			local height = 2.5 + tile.Level * 0.45 + r:NextNumber(0, 2)
+			local rock = part(folder, {
+				Name = "DigRock",
+				Size = Vector3.new(size + r:NextNumber(0.4, 1.2), height, size + r:NextNumber(0.4, 1.2)),
+				CFrame = plot.cframe * CFrame.new(tile.X, FLOOR_TOP + height / 2 - 0.4, tile.Z) * CFrame.Angles(r:NextNumber(-0.06, 0.06), r:NextNumber(-0.25, 0.25), r:NextNumber(-0.06, 0.06)),
+				Color = cliff[1]:Lerp(cliff[2], r:NextNumber()),
+				Material = theme.CliffMaterial or Enum.Material.Slate,
+			})
+			rock:SetAttribute("TileLevel", tile.Level)
+			if r:NextNumber() < 0.22 then
+				local ore = part(folder, {
+					Name = "DigOre",
+					Size = Vector3.new(0.9, 1.6, 0.9),
+					CFrame = rock.CFrame * CFrame.new(r:NextNumber(-1.2, 1.2), height / 2, r:NextNumber(-1.2, 1.2)) * CFrame.Angles(r:NextNumber(-0.5, 0.5), 0, r:NextNumber(-0.5, 0.5)),
+					Color = ores[r:NextInteger(1, #ores)],
+					Material = Enum.Material.Neon,
+					CanCollide = false,
+				})
+				ore:SetAttribute("TileLevel", tile.Level)
+			end
+		end
+	end
+end
+
+-- Level up: the next ring of rock blows apart (explosions, flying rubble, dust), then confetti
+local function excavate(plot, level, done)
+	local rocks = {}
+	for _, rock in plot.model.DigRocks:GetChildren() do
+		if rock:GetAttribute("TileLevel") == level then
+			table.insert(rocks, rock)
+		end
+	end
+	local r = Random.new()
+	for i = #rocks, 2, -1 do -- shuffle
+		local j = r:NextInteger(1, i)
+		rocks[i], rocks[j] = rocks[j], rocks[i]
+	end
+	for i, rock in rocks do
+		task.delay(i * 0.07, function()
+			if not rock.Parent then
+				return
+			end
+			local position = rock.Position
+			if rock.Name == "DigRock" then
+				if i % 3 == 1 then
+					local boom = Instance.new("Explosion")
+					boom.Position = position
+					boom.BlastPressure = 0 -- just the look and the sound, nobody gets hurt
+					boom.BlastRadius = 3
+					boom.DestroyJointRadiusPercent = 0
+					boom.ExplosionType = Enum.ExplosionType.NoCraters
+					boom.Parent = workspace
+				end
+				for _ = 1, 4 do
+					local chunk = part(workspace, {
+						Name = "Rubble",
+						Anchored = false,
+						Size = Vector3.one * r:NextNumber(0.7, 1.5),
+						CFrame = CFrame.new(position + Vector3.new(r:NextNumber(-1.5, 1.5), r:NextNumber(0, 2), r:NextNumber(-1.5, 1.5))),
+						Color = rock.Color,
+						Material = rock.Material,
+					})
+					chunk.AssemblyLinearVelocity = Vector3.new(r:NextNumber(-18, 18), r:NextNumber(25, 45), r:NextNumber(-18, 18))
+					Debris:AddItem(chunk, 2.5)
+				end
+				local dust = part(workspace, { Name = "Dust", Size = Vector3.one, CFrame = CFrame.new(position), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false })
+				local puff = Instance.new("ParticleEmitter")
+				puff.Color = ColorSequence.new(rgb(190, 175, 160))
+				puff.Size = NumberSequence.new(2, 5)
+				puff.Transparency = NumberSequence.new(0.3, 1)
+				puff.Lifetime = NumberRange.new(1, 1.6)
+				puff.Speed = NumberRange.new(4, 9)
+				puff.SpreadAngle = Vector2.new(180, 180)
+				puff.Rate = 0
+				puff.Parent = dust
+				puff:Emit(14)
+				Debris:AddItem(dust, 2)
+			end
+			rock:Destroy()
+		end)
+	end
+	task.delay(#rocks * 0.07 + 0.4, function()
+		-- confetti at the entrance
+		local entrance = plot.cframe * CFrame.new(0, 12, -plot.half + 0.6)
+		local burst = part(workspace, { Name = "Confetti", Size = Vector3.one, CFrame = entrance, Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false })
+		local confetti = Instance.new("ParticleEmitter")
+		confetti.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, rgb(255, 90, 90)),
+			ColorSequenceKeypoint.new(0.33, rgb(255, 220, 80)),
+			ColorSequenceKeypoint.new(0.66, rgb(100, 220, 120)),
+			ColorSequenceKeypoint.new(1, rgb(90, 170, 255)),
+		})
+		confetti.Size = NumberSequence.new(0.5)
+		confetti.Lifetime = NumberRange.new(2, 3)
+		confetti.Speed = NumberRange.new(20, 35)
+		confetti.SpreadAngle = Vector2.new(60, 60)
+		confetti.Acceleration = Vector3.new(0, -25, 0)
+		confetti.Rotation = NumberRange.new(0, 360)
+		confetti.RotSpeed = NumberRange.new(-200, 200)
+		confetti.EmissionDirection = Enum.NormalId.Top
+		confetti.Rate = 0
+		confetti.Parent = burst
+		confetti:Emit(200)
+		Debris:AddItem(burst, 4)
+		done()
+	end)
+end
+
+-- Something new shows up on your plot at every level, so everyone can see how far you've come
+local function buildLevelProps(plot, level)
+	local folder = plot.model.LevelProps
+	folder:ClearAllChildren()
+	if not plot.owner then
+		return
+	end
+	local cf, half = plot.cframe, plot.half
+	local entrance = cf * CFrame.new(0, 0.5, -half + 0.6)
+	local function place(id, at, scale)
+		local model = DecorModels.Build(id, accentColor(plot))
+		if model then
+			if scale then
+				model:ScaleTo(scale)
+			end
+			model:PivotTo(at)
+			model.Parent = folder
+		end
+		return model
+	end
+	-- a gold star on the entrance beam for every level
+	for i = 1, level do
+		part(folder, { Name = "LevelStar", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.8, CFrame = entrance * CFrame.new((i - (level + 1) / 2) * 1.2, 11, -1), Color = rgb(255, 210, 60), Material = Enum.Material.Neon, CanCollide = false })
+	end
+	if level >= 2 then -- torches at the start of the walkway
+		for _, side in { -1, 1 } do
+			place("Torch", cf * CFrame.new(side * 5, FLOOR_TOP, -half + 3))
+		end
+	end
+	if level >= 3 then -- lantern posts along the walkway
+		place("LanternPost", cf * CFrame.new(-5, FLOOR_TOP, -half + 13))
+		place("LanternPost", cf * CFrame.new(5, FLOOR_TOP, -half + 21) * CFrame.Angles(0, math.pi, 0))
+	end
+	if level >= 4 then -- crystals growing on top of the back wall
+		for _, x in { -22, 0, 18 } do
+			place("Crystals", cf * CFrame.new(x, 11, half - 3))
+		end
+	end
+	if level >= 5 then -- a drilling rig against the back wall
+		local rig = cf * CFrame.new(-13, FLOOR_TOP, half - 4.5)
+		for _, x in { -2, 2 } do
+			for _, z in { -1.5, 1.5 } do
+				part(folder, { Name = "RigLeg", Size = Vector3.new(0.6, 16, 0.6), CFrame = rig * CFrame.new(x, 8, z), Color = rgb(90, 90, 100), Material = Enum.Material.Metal })
+			end
+		end
+		part(folder, { Name = "RigTop", Size = Vector3.new(5, 1, 4), CFrame = rig * CFrame.new(0, 16, 0), Color = rgb(230, 170, 40), Material = Enum.Material.Metal })
+		part(folder, { Name = "RigShaft", Shape = Enum.PartType.Cylinder, Size = Vector3.new(14, 1, 1), CFrame = rig * CFrame.new(0, 9, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = rgb(160, 160, 170), Material = Enum.Material.DiamondPlate })
+		part(folder, { Name = "RigBit", Shape = Enum.PartType.Ball, Size = Vector3.new(2.2, 2.2, 2.2), CFrame = rig * CFrame.new(0, 1.6, 0), Color = rgb(255, 205, 60), Material = Enum.Material.Foil })
+	end
+	if level >= 6 then -- glowing ore veins in the walls
+		local r = Random.new(plot.number)
+		for i = 1, 14 do
+			local onLeft = i % 2 == 0
+			local at = onLeft and Vector3.new(-half + 4.2, r:NextNumber(2, 6), r:NextNumber(6, half - 7)) or Vector3.new(r:NextNumber(-half + 6, half - 12), r:NextNumber(3, 9), half - 5.5)
+			part(folder, { Name = "OreVein", Size = Vector3.new(0.8, r:NextNumber(2, 4), 0.8), CFrame = cf * CFrame.new(at) * CFrame.Angles(r:NextNumber(-1, 1), 0, r:NextNumber(-1, 1)), Color = Customize.Colors[r:NextInteger(1, 9)], Material = Enum.Material.Neon, CanCollide = false })
+		end
+	end
+	if level >= 7 then -- gold trim on the entrance
+		for _, side in { -1, 1 } do
+			part(folder, { Name = "GoldTrim", Size = Vector3.new(1.6, 11, 0.3), CFrame = entrance * CFrame.new(side * 6.5, 5.5, -0.75), Color = rgb(255, 205, 60), Material = Enum.Material.Foil, CanCollide = false })
+		end
+		part(folder, { Name = "GoldTrim", Size = Vector3.new(16.2, 1.6, 0.3), CFrame = entrance * CFrame.new(0, 11, -0.9), Color = rgb(255, 205, 60), Material = Enum.Material.Foil, CanCollide = false })
+	end
+	if level >= 8 then -- a giant crystal rising behind the plot
+		local crystal = part(folder, { Name = "GiantCrystal", Size = Vector3.new(4, 22, 4), CFrame = cf * CFrame.new(6, 16, half - 1) * CFrame.Angles(0.15, 0.6, -0.1), Color = accentColor(plot), Material = Enum.Material.Neon, CanCollide = false })
+		local light = Instance.new("PointLight")
+		light.Color = crystal.Color
+		light.Range = 30
+		light.Brightness = 2
+		light.Parent = crystal
+	end
+	if level >= 9 then -- a golden rock statue on top of the entrance
+		place("LegendStatue", entrance * CFrame.new(0, 12.2, 0) * CFrame.Angles(0, math.pi, 0), 0.45)
+	end
+	if level >= 10 then -- max level: light beams into the sky and sparkles
+		for _, side in { -1, 1 } do
+			local beam = part(folder, { Name = "LightBeam", Shape = Enum.PartType.Cylinder, Size = Vector3.new(80, 1.6, 1.6), CFrame = entrance * CFrame.new(side * 6.5, 52, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = rgb(255, 230, 120), Material = Enum.Material.Neon, Transparency = 0.5, CanCollide = false, CanQuery = false })
+			local sparkles = Instance.new("Sparkles")
+			sparkles.SparkleColor = rgb(255, 220, 90)
+			sparkles.Parent = beam
+		end
+	end
+end
+
 ---------------------------------------------------------------- Applying a player's look
 
 local function restore(p)
@@ -384,7 +591,7 @@ local function each(plot, role, fn)
 end
 
 -- The plot color the owner picked (or the plot's normal color)
-local function accentColor(plot)
+accentColor = function(plot)
 	local c = custom(plot.owner)
 	if c and c.Color > 0 then
 		return Customize.Colors[c.Color]
@@ -507,6 +714,25 @@ function PlotCustom.Apply(plot)
 	if owner and extras[theme.Id] then
 		extras[theme.Id](folder, plot.cframe, plot.half, Random.new(plot.number * 31))
 	end
+
+	-- rock still to dig out, decorations stuck in it go back to your inventory, and the level props
+	local level = c and c.Level or 1
+	buildRocks(plot, level, theme)
+	if c then
+		local moved = 0
+		for i = #c.Decor, 1, -1 do
+			local d = c.Decor[i]
+			if not Customize.CanPlaceAt(d.X, d.Z, level) then
+				table.remove(c.Decor, i)
+				c.Inv[d.Id] = (c.Inv[d.Id] or 0) + 1
+				moved += 1
+			end
+		end
+		if moved > 0 then
+			tell(owner, moved .. " decoration(s) were in rock you haven't dug out yet, so they're back in your inventory.", GOLD)
+		end
+	end
+	buildLevelProps(plot, level)
 
 	plot.model:SetAttribute("Nugget", PlotCustom.GetSkin(owner, "Nugget").Id)
 	plot.model:SetAttribute("Likes", c and c.Likes or 0)
@@ -702,8 +928,18 @@ actions.LevelUp = function(player, c)
 	end
 	c.Level += 1
 	PlayerData.RefreshIncome(player)
-	Remotes.Announce:FireClient(player, "Your plot is now Level " .. c.Level .. "!\n+" .. Customize.GetLevel(c.Level).DecorSlots - Customize.GetLevel(c.Level - 1).DecorSlots .. " decoration slots, more mining!", 3)
-	redraw(player, true)
+	Remotes.Announce:FireClient(player, "PLOT LEVEL " .. c.Level .. "!\nYour miners are digging out more room!", 3)
+	local plot = getPlotOf(player)
+	if plot then
+		local level = c.Level
+		plot.model:SetAttribute("PlotLevel", level)
+		refreshPlot(plot)
+		excavate(plot, level, function()
+			if plot.owner == player then
+				redraw(player, true)
+			end
+		end)
+	end
 	return true
 end
 
@@ -738,8 +974,8 @@ actions.Place = function(player, c, _, id, x, z, turns)
 	end
 	x = math.floor(x * 2 + 0.5) / 2
 	z = math.floor(z * 2 + 0.5) / 2
-	if not Customize.CanPlaceAt(x, z) then
-		tell(player, "You can't put that there!", RED)
+	if not Customize.CanPlaceAt(x, z, c.Level) then
+		tell(player, "You can't put that there! (Level up your plot to dig out more room.)", RED)
 		return false
 	end
 	c.Inv[id] -= 1

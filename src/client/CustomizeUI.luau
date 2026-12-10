@@ -321,9 +321,17 @@ function CustomizeUI.Start()
 		local level = Customize.GetLevel(state.Level)
 		heading("PLOT LEVEL " .. state.Level .. " / " .. #Customize.Levels, 1)
 		infoLine("Decoration slots: " .. level.DecorSlots .. "   ·   Mining bonus: +" .. level.Bonus .. "%", 2)
+		local dug, total = 0, 0
+		for _, tile in Customize.DigTiles() do
+			total += 1
+			if tile.Level <= state.Level then
+				dug += 1
+			end
+		end
+		infoLine("Plot dug out: " .. math.floor(dug / total * 100 + 0.5) .. "%   ·   Every level blasts away more rock and adds something new to your plot!", 3, rgb(255, 220, 150))
 		if state.Level < #Customize.Levels then
 			local nextLevel = Customize.Levels[state.Level + 1]
-			infoLine("Next level: " .. nextLevel.DecorSlots .. " slots, +" .. nextLevel.Bonus .. "% mining", 3, rgb(220, 210, 255))
+			infoLine("Next level: digs out more of your plot, " .. nextLevel.DecorSlots .. " slots, +" .. nextLevel.Bonus .. "% mining", 4, rgb(220, 210, 255))
 			local unlocks = {}
 			for _, theme in Customize.Themes do
 				if theme.Level == state.Level + 1 then
@@ -331,19 +339,19 @@ function CustomizeUI.Start()
 				end
 			end
 			if #unlocks > 0 then
-				infoLine("Unlocks the " .. table.concat(unlocks, ", ") .. " theme!", 4, rgb(255, 200, 255))
+				infoLine("Unlocks the " .. table.concat(unlocks, ", ") .. " theme!", 5, rgb(255, 200, 255))
 			end
-			button({ LayoutOrder = 5, Size = UDim2.fromOffset(300, 50), Parent = content }, "Level Up (" .. UIKit.formatNumber(nextLevel.Cost) .. " coins)", rgb(230, 170, 40), function()
+			button({ LayoutOrder = 6, Size = UDim2.fromOffset(300, 50), Parent = content }, "Level Up (" .. UIKit.formatNumber(nextLevel.Cost) .. " coins)", rgb(230, 170, 40), function()
 				call("LevelUp")
 			end)
 		else
-			infoLine("MAX LEVEL! Your plot is fully upgraded.", 3, GOLD)
+			infoLine("MAX LEVEL! Your plot is fully upgraded.", 4, GOLD)
 		end
-		heading("LIKES 👍", 6)
-		infoLine("Your plot has " .. UIKit.formatNumber(state.Likes) .. " likes.", 7)
-		infoLine("Visitors press E at your plot's entrance to like it (once a day each).", 8, rgb(220, 210, 255))
-		infoLine("The most-liked plot every hour wins Plot of the Hour and free coins!", 9, rgb(220, 210, 255))
-		infoLine("Use the Visit button to check out other plots and like them.", 10, rgb(220, 210, 255))
+		heading("LIKES 👍", 7)
+		infoLine("Your plot has " .. UIKit.formatNumber(state.Likes) .. " likes.", 8)
+		infoLine("Visitors press E at your plot's entrance to like it (once a day each).", 9, rgb(220, 210, 255))
+		infoLine("The most-liked plot every hour wins Plot of the Hour and free coins!", 10, rgb(220, 210, 255))
+		infoLine("Use the Visit button to check out other plots and like them.", 11, rgb(220, 210, 255))
 	end
 
 	local tabButtons = {}
@@ -618,7 +626,7 @@ function CustomizeUI.Start()
 			local localPos = plotCFrame:PointToObjectSpace(hit.Position)
 			local x = math.floor(localPos.X * 2 + 0.5) / 2
 			local z = math.floor(localPos.Z * 2 + 0.5) / 2
-			local ok = Customize.CanPlaceAt(x, z) and state ~= nil and state.Placed < state.Slots
+			local ok = state ~= nil and Customize.CanPlaceAt(x, z, state.Level) and state.Placed < state.Slots
 			spot = { x = x, z = z, ok = ok }
 			ghost:PivotTo(plotCFrame * CFrame.new(x, FLOOR_TOP, z) * CFrame.Angles(0, turns * math.pi / 4, 0))
 			ghost.Parent = workspace
