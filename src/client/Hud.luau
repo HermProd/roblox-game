@@ -3,6 +3,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RockData = require(Shared:WaitForChild("RockData"))
@@ -169,21 +172,73 @@ function Hud.Start()
 		Parent = collection,
 	}, { new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
 
-	rocksButton.Activated:Connect(function()
-		collection.Visible = not collection.Visible
-	end)
-	closeButton.Activated:Connect(function()
-		collection.Visible = false
-	end)
-
 	local hint = text({
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -20),
 		Size = UDim2.new(0.8, 0, 0, 34),
-		Text = "Walk to the Rock Roller and press E to roll your first rock!",
+		Text = "",
 		TextColor3 = GOLD,
 		Parent = gui,
 	})
+
+	-- Opening/closing the collection. With a controller, the D-pad / stick moves between rocks.
+	local usingGamepad = false
+	local function selectFirstRow()
+		if not (usingGamepad and collection.Visible) then
+			return
+		end
+		for _, child in list:GetChildren() do
+			if child:IsA("GuiObject") and child.Selectable then
+				GuiService.SelectedObject = child
+				return
+			end
+		end
+		GuiService.SelectedObject = closeButton
+	end
+	local function setCollectionOpen(open, fromGamepad)
+		collection.Visible = open
+		usingGamepad = open and fromGamepad or false
+		if open then
+			selectFirstRow()
+		elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(collection) then
+			GuiService.SelectedObject = nil
+		end
+	end
+
+	rocksButton.Activated:Connect(function()
+		setCollectionOpen(not collection.Visible, false)
+	end)
+	closeButton.Activated:Connect(function()
+		setCollectionOpen(false)
+	end)
+
+	-- Y opens/closes My Rocks, B closes it (Q does the same on keyboard)
+	ContextActionService:BindAction("ToggleMyRocks", function(_, state, input)
+		if state ~= Enum.UserInputState.Begin then
+			return Enum.ContextActionResult.Pass
+		end
+		if input.KeyCode == Enum.KeyCode.ButtonB then
+			if collection.Visible then
+				setCollectionOpen(false)
+				return Enum.ContextActionResult.Sink
+			end
+			return Enum.ContextActionResult.Pass
+		end
+		setCollectionOpen(not collection.Visible, input.KeyCode == Enum.KeyCode.ButtonY)
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.KeyCode.ButtonY, Enum.KeyCode.ButtonB, Enum.KeyCode.Q)
+
+	-- Show the right button hint for keyboard or controller
+	local function refreshButtonHints()
+		local gamepad = UserInputService.GamepadEnabled
+		rocksButton.Text = gamepad and "My Rocks (Y)" or "My Rocks (Q)"
+		hint.Text = gamepad and "Walk to a Rock Roller and press X to roll your first rock!"
+			or "Walk to a Rock Roller and press E to roll your first rock!"
+	end
+	UserInputService.GamepadConnected:Connect(refreshButtonHints)
+	UserInputService.GamepadDisconnected:Connect(refreshButtonHints)
+
+	refreshButtonHints()
 
 	local inventory = {}
 	local function renderInventory()
@@ -218,6 +273,7 @@ function Hud.Start()
 				LayoutOrder = i,
 				Size = UDim2.new(1, -10, 0, 60),
 				BackgroundColor3 = Color3.fromRGB(85, 80, 120),
+				Selectable = true,
 				Parent = list,
 			}, { rounded(), new("UIStroke", { Thickness = 2, Color = entry.rarity.Color }) })
 			local face = rockFace(44, row)
@@ -236,6 +292,7 @@ function Hud.Start()
 				Parent = row,
 			})
 		end
+		selectFirstRow()
 	end
 
 	remotes:WaitForChild("InventoryUpdate").OnClientEvent:Connect(function(rocks)

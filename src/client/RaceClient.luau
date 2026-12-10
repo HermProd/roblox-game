@@ -1,4 +1,5 @@
--- During a race: the camera follows your rock and A/D (or the on-screen arrows) steer it.
+-- During a race: the camera follows your rock. Steer with A/D, the arrow keys,
+-- a controller's left stick or D-pad, or the on-screen arrows on phones.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9,6 +10,26 @@ local RaceClient = {}
 local STEER_STRENGTH = 45 -- how hard you can push your rock sideways
 
 local player = Players.LocalPlayer
+
+-- Left stick (with a small dead zone so it doesn't drift) and D-pad
+local function gamepadDirection()
+	if not UserInputService.GamepadEnabled then
+		return 0
+	end
+	local direction = 0
+	for _, input in UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1) do
+		if input.KeyCode == Enum.KeyCode.Thumbstick1 and math.abs(input.Position.X) > 0.2 then
+			direction += input.Position.X
+		end
+	end
+	if UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.DPadRight) then
+		direction += 1
+	end
+	if UserInputService:IsGamepadButtonDown(Enum.UserInputType.Gamepad1, Enum.KeyCode.DPadLeft) then
+		direction -= 1
+	end
+	return direction
+end
 
 function RaceClient.Start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -86,6 +107,7 @@ function RaceClient.Start()
 		if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then
 			direction -= 1
 		end
+		direction += gamepadDirection()
 		direction = math.clamp(direction, -1, 1)
 		if direction == 0 then
 			return

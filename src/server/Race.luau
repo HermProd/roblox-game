@@ -10,14 +10,17 @@ local RockModel = require(script.Parent.RockModel)
 local Race = {}
 
 -- Hill shape: top and bottom of the ramp (the middle of its surface)
-local TOP = Vector3.new(120, 200, -420)
-local BOTTOM = Vector3.new(120, 2, 420)
+local TOP = Vector3.new(200, 200, -420)
+local BOTTOM = Vector3.new(200, 2, 420)
 local WIDTH = 50
 local BALL_SIZE = 4
 
 local LENGTH = (BOTTOM - TOP).Magnitude
 -- Ramp's CFrame: its front (-Z) points downhill, +Z is the top end
 local TRACK = CFrame.lookAt((TOP + BOTTOM) / 2, BOTTOM)
+
+-- So the map can build a mountain under the hill
+Race.Track = { Top = TOP, Bottom = BOTTOM, Width = WIDTH }
 
 local finishLine = nil
 local rocksModel = nil
@@ -225,7 +228,7 @@ local function runRace()
 		Remotes.Announce:FireAllClients(tostring(n), 1)
 		task.wait(1)
 	end
-	Remotes.Announce:FireAllClients("GO! Steer with A and D", 2)
+	Remotes.Announce:FireAllClients("GO! Steer left and right!", 2)
 
 	for player, ball in currentBalls do
 		ball.Anchored = false

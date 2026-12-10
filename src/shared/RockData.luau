@@ -57,19 +57,30 @@ function RockData.GetIncome(rockId)
 end
 
 -- Picks a rarity by weight, then a random rock of that rarity.
-function RockData.RollRandom(rng)
+-- `weights` is optional: { Common = 60, Rare = 10, ... }. Without it, each rarity's own Weight is used.
+function RockData.RollRandom(rng, weights)
+	local function weightOf(rarity)
+		if weights then
+			return weights[rarity.Name] or 0
+		end
+		return rarity.Weight
+	end
+
 	local total = 0
 	for _, rarity in ipairs(RockData.Rarities) do
-		total += rarity.Weight
+		total += weightOf(rarity)
 	end
 
 	local pick = rng:NextNumber() * total
-	local chosen = RockData.Rarities[#RockData.Rarities]
+	local chosen = nil
 	for _, rarity in ipairs(RockData.Rarities) do
-		pick -= rarity.Weight
-		if pick <= 0 then
-			chosen = rarity
-			break
+		local weight = weightOf(rarity)
+		if weight > 0 then
+			chosen = rarity -- remembers the last possible rarity, in case of rounding
+			pick -= weight
+			if pick <= 0 then
+				break
+			end
 		end
 	end
 

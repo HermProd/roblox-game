@@ -7,7 +7,11 @@ local PlayerData = require(Server.PlayerData)
 local RollMachine = require(Server.RollMachine)
 local Pets = require(Server.Pets)
 local Race = require(Server.Race)
+local Map = require(Server.Map)
 
+if Config.BuildMap then
+	Map.Build(Race.Track)
+end
 RollMachine.Build()
 Race.BuildTrack()
 
