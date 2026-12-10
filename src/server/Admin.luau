@@ -43,7 +43,7 @@ local function findPlayers(caller, name)
 	if not name then
 		return {}
 	end
-	name = string.lower(name)
+	name = string.lower((string.gsub(name, "^@", "")))
 	if name == "me" then
 		return { caller }
 	elseif name == "all" then
