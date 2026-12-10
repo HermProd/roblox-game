@@ -130,9 +130,21 @@ return {
 	-- adds this % to your coins per second, forever
 	IndexBonusPerRow = 5,
 
-	-- Shop: Double Coins game pass. Create the pass on the Roblox website (see README),
-	-- then paste its ID here. While it's 0, the shop shows "Coming soon".
-	DoubleCoinsPassId = 2117052512,
+	-- Game passes. Create each pass on the Roblox website (Creator Hub > your game > Monetization > Passes),
+	-- then paste its ID here. While an ID is 0, that pass shows "Coming soon".
+	-- Prices are set on the website; the shop shows the real price automatically.
+	Passes = {
+		DoubleCoins = { Id = 2117052512, Name = "Double Coins", Icon = "x2", Color = Color3.fromRGB(255, 195, 50), Description = "Earn 2x coins from mining. Forever!" },
+		AutoRoll = { Id = 0, Name = "Auto Roll", Icon = "AUTO", Color = Color3.fromRGB(90, 170, 255), Description = "Press T at any roller and it keeps rolling for you." },
+		Lucky = { Id = 0, Name = "Lucky", Icon = "LUCK", Color = Color3.fromRGB(90, 210, 100), Description = "Rare, Epic, Legendary and Mythic rocks are 1.5x as likely." },
+		ExtraSlot = { Id = 0, Name = "Golden Mine Slot", Icon = "+1", Color = Color3.fromRGB(255, 170, 60), Description = "An extra mine slot on your plot that mines 25% faster." },
+		StarterBundle = { Id = 0, Name = "Starter Bundle", Icon = "GIFT", Color = Color3.fromRGB(255, 110, 170), Description = "5,000 coins and 3 free Shiny Roller rolls. One time!" },
+	},
+	PassOrder = { "StarterBundle", "DoubleCoins", "AutoRoll", "Lucky", "ExtraSlot" }, -- order in the shop
+
+	LuckyMultiplier = 1.5, -- Lucky pass: Rare and rarer rocks are this many times as likely
+	ExtraSlotBonus = 1.25, -- Golden Mine Slot mines this much faster than a normal slot
+	StarterBundle = { Coins = 5000, FreeRolls = 3, Roller = 2 }, -- what the Starter Bundle gives (once)
 
 	-- Offline earnings: while you're away your rocks keep mining at this fraction of their normal speed,
 	-- for up to MaxHours. The coins wait in your minecart when you come back.
@@ -140,7 +152,6 @@ return {
 
 	-- Friend boost: +PerFriend % coins for each friend in the same server, up to Max %
 	FriendBoost = { PerFriend = 10, Max = 50 },
-	DoubleCoinsPrice = 5, -- only shown in the shop; the real price is set on the Roblox website
 
 	-- Music: Roblox audio IDs, played in order on repeat. Leave empty for no music.
 	-- Find calm tracks in Studio: Toolbox > Audio, search "calm" or "peaceful".

@@ -12,12 +12,14 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local RockData = require(ReplicatedStorage.Shared.RockData)
 local Remotes = require(script.Parent.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
+local Shop = require(script.Parent.Shop)
 local RockModel = require(script.Parent.RockModel)
 
 local Plots = {}
 
 local settings = Config.Plots
 local SLOT_COUNT = #settings.SlotUnlockCosts
+local GOLDEN_SLOT = SLOT_COUNT + 1 -- the Golden Mine Slot (Extra Slot game pass), by the entrance
 local PLOT_SIZE = 56
 
 -- Where the plots are: a ring around the rollers and Mutation Station in the middle,
@@ -39,6 +41,7 @@ for _, z in { 6, 19 } do
 		table.insert(SLOT_SPOTS, Vector3.new(x, 0, z))
 	end
 end
+table.insert(SLOT_SPOTS, Vector3.new(0, 0, -10)) -- the Golden Mine Slot, right inside the entrance
 
 local PLOT_COLORS = {
 	Color3.fromRGB(255, 120, 120), Color3.fromRGB(255, 180, 80), Color3.fromRGB(255, 225, 90), Color3.fromRGB(120, 220, 120),
@@ -123,8 +126,16 @@ function Plots.UpgradeCost(level)
 end
 
 -- Coins per second one rock makes in a mine slot (speed, Rock Index bonus and Double Coins included)
-local function mineRate(player, key)
-	return PlayerData.MineRate(player, key)
+local function mineRate(player, key, index)
+	return PlayerData.MineRate(player, key, index)
+end
+
+-- Can the owner use this slot? (normal slots: unlocked with coins; Golden slot: owns the pass)
+local function isUnlocked(player, plotData, index)
+	if index == GOLDEN_SLOT then
+		return player:GetAttribute("ExtraSlot") == true
+	end
+	return index <= plotData.Unlocked
 end
 
 -- Gives a mining rock a pickaxe to swing (players' screens do the swinging, in client/PlotClient.luau)
@@ -200,23 +211,32 @@ local function refreshSlot(plot, index)
 	end
 
 	local key = plotData.Slots[index]
-	if index > plotData.Unlocked then
+	if index == GOLDEN_SLOT and not isUnlocked(player, plotData, index) and key == "" then
+		slot.label.Text = "GOLDEN SLOT\n+" .. math.floor((Config.ExtraSlotBonus - 1) * 100 + 0.5) .. "% mining"
+		slot.label.TextColor3 = Color3.fromRGB(255, 215, 90)
+		slot.prompt.ActionText = "Get the Golden Slot"
+	elseif index ~= GOLDEN_SLOT and index > plotData.Unlocked then
 		local cost = settings.SlotUnlockCosts[index]
 		slot.label.Text = "LOCKED\n" .. formatNumber(cost) .. " coins"
 		slot.label.TextColor3 = Color3.fromRGB(255, 200, 120)
 		slot.prompt.ActionText = index == plotData.Unlocked + 1 and ("Unlock (" .. formatNumber(cost) .. " coins)") or ("Unlock slot " .. (plotData.Unlocked + 1) .. " first")
 		slot.pedestal.Color = Color3.fromRGB(120, 115, 130)
 	elseif key == "" then
-		slot.label.Text = "EMPTY\nPut a rock here"
-		slot.label.TextColor3 = Color3.new(1, 1, 1)
+		slot.label.Text = index == GOLDEN_SLOT and "GOLDEN SLOT\nPut a rock here" or "EMPTY\nPut a rock here"
+		slot.label.TextColor3 = index == GOLDEN_SLOT and Color3.fromRGB(255, 215, 90) or Color3.new(1, 1, 1)
 		slot.prompt.ActionText = "Put a rock in"
-		slot.pedestal.Color = Color3.fromRGB(170, 160, 150)
+		if index ~= GOLDEN_SLOT then
+			slot.pedestal.Color = Color3.fromRGB(170, 160, 150)
+		end
 	else
-		local rate = mineRate(player, key)
-		slot.label.Text = "MINING\n+" .. formatNumber(rate) .. "/sec"
-		slot.label.TextColor3 = Color3.fromRGB(140, 255, 150)
+		local rate = mineRate(player, key, index)
+		local active = isUnlocked(player, plotData, index)
+		slot.label.Text = active and ("MINING\n+" .. formatNumber(rate) .. "/sec") or "NOT MINING\n(needs the pass)"
+		slot.label.TextColor3 = active and Color3.fromRGB(140, 255, 150) or Color3.fromRGB(255, 160, 120)
 		slot.prompt.ActionText = "Take " .. RockData.GetDisplayName(key) .. " back"
-		slot.pedestal.Color = Color3.fromRGB(170, 160, 150)
+		if index ~= GOLDEN_SLOT then
+			slot.pedestal.Color = Color3.fromRGB(170, 160, 150)
+		end
 
 		local rock = RockModel.Create(key, 2.8)
 		rock.Anchored = true
@@ -261,9 +281,9 @@ local function refreshStored(plot)
 		return
 	end
 	local total = 0
-	for _, key in plotData.Slots do
-		if key ~= "" then
-			total += mineRate(plot.owner, key)
+	for index, key in plotData.Slots do
+		if key ~= "" and isUnlocked(plot.owner, plotData, index) then
+			total += mineRate(plot.owner, key, index)
 		end
 	end
 	plot.storedLabel.Text = "COLLECT\n" .. formatNumber(plotData.Stored) .. " coins\n+" .. formatNumber(total) .. "/sec"
@@ -275,7 +295,7 @@ local function refreshStored(plot)
 end
 
 local function refreshAll(plot)
-	for i = 1, SLOT_COUNT do
+	for i = 1, #plot.slots do
 		refreshSlot(plot, i)
 	end
 	refreshBoard(plot)
@@ -300,7 +320,11 @@ local function onSlotPrompt(plot, index, player)
 		return
 	end
 
-	if index > plotData.Unlocked then
+	if index == GOLDEN_SLOT and not isUnlocked(player, plotData, index) and plotData.Slots[index] == "" then
+		Shop.Prompt(player, "ExtraSlot")
+		return
+	end
+	if index ~= GOLDEN_SLOT and index > plotData.Unlocked then
 		if index ~= plotData.Unlocked + 1 then
 			Remotes.Announce:FireClient(player, "Unlock slot " .. (plotData.Unlocked + 1) .. " first!", 2)
 			return
@@ -358,7 +382,7 @@ Remotes.PlotPlace.OnServerInvoke = function(player, index, key)
 		return false
 	end
 	index = math.floor(index)
-	if index < 1 or index > plotData.Unlocked or plotData.Slots[index] ~= "" or not RockData.Parse(key) then
+	if index < 1 or index > GOLDEN_SLOT or not isUnlocked(player, plotData, index) or plotData.Slots[index] ~= "" or not RockData.Parse(key) then
 		return false
 	end
 	if not PlayerData.TakeRock(player, key) then
@@ -643,19 +667,33 @@ local function buildPlot(spot)
 	-- Mine slots: rocky ore deposits with glowing crystals poking out
 	for index, offset in SLOT_SPOTS do
 		local base = cf * CFrame.new(offset)
-		local pedestal = part(model, { Name = "MineSlot" .. index, Size = Vector3.new(6, 2.4, 6), CFrame = base * CFrame.new(0, 1.7, 0), Color = Color3.fromRGB(150, 140, 135), Material = Enum.Material.Slate })
+		local golden = index == GOLDEN_SLOT
+		local pedestal = part(model, {
+			Name = golden and "GoldenSlot" or ("MineSlot" .. index),
+			Size = Vector3.new(6, 2.4, 6),
+			CFrame = base * CFrame.new(0, 1.7, 0),
+			Color = golden and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(150, 140, 135),
+			Material = golden and Enum.Material.Foil or Enum.Material.Slate,
+		})
+		if golden then
+			-- a glowing gold rim and sparkles so it stands out
+			part(model, { Name = "GoldenRim", Size = Vector3.new(6.6, 0.4, 6.6), CFrame = base * CFrame.new(0, 0.7, 0), Color = Color3.fromRGB(255, 220, 90), Material = Enum.Material.Neon, CanCollide = false })
+			local sparkles = Instance.new("Sparkles")
+			sparkles.SparkleColor = Color3.fromRGB(255, 220, 90)
+			sparkles.Parent = pedestal
+		end
 		for i, crystal in { { -2.3, 2.2, 0.5 }, { 2.4, 2.1, 0.9 }, { 2.1, -2.3, -0.4 } } do
 			part(model, {
 				Name = "Ore",
 				Size = Vector3.new(0.8, 1.6, 0.8),
 				CFrame = base * CFrame.new(crystal[1], 3, crystal[2]) * CFrame.Angles(crystal[3], 0, -crystal[3]),
-				Color = ORE_COLORS[(index + i) % #ORE_COLORS + 1],
+				Color = golden and Color3.fromRGB(255, 215, 70) or ORE_COLORS[(index + i) % #ORE_COLORS + 1],
 				Material = Enum.Material.Neon,
 				CanCollide = false,
 			})
 		end
 		local label = surfaceText(pedestal, Enum.NormalId.Front)
-		local prompt = makePrompt(pedestal, "Mine Slot " .. index)
+		local prompt = makePrompt(pedestal, golden and "Golden Mine Slot" or ("Mine Slot " .. index))
 		local slot = { pedestal = pedestal, label = label, prompt = prompt, rock = nil }
 		plot.slots[index] = slot
 		prompt.Triggered:Connect(function(player)
@@ -765,9 +803,9 @@ function Plots.Build()
 			for _, plot in plots do
 				local plotData = plot.owner and PlayerData.GetPlot(plot.owner)
 				if plotData then
-					for _, key in plotData.Slots do
-						if key ~= "" then
-							plotData.Stored += mineRate(plot.owner, key)
+					for index, key in plotData.Slots do
+						if key ~= "" and isUnlocked(plot.owner, plotData, index) then
+							plotData.Stored += mineRate(plot.owner, key, index)
 						end
 					end
 					refreshStored(plot)
@@ -825,7 +863,7 @@ function Plots.Assign(player)
 				end
 			end)
 			-- the "x2" from Double Coins changes the mining numbers
-			for _, boost in { "DoubleCoins", "FriendCount" } do
+			for _, boost in { "DoubleCoins", "FriendCount", "ExtraSlot" } do
 				player:GetAttributeChangedSignal(boost):Connect(function()
 					if plotOf[player] == plot then
 						refreshAll(plot)

@@ -1,6 +1,7 @@
 -- The Rock Rollers: walk up, press E (or X on a controller), pay coins, get a random rock.
 -- Pricier rollers have better odds. Their prices and odds live in Config.Rollers.
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -12,6 +13,7 @@ local Celebrate = require(script.Parent.Celebrate)
 local Quests = require(script.Parent.Quests)
 local Weather = require(script.Parent.Weather)
 local Hub = require(script.Parent.Hub)
+local Shop = require(script.Parent.Shop)
 
 local RollMachine = {}
 
@@ -42,8 +44,18 @@ local function giveRolls(player, index, count)
 	local roller = Config.Rollers[index]
 	local delay = Celebrate.RevealDelay + (Config.RevealExtraTime[index] or 0)
 	local keys = {}
+	-- Lucky pass: Rare and rarer rocks are more likely
+	local weights = roller.Weights
+	if player:GetAttribute("Lucky") then
+		weights = {}
+		for _, rarity in RockData.Rarities do
+			local weight = roller.Weights[rarity.Name] or 0
+			local lucky = rarity.Order >= RockData.RarityByName.Rare.Order
+			weights[rarity.Name] = lucky and weight * Config.LuckyMultiplier or weight
+		end
+	end
 	for _ = 1, count do
-		local rock = RockData.RollRandom(rng, roller.Weights, index)
+		local rock = RockData.RollRandom(rng, weights, index)
 		local key = Weather.MaybeMutate(rock.Id) -- during weather, rolls can get its mutation
 		PlayerData.AddRock(player, key, delay)
 		table.insert(keys, key)
@@ -69,21 +81,70 @@ function RollMachine.FreeRoll(player, rollerIndex)
 	giveRolls(player, rollerIndex, 1)
 end
 
-local function roll(player, index, count)
+-- Several free rolls at once, in one reveal (Starter Bundle)
+function RollMachine.FreeRolls(player, rollerIndex, count)
+	if not Config.Rollers[rollerIndex] or not player.Parent then
+		return
+	end
+	PlayerData.TryStartReveal(player, Config.RevealExtraTime[rollerIndex])
+	giveRolls(player, rollerIndex, count)
+end
+
+-- Returns "rolled", "busy" (a reveal is still playing) or "poor" (not enough coins)
+local function roll(player, index, count, quiet)
 	local roller = Config.Rollers[index]
 	if not PlayerData.TryStartReveal(player, Config.RevealExtraTime[index]) then
-		return -- still watching the last roll
+		return "busy" -- still watching the last roll
 	end
 
 	local cost = roller.Cost * count
 	if not PlayerData.SpendCoins(player, cost) then
 		PlayerData.CancelReveal(player)
-		Remotes.Announce:FireClient(player, "Not enough coins! " .. (count > 1 and (count .. " rolls") or "The " .. roller.Name) .. " costs " .. formatNumber(cost) .. ".", 2)
-		return
+		if not quiet then
+			Remotes.Announce:FireClient(player, "Not enough coins! " .. (count > 1 and (count .. " rolls") or "The " .. roller.Name) .. " costs " .. formatNumber(cost) .. ".", 2)
+		end
+		return "poor"
 	end
 
 	giveRolls(player, index, count)
+	return "rolled"
 end
+
+-- Auto Roll (game pass): keeps rolling at one roller until you walk away, run out of coins,
+-- press T again, or a race starts
+local autoRolling = {} -- [player] = roller index
+local function startAutoRoll(player, index, base)
+	if autoRolling[player] == index then
+		autoRolling[player] = nil
+		Remotes.Toast:FireClient(player, "Auto Roll stopped.", Color3.fromRGB(200, 200, 210))
+		return
+	end
+	autoRolling[player] = index
+	local roller = Config.Rollers[index]
+	Remotes.Toast:FireClient(player, "Auto Roll ON at the " .. roller.Name .. ". Press T again or walk away to stop.", Color3.fromRGB(140, 200, 255))
+	task.spawn(function()
+		while autoRolling[player] == index and player.Parent do
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if not root or (root.Position - base.Position).Magnitude > 16 or workspace:GetAttribute("RaceActive") then
+				autoRolling[player] = nil
+				Remotes.Toast:FireClient(player, "Auto Roll stopped.", Color3.fromRGB(200, 200, 210))
+				break
+			end
+			local data = PlayerData.Get(player)
+			local count = data and data.Coins >= roller.Cost * 3 and 3 or 1 -- rolls 3 at a time when you can afford it
+			if roll(player, index, count, true) == "poor" then
+				autoRolling[player] = nil
+				Remotes.Announce:FireClient(player, "Auto Roll stopped: not enough coins for the " .. roller.Name .. ".", 2.5)
+				break
+			end
+			task.wait(0.5)
+		end
+	end)
+end
+Players.PlayerRemoving:Connect(function(player)
+	autoRolling[player] = nil
+end)
 
 local function part(parent, props)
 	local p = Instance.new("Part")
@@ -290,6 +351,25 @@ local function buildRoller(roller, origin, index)
 	CollectionService:AddTag(prompt3, "RollPrompt")
 	prompt3.Triggered:Connect(function(player)
 		roll(player, index, 3)
+	end)
+
+	-- Auto Roll (T, or Y on a controller): turns it on/off if you own the pass, otherwise offers to buy it
+	local autoPrompt = Instance.new("ProximityPrompt")
+	autoPrompt.ActionText = "Auto Roll"
+	autoPrompt.ObjectText = roller.Name
+	autoPrompt.HoldDuration = 0
+	autoPrompt.MaxActivationDistance = 10
+	autoPrompt.RequiresLineOfSight = false
+	autoPrompt.KeyboardKeyCode = Enum.KeyCode.T
+	autoPrompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	autoPrompt.UIOffset = Vector2.new(0, 160) -- below the Roll x3 prompt
+	autoPrompt.Parent = base
+	autoPrompt.Triggered:Connect(function(player)
+		if player:GetAttribute("AutoRoll") then
+			startAutoRoll(player, index, base)
+		else
+			Shop.Prompt(player, "AutoRoll")
+		end
 	end)
 
 	model.PrimaryPart = base

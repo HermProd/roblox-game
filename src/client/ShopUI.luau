@@ -1,4 +1,4 @@
--- The shop: buy Double Coins (a game pass) with Robux.
+-- The shop: buy game passes (Config.Passes) with Robux.
 -- Open with the Shop button (or RT on a controller).
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
@@ -20,7 +20,7 @@ function ShopUI.Start(button)
 	local panel = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(400, 280),
+		Size = UDim2.fromOffset(520, 470),
 		BackgroundColor3 = Color3.fromRGB(45, 95, 70),
 		Visible = false,
 		Parent = gui,
@@ -38,71 +38,102 @@ function ShopUI.Start(button)
 		Parent = panel,
 	}, { rounded(), outline(2) })
 
-	-- Double Coins card
-	local card = new("Frame", {
-		Position = UDim2.fromOffset(16, 60),
-		Size = UDim2.new(1, -32, 1, -76),
-		BackgroundColor3 = Color3.fromRGB(70, 130, 95),
-	}, { rounded(), new("UIStroke", { Thickness = 3, Color = GOLD }) })
-	card.Parent = panel
-	local icon = new("Frame", {
-		Position = UDim2.fromOffset(16, 20),
-		Size = UDim2.fromOffset(90, 90),
-		BackgroundColor3 = Color3.fromRGB(255, 195, 50),
-		Parent = card,
-	}, { rounded(UDim.new(0.5, 0)), outline(3) })
-	text({ Size = UDim2.fromScale(1, 1), Text = "x2", Parent = icon })
-	text({ Position = UDim2.fromOffset(120, 16), Size = UDim2.new(1, -136, 0, 34), Text = "Double Coins", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
-	text({
-		Position = UDim2.fromOffset(120, 54),
-		Size = UDim2.new(1, -136, 0, 44),
-		Text = "Earn 2x coins per second.\nForever!",
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = card,
-	})
-	local buy = new("TextButton", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -14),
-		Size = UDim2.new(1, -32, 0, 48),
-		BackgroundColor3 = Color3.fromRGB(90, 220, 120),
-		Font = FONT,
-		Text = "",
-		TextColor3 = WHITE,
-		TextScaled = true,
-		Parent = card,
-	}, { rounded(), outline(3), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }) })
+	-- One card per game pass (Config.Passes), in Config.PassOrder
+	local list = new("ScrollingFrame", {
+		Position = UDim2.fromOffset(12, 56),
+		Size = UDim2.new(1, -24, 1, -68),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 8,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.new(),
+		Parent = panel,
+	}, { new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
 
-	local function refresh()
-		if player:GetAttribute("DoubleCoins") then
-			buy.Text = "Owned!"
-			buy.BackgroundColor3 = Color3.fromRGB(110, 110, 120)
-			buy.AutoButtonColor = false
-		elseif Config.DoubleCoinsPassId == 0 then
-			buy.Text = "Coming soon"
-			buy.BackgroundColor3 = Color3.fromRGB(110, 110, 120)
-			buy.AutoButtonColor = false
-		else
-			buy.Text = "Buy for R$ " .. Config.DoubleCoinsPrice
-			buy.BackgroundColor3 = Color3.fromRGB(90, 220, 120)
-			buy.AutoButtonColor = true
+	local firstButton = nil
+	for order, passName in Config.PassOrder do
+		local pass = Config.Passes[passName]
+		local card = new("Frame", {
+			LayoutOrder = order,
+			Size = UDim2.new(1, -12, 0, 104),
+			BackgroundColor3 = Color3.fromRGB(70, 130, 95),
+			Parent = list,
+		}, { rounded(), new("UIStroke", { Thickness = 3, Color = pass.Color }) })
+		local icon = new("Frame", {
+			Position = UDim2.fromOffset(10, 12),
+			Size = UDim2.fromOffset(80, 80),
+			BackgroundColor3 = pass.Color,
+			Parent = card,
+		}, { rounded(UDim.new(0.5, 0)), outline(3), new("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }) })
+		text({ Size = UDim2.fromScale(1, 1), Text = pass.Icon, Parent = icon })
+		text({ Position = UDim2.fromOffset(102, 8), Size = UDim2.new(1, -244, 0, 30), Text = pass.Name, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = card })
+		text({
+			Position = UDim2.fromOffset(102, 40),
+			Size = UDim2.new(1, -244, 0, 54),
+			Text = pass.Description,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Parent = card,
+		})
+		local buy = new("TextButton", {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, 0),
+			Size = UDim2.fromOffset(124, 50),
+			BackgroundColor3 = Color3.fromRGB(90, 220, 120),
+			Font = FONT,
+			Text = "",
+			TextColor3 = WHITE,
+			TextScaled = true,
+			Parent = card,
+		}, { rounded(), outline(3), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }) })
+		firstButton = firstButton or buy
+
+		local price = nil
+		local function refresh()
+			if player:GetAttribute(passName) then
+				buy.Text = "Owned!"
+				buy.BackgroundColor3 = Color3.fromRGB(110, 110, 120)
+				buy.AutoButtonColor = false
+			elseif pass.Id == 0 then
+				buy.Text = "Coming soon"
+				buy.BackgroundColor3 = Color3.fromRGB(110, 110, 120)
+				buy.AutoButtonColor = false
+			else
+				buy.Text = price and ("R$ " .. price) or "Buy"
+				buy.BackgroundColor3 = Color3.fromRGB(90, 220, 120)
+				buy.AutoButtonColor = true
+			end
 		end
+		player:GetAttributeChangedSignal(passName):Connect(refresh)
+		refresh()
+		-- the real price, straight from Roblox
+		if pass.Id ~= 0 then
+			task.spawn(function()
+				local ok, info = pcall(function()
+					return MarketplaceService:GetProductInfo(pass.Id, Enum.InfoType.GamePass)
+				end)
+				if ok and info and info.PriceInRobux then
+					price = info.PriceInRobux
+					refresh()
+				end
+			end)
+		end
+
+		buy.Activated:Connect(function()
+			if player:GetAttribute(passName) or pass.Id == 0 then
+				return
+			end
+			MarketplaceService:PromptGamePassPurchase(player, pass.Id)
+		end)
 	end
-	player:GetAttributeChangedSignal("DoubleCoins"):Connect(refresh)
-	refresh()
-
-	buy.Activated:Connect(function()
-		if player:GetAttribute("DoubleCoins") or Config.DoubleCoinsPassId == 0 then
-			return
-		end
-		MarketplaceService:PromptGamePassPurchase(player, Config.DoubleCoinsPassId)
-	end)
 
 	local function setOpen(open, fromGamepad)
 		panel.Visible = open
 		if open then
 			UIKit.MenuOpened("Shop")
 			if fromGamepad then
-				GuiService.SelectedObject = buy
+				GuiService.SelectedObject = firstButton
 			end
 		elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(panel) then
 			GuiService.SelectedObject = nil

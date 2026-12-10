@@ -18,6 +18,7 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
   - Crystal Roller: 40,000 coins, x25 (Common to Legendary)
   - Cosmic Roller: 500,000 coins, x125 (Common to Mythic)
 - **Rocks only earn coins while mining on your plot.** Rarer and mutated rocks mine more.
+- **Game passes** (`Config.Passes`; paste each pass ID there): Starter Bundle (5,000 coins + 3 Shiny Roller rolls, once), Double Coins, Auto Roll (press **T** at a roller), Lucky (Rare and rarer rocks 1.5x as likely) and the Golden Mine Slot (an extra slot by your plot's entrance that mines 25% faster). The shop shows the real prices from Roblox.
 - **Offline earnings**: while you're away, your mining rocks keep going at half speed for up to 8 hours. The coins wait in your minecart (`Config.OfflineEarnings`).
 - **Friend boost**: +10% coins for each Roblox friend in the same server, up to +50% (`Config.FriendBoost`).
 - **Sell Station** (the striped market stall on the plaza): sell rocks you don't need for **half their roller's roll price**, or **3/4 if mutated** (`Config.SellFraction`, `Config.MutatedSellFraction`). Sell one, all of one kind, or **Sell All Rocks** (asks to confirm). Rocks mining on your plot are never sold.

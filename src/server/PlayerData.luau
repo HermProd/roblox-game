@@ -36,18 +36,27 @@ local function getMultiplier(player, data)
 	return (1 + bonus / 100) * (1 + friendBonus / 100) * doubled
 end
 
--- Coins per second one rock makes in a mine slot (rocks only earn while mining)
-local function mineRate(player, data, key)
+-- The Golden Mine Slot (Extra Slot game pass) comes after all the normal slots
+local GOLDEN_SLOT = #Config.Plots.SlotUnlockCosts + 1
+
+-- Coins per second one rock makes in mine slot `index` (rocks only earn while mining)
+local function mineRate(player, data, key, index)
 	local speed = 1 + (data.Plot.SpeedLevel - 1) * Config.Plots.SpeedPerLevel
-	return RockData.GetIncome(key) * speed * getMultiplier(player, data)
+	local golden = index == GOLDEN_SLOT and Config.ExtraSlotBonus or 1
+	return RockData.GetIncome(key) * speed * golden * getMultiplier(player, data)
+end
+
+-- Is this slot mining? (the Golden slot only works while you own the pass)
+local function slotActive(player, index)
+	return index ~= GOLDEN_SLOT or player:GetAttribute("ExtraSlot") == true
 end
 
 -- Total coins per second from all your mine slots
 local function getIncome(player, data)
 	local total = 0
-	for _, key in data.Plot.Slots do
-		if key ~= "" then
-			total += mineRate(player, data, key)
+	for index, key in data.Plot.Slots do
+		if key ~= "" and slotActive(player, index) then
+			total += mineRate(player, data, key, index)
 		end
 	end
 	return total
@@ -127,6 +136,7 @@ local function save(player)
 			Quests = data.Quests,
 			Plot = data.Plot,
 			LastOnline = os.time(), -- for offline earnings
+			StarterClaimed = data.StarterClaimed, -- got the Starter Bundle's coins and rolls
 		})
 	end)
 	if not ok then
@@ -176,7 +186,7 @@ function PlayerData.Load(player)
 	if type(plot.Slots) ~= "table" then
 		plot.Slots = {}
 	end
-	for i = 1, #Config.Plots.SlotUnlockCosts do
+	for i = 1, #Config.Plots.SlotUnlockCosts + 1 do -- +1: the Golden Mine Slot
 		if type(plot.Slots[i]) ~= "string" or (plot.Slots[i] ~= "" and not RockData.Parse(plot.Slots[i])) then
 			plot.Slots[i] = ""
 		end
@@ -361,10 +371,13 @@ function PlayerData.ReturnRock(player, key)
 end
 
 -- Coins per second this rock would make in one of the player's mine slots
-function PlayerData.MineRate(player, key)
+function PlayerData.MineRate(player, key, index)
 	local data = profiles[player]
-	return data and mineRate(player, data, key) or 0
+	return data and mineRate(player, data, key, index) or 0
 end
+
+PlayerData.GoldenSlot = GOLDEN_SLOT
+PlayerData.SlotActive = slotActive
 
 -- Your plot's saved info: { Slots, Unlocked, SpeedLevel, Stored }
 function PlayerData.GetPlot(player)
