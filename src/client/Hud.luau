@@ -16,6 +16,7 @@ local Hud = {}
 local player = Players.LocalPlayer
 local UIKit = require(script.Parent.UIKit)
 local Reveal = require(script.Parent.Reveal)
+local IndexUI = require(script.Parent.IndexUI)
 local FONT, WHITE, GOLD = UIKit.FONT, UIKit.WHITE, UIKit.GOLD
 local new, rounded, outline, text = UIKit.new, UIKit.rounded, UIKit.outline, UIKit.text
 local formatNumber, rockFace, paintFace = UIKit.formatNumber, UIKit.rockFace, UIKit.paintFace
@@ -71,6 +72,19 @@ function Hud.Start()
 		TextScaled = true,
 		Parent = gui,
 	}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }) })
+
+	local indexButton = new("TextButton", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 12, 0.42, 124),
+		Size = UDim2.fromOffset(210, 44),
+		BackgroundColor3 = Color3.fromRGB(70, 160, 200),
+		Font = FONT,
+		Text = "Index",
+		TextColor3 = WHITE,
+		TextScaled = true,
+		Parent = gui,
+	}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }) })
+	IndexUI.Start(indexButton)
 
 	local collection = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -138,12 +152,18 @@ function Hud.Start()
 		collection.Visible = open
 		usingGamepad = open and fromGamepad or false
 		if open then
+			UIKit.MenuOpened("MyRocks")
 			selectFirstRow()
 		elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(collection) then
 			GuiService.SelectedObject = nil
 		end
 	end
 
+	UIKit.RegisterMenu("MyRocks", function()
+		if collection.Visible then
+			setCollectionOpen(false)
+		end
+	end)
 	rocksButton.Activated:Connect(function()
 		setCollectionOpen(not collection.Visible, false)
 	end)
@@ -256,8 +276,9 @@ function Hud.Start()
 	end
 
 	local renderMutation = nil -- filled in further down
-	local function onInventory(rocks)
-		inventory = rocks
+	local function onInventory(rocks, discovered)
+		inventory = rocks or {}
+		IndexUI.SetDiscovered(discovered)
 		renderInventory()
 		if renderMutation then
 			renderMutation()
@@ -440,12 +461,17 @@ function Hud.Start()
 		mutatePanel.Visible = open
 		mutateWithGamepad = open and fromGamepad or false
 		if open then
-			collection.Visible = false
+			UIKit.MenuOpened("Mutation")
 			renderMutation()
 		elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(mutatePanel) then
 			GuiService.SelectedObject = nil
 		end
 	end
+	UIKit.RegisterMenu("Mutation", function()
+		if mutatePanel.Visible then
+			setMutateOpen(false)
+		end
+	end)
 	mutateClose.Activated:Connect(function()
 		setMutateOpen(false)
 	end)

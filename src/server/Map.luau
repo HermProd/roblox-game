@@ -251,7 +251,32 @@ local function setupTerrainColors()
 	end)
 end
 
+local hillX = 200 -- set properly by Map.Build
+
+-- A random spot on open ground (not in the lake, on the race hill, or inside the plaza),
+-- used for spawning pebbles. Returns a Vector3 just above the ground, or nil.
+local spotRng = Random.new()
+function Map.RandomSpot(ignore)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore or {}
+	for _ = 1, 30 do
+		local x = spotRng:NextNumber(MIN_X + 20, MAX_X - 20)
+		local z = spotRng:NextNumber(MIN_Z + 20, MAX_Z - 20)
+		local fromPlaza = Vector2.new(x, z + 10).Magnitude
+		local nearSpawn = fromPlaza > 64 and fromPlaza < 150 and math.abs(x - hillX) >= 125
+		if isClear(x, z, hillX) or nearSpawn then
+			local hit = workspace:Raycast(Vector3.new(x, 150, z), Vector3.new(0, -300, 0), params)
+			if hit and hit.Material ~= M.Water and hit.Position.Y < 15 then
+				return hit.Position
+			end
+		end
+	end
+	return nil
+end
+
 function Map.Build(track)
+	hillX = track.Top.X
 	-- The default gray baseplate would cover the grass
 	local baseplate = workspace:FindFirstChild("Baseplate")
 	if baseplate then

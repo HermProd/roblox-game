@@ -3,7 +3,9 @@ local Client = script.Parent
 
 require(Client.Effects).Start()
 require(Client.PetAnimator).Start()
+require(Client.Toast).Start()
 require(Client.Hud).Start()
+require(Client.Sidebar).Start()
 require(Client.RaceClient).Start()
 require(Client.Music).Start()
 

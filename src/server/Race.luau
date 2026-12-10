@@ -7,6 +7,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(script.Parent.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local RockModel = require(script.Parent.RockModel)
+local Quests = require(script.Parent.Quests)
 
 local Race = {}
 
@@ -314,6 +315,10 @@ local function runRace()
 			PlayerData.AddCoins(player, reward)
 			if place == 1 then
 				PlayerData.AddWin(player)
+			end
+			Quests.Increment(player, "RaceFinish", 1)
+			if place <= 3 then
+				Quests.Increment(player, "RaceTop3", 1)
 			end
 		end
 		if medals[place] then

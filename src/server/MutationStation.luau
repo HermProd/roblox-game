@@ -8,6 +8,7 @@ local Remotes = require(script.Parent.Remotes)
 local RockModel = require(script.Parent.RockModel)
 local PlayerData = require(script.Parent.PlayerData)
 local Celebrate = require(script.Parent.Celebrate)
+local Quests = require(script.Parent.Quests)
 
 local MutationStation = {}
 
@@ -101,6 +102,7 @@ function MutationStation.Build()
 		end
 		Celebrate.Burst(emitter, key)
 		Celebrate.AnnounceBigPull(player, key, "mutated")
+		Quests.Increment(player, "Mutate", 1)
 		return key, mutationName
 	end
 

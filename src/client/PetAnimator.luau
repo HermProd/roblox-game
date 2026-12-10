@@ -2,6 +2,7 @@
 --  * Your pet bobs gently when you stand still, does a happy spin every few seconds,
 --    and hops along behind you when you walk.
 --  * The rocks inside each Rock Roller's dome circle around and bounce.
+--  * Shiny pebbles bob up and down and spin.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -63,9 +64,17 @@ function PetAnimator.Start()
 		target.CFrame = CFrame.new(PET_OFFSET.X, PET_OFFSET.Y + height, PET_OFFSET.Z) * CFrame.Angles(lean, spin, sway)
 	end)
 
-	-- Rocks inside the Rock Roller domes
+	-- Rocks inside the Rock Roller domes, and shiny pebbles
 	RunService.RenderStepped:Connect(function()
 		local t = os.clock()
+		for _, pebble in CollectionService:GetTagged("Pebble") do
+			local baseY = pebble:GetAttribute("BaseY")
+			if baseY then
+				local position = pebble.Position
+				local wobble = position.X * 0.37 -- so they don't all bob in sync
+				pebble.CFrame = CFrame.new(position.X, baseY + math.sin(t * 2.5 + wobble) * 0.4, position.Z) * CFrame.Angles(0, t * 1.5 + wobble, 0.3)
+			end
+		end
 		for _, rock in CollectionService:GetTagged("DisplayRock") do
 			local center = rock:GetAttribute("OrbitCenter")
 			local startAngle = rock:GetAttribute("OrbitAngle")

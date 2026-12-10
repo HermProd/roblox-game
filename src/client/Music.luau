@@ -1,5 +1,5 @@
 -- Calm background music. The track list is Config.MusicIds.
--- A small button on the left, under My Rocks, turns it on and off.
+-- A small button on the left, under My Rocks and Index, turns it on and off.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -41,7 +41,7 @@ function Music.Start()
 
 	local button = Instance.new("TextButton")
 	button.AnchorPoint = Vector2.new(0, 0.5)
-	button.Position = UDim2.new(0, 12, 0.42, 124)
+	button.Position = UDim2.new(0, 12, 0.42, 176)
 	button.Size = UDim2.fromOffset(130, 40)
 	button.BackgroundColor3 = Color3.fromRGB(120, 110, 200)
 	button.Font = Enum.Font.FredokaOne

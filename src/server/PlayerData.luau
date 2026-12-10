@@ -23,12 +23,13 @@ local canSave = {} -- [player] = true if their data loaded fine (so we never ove
 local warnedAboutSaving = false
 
 local function newData()
-	return { Coins = Config.StartingCoins, Wins = 0, Rocks = {} }
+	return { Coins = Config.StartingCoins, Wins = 0, Rocks = {}, Discovered = {} }
 end
 
 local function getIncome(data)
 	local total = RockData.GetEarning(data.Rocks, Config.EarningSlots)
-	return total
+	local bonus = RockData.GetIndexBonus(data.Discovered, Config.IndexBonusPerRow)
+	return math.floor(total * (1 + bonus / 100))
 end
 
 -- The rock that earns the most (this one follows you around and races for you)
@@ -54,7 +55,7 @@ end
 local function updateRocks(player, data)
 	player:SetAttribute("Income", getIncome(data))
 	player:SetAttribute("BestRock", getBestRock(data))
-	Remotes.InventoryUpdate:FireClient(player, data.Rocks)
+	Remotes.InventoryUpdate:FireClient(player, data.Rocks, data.Discovered)
 end
 
 local function save(player)
@@ -67,6 +68,8 @@ local function save(player)
 			Coins = data.Coins,
 			Wins = data.Wins,
 			Rocks = data.Rocks,
+			Discovered = data.Discovered,
+			Quests = data.Quests,
 		})
 	end)
 	if not ok then
@@ -101,6 +104,12 @@ function PlayerData.Load(player)
 	data.Wins = tonumber(data.Wins) or 0
 	if type(data.Rocks) ~= "table" then
 		data.Rocks = {}
+	end
+	if type(data.Discovered) ~= "table" then
+		data.Discovered = {}
+	end
+	for key in data.Rocks do
+		data.Discovered[key] = true -- anything you own counts as discovered
 	end
 
 	if not player.Parent then
@@ -177,6 +186,7 @@ function PlayerData.AddRock(player, key, revealDelay)
 		return
 	end
 	data.Rocks[key] = (data.Rocks[key] or 0) + 1
+	data.Discovered[key] = true
 	updateRocksLater(player, data, revealDelay)
 end
 
@@ -226,6 +236,7 @@ function PlayerData.Mutate(player, rockId, revealDelay)
 
 	local key = RockData.MakeKey(rockId, result and result.Name)
 	data.Rocks[key] = (data.Rocks[key] or 0) + 1
+	data.Discovered[key] = true
 	if data.Rocks[rockId] <= 0 then
 		data.Rocks[rockId] = nil
 	end
@@ -278,9 +289,18 @@ function PlayerData.SaveAll()
 	end
 end
 
+-- Coins for a reward: `coins`, or `incomeSeconds` worth of the player's income if that's more.
+function PlayerData.ScaledReward(player, coins, incomeSeconds)
+	local income = player:GetAttribute("Income") or 0
+	return math.max(coins or 0, math.floor(income * (incomeSeconds or 0)))
+end
+
 Remotes.GetInventory.OnServerInvoke = function(player)
 	local data = PlayerData.WaitFor(player)
-	return data and data.Rocks or {}
+	if not data then
+		return {}, {}
+	end
+	return data.Rocks, data.Discovered
 end
 
 return PlayerData

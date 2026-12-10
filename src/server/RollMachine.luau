@@ -9,6 +9,7 @@ local Remotes = require(script.Parent.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local RockModel = require(script.Parent.RockModel)
 local Celebrate = require(script.Parent.Celebrate)
+local Quests = require(script.Parent.Quests)
 
 local RollMachine = {}
 
@@ -33,6 +34,34 @@ local function formatPercent(p)
 	return string.format("%.1f%%", p)
 end
 
+local emitters = {} -- [rollerIndex] = sparkle emitter in that roller's dome
+
+-- Picks a rock and gives it to the player, with the reveal, effects and quest progress.
+local function giveRoll(player, roller, emitter)
+	local rock = RockData.RollRandom(rng, roller.Weights)
+	PlayerData.AddRock(player, rock.Id, Celebrate.RevealDelay)
+	Remotes.RollResult:FireClient(player, rock.Id)
+	if emitter then
+		Celebrate.Burst(emitter, rock.Id)
+	end
+	Celebrate.AnnounceBigPull(player, rock.Id, "rolled")
+
+	Quests.Increment(player, "Roll", 1)
+	if RockData.GetRarity(rock.Id).Order >= RockData.RarityByName.Rare.Order then
+		Quests.Increment(player, "RollRare", 1)
+	end
+end
+
+-- A free roll from a reward (quests, gifts). Works even if a reveal is playing; it waits its turn.
+function RollMachine.FreeRoll(player, rollerIndex)
+	local roller = Config.Rollers[rollerIndex]
+	if not roller then
+		return
+	end
+	PlayerData.TryStartReveal(player) -- restart the lock so they can't roll during this reveal
+	giveRoll(player, roller, emitters[rollerIndex])
+end
+
 local function roll(player, roller, emitter)
 	if not PlayerData.TryStartReveal(player) then
 		return -- still watching the last roll
@@ -44,11 +73,7 @@ local function roll(player, roller, emitter)
 		return
 	end
 
-	local rock = RockData.RollRandom(rng, roller.Weights)
-	PlayerData.AddRock(player, rock.Id, Celebrate.RevealDelay)
-	Remotes.RollResult:FireClient(player, rock.Id)
-	Celebrate.Burst(emitter, rock.Id)
-	Celebrate.AnnounceBigPull(player, rock.Id, "rolled")
+	giveRoll(player, roller, emitter)
 end
 
 local function part(parent, props)
@@ -61,7 +86,7 @@ local function part(parent, props)
 	return p
 end
 
-local function buildRoller(roller, origin)
+local function buildRoller(roller, origin, index)
 	local model = Instance.new("Model")
 	model.Name = roller.Name
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
@@ -158,6 +183,7 @@ local function buildRoller(roller, origin)
 	prompt.Parent = base
 	CollectionService:AddTag(prompt, "RollPrompt") -- players' screens hide it during a reveal
 	local emitter = Celebrate.MakeEmitter(dome)
+	emitters[index] = emitter
 	prompt.Triggered:Connect(function(player)
 		roll(player, roller, emitter)
 	end)
@@ -170,7 +196,7 @@ function RollMachine.Build()
 	local count = #Config.Rollers
 	for i, roller in Config.Rollers do
 		local x = (i - (count + 1) / 2) * SPACING
-		buildRoller(roller, CFrame.new(x, 0, ROW_Z))
+		buildRoller(roller, CFrame.new(x, 0, ROW_Z), i)
 	end
 end
 

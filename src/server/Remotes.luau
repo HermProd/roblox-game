@@ -19,6 +19,10 @@ local Remotes = {
 	GetInventory = make("RemoteFunction", "GetInventory"), -- player -> server: what rocks do I have?
 	OpenMutation = make("RemoteEvent", "OpenMutation"), -- server -> player: open the Mutation Station screen
 	Mutate = make("RemoteFunction", "Mutate"), -- player -> server: mutate 5 of this rock
+	SidebarUpdate = make("RemoteEvent", "SidebarUpdate"), -- server -> player: quests and gifts changed
+	GetSidebar = make("RemoteFunction", "GetSidebar"), -- player -> server: what are my quests and gifts?
+	Claim = make("RemoteFunction", "Claim"), -- player -> server: claim a quest / bonus / gift reward
+	Toast = make("RemoteEvent", "Toast"), -- server -> player: small message near the bottom (e.g. "+45 coins")
 }
 
 folder.Parent = ReplicatedStorage

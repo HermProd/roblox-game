@@ -52,6 +52,38 @@ return {
 	-- (the mutation chances are in RockData.Mutations)
 	MutationCost = 5,
 
+	-- Rewards below that say "or N seconds of income" give whichever is bigger, so they stay
+	-- worth grabbing as you get richer.
+
+	-- Shiny pebble hunt
+	Pebbles = {
+		MaxOnMap = 30,
+		SpawnEvery = 2.5, -- seconds
+		Lifetime = 120, -- seconds before an uncollected pebble vanishes
+		Kinds = {
+			{ Name = "Shiny Pebble", Chance = 80, Coins = 15, IncomeSeconds = 4, Color = Color3.fromRGB(120, 220, 255), Size = 1.4 },
+			{ Name = "Shiny Gem", Chance = 17, Coins = 60, IncomeSeconds = 15, Color = Color3.fromRGB(255, 110, 200), Size = 1.7 },
+			{ Name = "Golden Nugget", Chance = 3, Coins = 300, IncomeSeconds = 60, Color = Color3.fromRGB(255, 205, 50), Size = 2 },
+		},
+	},
+
+	-- Playtime gifts: unlock after this many minutes in the game (resets when you rejoin).
+	-- A gift gives coins, or a free roll from Config.Rollers[FreeRoll].
+	PlaytimeGifts = {
+		{ Minutes = 5, Coins = 200, IncomeSeconds = 60 },
+		{ Minutes = 15, Coins = 600, IncomeSeconds = 180 },
+		{ Minutes = 30, FreeRoll = 2 },
+		{ Minutes = 60, FreeRoll = 3 },
+	},
+
+	-- Daily quests: 3 new ones every day
+	QuestReward = { Coins = 300, IncomeSeconds = 120 },
+	QuestBonusFreeRoll = 3, -- finishing all 3 gives a free roll from this roller (3 = Crystal Roller)
+
+	-- Rock Index: every complete row (all rocks of one rarity, in Normal, Golden or Rainbow)
+	-- adds this % to your coins per second, forever
+	IndexBonusPerRow = 5,
+
 	-- Music: Roblox audio IDs, played in order on repeat. Leave empty for no music.
 	-- Find calm tracks in Studio: Toolbox > Audio, search "calm" or "peaceful".
 	MusicIds = {},

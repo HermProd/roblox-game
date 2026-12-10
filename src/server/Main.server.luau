@@ -9,6 +9,8 @@ local Pets = require(Server.Pets)
 local Race = require(Server.Race)
 local Map = require(Server.Map)
 local MutationStation = require(Server.MutationStation)
+local Quests = require(Server.Quests)
+local Pebbles = require(Server.Pebbles)
 
 if Config.BuildMap then
 	Map.Build(Race.Track)
@@ -16,9 +18,14 @@ end
 RollMachine.Build()
 MutationStation.Build()
 Race.BuildTrack()
+Quests.SetFreeRollHandler(RollMachine.FreeRoll)
+Pebbles.Start()
 
 local function onPlayerAdded(player)
 	PlayerData.Load(player)
+	if player.Parent then
+		Quests.Init(player)
+	end
 	Pets.Track(player)
 end
 

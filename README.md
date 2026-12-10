@@ -20,6 +20,9 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
 - **Your best 8 rocks earn coins every second.** Rarer and mutated rocks earn more. Extra rocks don't earn, so use them at the Mutation Station.
 - **Mutation Station** (the bubbling cauldron left of spawn): put in 5 of the same rock, get 1 back. 35% Golden (3x coins), 10% Rainbow (10x coins), 55% no mutation.
 - **Your best rock follows you around** as a pet.
+- **Shiny pebble hunt**: glowing pebbles appear around the map. Walk into them for coins (Shiny Pebble, Shiny Gem, or a rare Golden Nugget).
+- **Quests & Gifts sidebar** (button on the right, **F** or **LB**): 3 daily quests (new ones every day at midnight UTC), a free Crystal Roller roll for finishing all 3, and playtime gifts at 5, 15, 30 and 60 minutes.
+- **Rock Index** (**G** or **RB**): every rock in Normal, Golden and Rainbow. Each complete row gives +5% coins forever.
 - **My Rocks**: click the button, or press **Q** / **Y** on a controller (**B** closes menus).
 - **The Great Rock Roll**: every 15 minutes, everyone's best rock races down the hill. Steer with **A / D**, the **left stick**, or the on-screen arrows on phones. The top 3 win coins, and 1st place gets a Race Win on the leaderboard.
 - **The map** is built by `src/server/Map.luau` when the game starts, so you only see it after pressing Play.
@@ -36,6 +39,12 @@ Rough pacing: Shiny Roller after about 5-10 minutes, Crystal after about 15-35 m
 | `src/server/RollMachine.luau` | The Rock Roller machines |
 | `src/server/Map.luau` | Terrain, trees, flowers, lake, mountains and lighting |
 | `src/server/MutationStation.luau` | The Mutation Station cauldron |
+| `src/server/Pebbles.luau` | Shiny pebble hunt |
+| `src/server/Quests.luau` | Daily quests and playtime gifts |
+| `src/server/RockModel.luau` | How each rock character looks (face and accessories) |
+| `src/client/Sidebar.luau` | The Quests & Gifts sidebar |
+| `src/client/IndexUI.luau` | The Rock Index screen |
+| `src/client/Reveal.luau` | The roll / mutation reveal animation |
 | `src/client/Music.luau` | Background music and the music button |
 | `src/server/Race.luau` | The hill and the race |
 | `src/server/PlayerData.luau` | Coins, rocks, saving |

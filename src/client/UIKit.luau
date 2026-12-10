@@ -68,6 +68,15 @@ local function rockFace(size, parent)
 			Parent = body,
 		}, { rounded(circle) })
 	end
+	-- little smile
+	new("Frame", {
+		Name = "Mouth",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.64),
+		Size = UDim2.fromScale(0.22, 0.09),
+		BackgroundColor3 = Color3.fromRGB(70, 30, 40),
+		Parent = body,
+	}, { rounded(circle) })
 	for _, x in { 0.2, 0.8 } do
 		new("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -106,6 +115,19 @@ local function paintFace(face, key)
 		face.BackgroundColor3 = rock.Color:Lerp(mutation.Color, 0.75)
 	else
 		face.BackgroundColor3 = rock.Color
+	end
+end
+
+-- Only one big menu (My Rocks, Index, Mutation Station) is open at a time.
+local menus = {} -- [name] = function that closes it
+function UIKit.RegisterMenu(name, close)
+	menus[name] = close
+end
+function UIKit.MenuOpened(name)
+	for otherName, close in menus do
+		if otherName ~= name then
+			close()
+		end
 	end
 end
 

@@ -13,25 +13,26 @@ RockData.Rarities = {
 	{ Name = "Mythic", Weight = 0.1, Income = 300, Color = Color3.fromRGB(255, 70, 150) },
 }
 
+-- Accessory = the little extra each character wears (built in server/RockModel.luau)
 RockData.Rocks = {
 	-- Common
-	{ Id = "PebblePete", Name = "Pebble Pete", Rarity = "Common", Color = Color3.fromRGB(140, 140, 145), Material = Enum.Material.Slate },
-	{ Id = "GravelGary", Name = "Gravel Gary", Rarity = "Common", Color = Color3.fromRGB(125, 112, 100), Material = Enum.Material.Pebble },
-	{ Id = "CobbleCarl", Name = "Cobble Carl", Rarity = "Common", Color = Color3.fromRGB(165, 160, 150), Material = Enum.Material.Cobblestone },
+	{ Id = "PebblePete", Name = "Pebble Pete", Rarity = "Common", Color = Color3.fromRGB(140, 140, 145), Material = Enum.Material.Slate, Accessory = "Sprout" },
+	{ Id = "GravelGary", Name = "Gravel Gary", Rarity = "Common", Color = Color3.fromRGB(125, 112, 100), Material = Enum.Material.Pebble, Accessory = "Mustache" },
+	{ Id = "CobbleCarl", Name = "Cobble Carl", Rarity = "Common", Color = Color3.fromRGB(165, 160, 150), Material = Enum.Material.Cobblestone, Accessory = "Cap" },
 	-- Uncommon
-	{ Id = "MossyMo", Name = "Mossy Mo", Rarity = "Uncommon", Color = Color3.fromRGB(95, 140, 80), Material = Enum.Material.Slate },
-	{ Id = "SandySue", Name = "Sandy Sue", Rarity = "Uncommon", Color = Color3.fromRGB(225, 200, 145), Material = Enum.Material.Sandstone },
+	{ Id = "MossyMo", Name = "Mossy Mo", Rarity = "Uncommon", Color = Color3.fromRGB(95, 140, 80), Material = Enum.Material.Slate, Accessory = "Moss" },
+	{ Id = "SandySue", Name = "Sandy Sue", Rarity = "Uncommon", Color = Color3.fromRGB(225, 200, 145), Material = Enum.Material.Sandstone, Accessory = "Bow" },
 	-- Rare
-	{ Id = "RiverRex", Name = "River Rex", Rarity = "Rare", Color = Color3.fromRGB(85, 120, 150), Material = Enum.Material.Slate },
-	{ Id = "CrystalCleo", Name = "Crystal Cleo", Rarity = "Rare", Color = Color3.fromRGB(140, 210, 255), Material = Enum.Material.Ice },
+	{ Id = "RiverRex", Name = "River Rex", Rarity = "Rare", Color = Color3.fromRGB(85, 120, 150), Material = Enum.Material.Slate, Accessory = "Fin" },
+	{ Id = "CrystalCleo", Name = "Crystal Cleo", Rarity = "Rare", Color = Color3.fromRGB(140, 210, 255), Material = Enum.Material.Ice, Accessory = "Crystals", AccessoryColor = Color3.fromRGB(170, 230, 255) },
 	-- Epic
-	{ Id = "AmethystAmy", Name = "Amethyst Amy", Rarity = "Epic", Color = Color3.fromRGB(155, 90, 215), Material = Enum.Material.Marble },
-	{ Id = "LavaLarry", Name = "Lava Larry", Rarity = "Epic", Color = Color3.fromRGB(255, 105, 30), Material = Enum.Material.CrackedLava },
+	{ Id = "AmethystAmy", Name = "Amethyst Amy", Rarity = "Epic", Color = Color3.fromRGB(155, 90, 215), Material = Enum.Material.Marble, Accessory = "Crystals", AccessoryColor = Color3.fromRGB(200, 140, 255) },
+	{ Id = "LavaLarry", Name = "Lava Larry", Rarity = "Epic", Color = Color3.fromRGB(255, 105, 30), Material = Enum.Material.CrackedLava, Accessory = "Flame" },
 	-- Legendary
-	{ Id = "GoldieNugget", Name = "Goldie Nugget", Rarity = "Legendary", Color = Color3.fromRGB(255, 200, 50), Material = Enum.Material.Foil, Reflectance = 0.2 },
-	{ Id = "MeteorMax", Name = "Meteor Max", Rarity = "Legendary", Color = Color3.fromRGB(70, 45, 75), Material = Enum.Material.Basalt },
+	{ Id = "GoldieNugget", Name = "Goldie Nugget", Rarity = "Legendary", Color = Color3.fromRGB(255, 200, 50), Material = Enum.Material.Foil, Reflectance = 0.2, Accessory = "Crown" },
+	{ Id = "MeteorMax", Name = "Meteor Max", Rarity = "Legendary", Color = Color3.fromRGB(70, 45, 75), Material = Enum.Material.Basalt, Accessory = "Meteor" },
 	-- Mythic
-	{ Id = "DiamondDuke", Name = "Diamond Duke", Rarity = "Mythic", Color = Color3.fromRGB(200, 240, 255), Material = Enum.Material.Glass, Transparency = 0.25, Reflectance = 0.3 },
+	{ Id = "DiamondDuke", Name = "Diamond Duke", Rarity = "Mythic", Color = Color3.fromRGB(200, 240, 255), Material = Enum.Material.Glass, Transparency = 0.25, Reflectance = 0.3, Accessory = "Crown", AccessoryColor = Color3.fromRGB(200, 240, 255) },
 }
 
 -- Mutations from the Mutation Station. Chance is the % chance of getting that mutation;
@@ -119,6 +120,35 @@ function RockData.GetEarning(rocks, slots)
 		earning[unit.key] = (earning[unit.key] or 0) + 1
 	end
 	return total, earning
+end
+
+-- Rock Index: the variants shown as tabs, in order
+RockData.IndexVariants = { "Normal", "Golden", "Rainbow" }
+
+-- Which Index rows are complete, and the total coin bonus (%) they give.
+-- `discovered` is { [key] = true }. Returns bonusPercent, { ["Variant:Rarity"] = true }.
+function RockData.GetIndexBonus(discovered, percentPerRow)
+	local complete = {}
+	local bonus = 0
+	for _, variant in RockData.IndexVariants do
+		for _, rarity in RockData.Rarities do
+			local all = true
+			for _, rock in RockData.Rocks do
+				if rock.Rarity == rarity.Name then
+					local key = RockData.MakeKey(rock.Id, variant ~= "Normal" and variant or nil)
+					if not discovered[key] then
+						all = false
+						break
+					end
+				end
+			end
+			if all then
+				complete[variant .. ":" .. rarity.Name] = true
+				bonus += percentPerRow
+			end
+		end
+	end
+	return bonus, complete
 end
 
 -- Picks a rarity by weight, then a random rock of that rarity.
