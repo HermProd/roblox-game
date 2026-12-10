@@ -147,30 +147,72 @@ local function buildRoller(roller, origin, index)
 	local sign = RockModel.AddLabel(base, roller.Name:upper() .. "\n" .. formatNumber(roller.Cost) .. " coins", roller.Color:Lerp(Color3.new(1, 1, 1), 0.3), 12.5)
 	sign.Size = UDim2.fromOffset(240, 64)
 
-	-- Odds, printed on the front of the machine (the side facing spawn)
-	local lines = {}
+	-- Odds, on a dark panel on the front of the machine (the side facing spawn).
+	-- Each line is its own label so none of them get squeezed or cut off.
+	local odds = {}
 	for _, rarity in RockData.Rarities do
 		local weight = roller.Weights[rarity.Name] or 0
 		if weight > 0 then
-			table.insert(lines, string.format('<font color="#%s">%s %s</font>', rarity.Color:ToHex(), rarity.Name, formatPercent(weight)))
+			table.insert(odds, { rarity = rarity, weight = weight })
 		end
 	end
+
 	local screen = Instance.new("SurfaceGui")
 	screen.Face = Enum.NormalId.Back -- +Z side, toward spawn
 	screen.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	screen.PixelsPerStud = 40
+	screen.PixelsPerStud = 50
+	screen.LightInfluence = 0 -- always bright, even in shadow
 	screen.Parent = base
-	local oddsLabel = Instance.new("TextLabel")
-	oddsLabel.Size = UDim2.fromScale(0.9, 0.85)
-	oddsLabel.AnchorPoint = Vector2.new(0.5, 0.5)
-	oddsLabel.Position = UDim2.fromScale(0.5, 0.5)
-	oddsLabel.BackgroundTransparency = 1
-	oddsLabel.Font = Enum.Font.FredokaOne
-	oddsLabel.RichText = true
-	oddsLabel.TextScaled = true
-	oddsLabel.TextStrokeTransparency = 0
-	oddsLabel.Text = table.concat(lines, "\n")
-	oddsLabel.Parent = screen
+
+	local board = Instance.new("Frame")
+	board.AnchorPoint = Vector2.new(0.5, 0.5)
+	board.Position = UDim2.fromScale(0.5, 0.5)
+	board.Size = UDim2.fromScale(0.94, 0.92)
+	board.BackgroundColor3 = Color3.fromRGB(35, 30, 55)
+	board.BackgroundTransparency = 0.1
+	board.Parent = screen
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 16)
+	corner.Parent = board
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 8)
+	padding.PaddingBottom = UDim.new(0, 8)
+	padding.PaddingLeft = UDim.new(0, 14)
+	padding.PaddingRight = UDim.new(0, 14)
+	padding.Parent = board
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Parent = board
+
+	local rows = #odds + 1 -- +1 for the "ODDS" title
+	local function row(order, leftText, rightText, color)
+		local holder = Instance.new("Frame")
+		holder.LayoutOrder = order
+		holder.Size = UDim2.new(1, 0, 1 / rows, 0)
+		holder.BackgroundTransparency = 1
+		holder.Parent = board
+		for i, value in { leftText, rightText } do
+			local label = Instance.new("TextLabel")
+			label.Size = UDim2.fromScale(i == 1 and 0.62 or 0.38, 0.9)
+			label.Position = UDim2.fromScale(i == 1 and 0 or 0.62, 0.05)
+			label.BackgroundTransparency = 1
+			label.Font = Enum.Font.FredokaOne
+			label.Text = value
+			label.TextColor3 = color
+			label.TextScaled = true
+			label.TextXAlignment = i == 1 and Enum.TextXAlignment.Left or Enum.TextXAlignment.Right
+			label.TextStrokeTransparency = 0.3
+			label.Parent = holder
+			local maxSize = Instance.new("UITextSizeConstraint")
+			maxSize.MaxTextSize = 34 -- keeps every line the same size
+			maxSize.Parent = label
+		end
+	end
+	row(0, "ODDS", "", Color3.fromRGB(255, 255, 255))
+	for i, entry in odds do
+		row(i, entry.rarity.Name, formatPercent(entry.weight), entry.rarity.Color)
+	end
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Roll (" .. formatNumber(roller.Cost) .. " coins)"

@@ -44,6 +44,28 @@ local function getBestRock(data)
 	return bestKey
 end
 
+-- Your 3 best-earning rocks (copies count), best first. These follow you around as pets.
+local function getTopRocks(data, howMany)
+	local list = {}
+	for key, count in data.Rocks do
+		for _ = 1, math.min(count, howMany) do
+			table.insert(list, key)
+		end
+	end
+	table.sort(list, function(a, b)
+		local incomeA, incomeB = RockData.GetIncome(a), RockData.GetIncome(b)
+		if incomeA ~= incomeB then
+			return incomeA > incomeB
+		end
+		return a < b
+	end)
+	local top = {}
+	for i = 1, math.min(howMany, #list) do
+		top[i] = list[i]
+	end
+	return top
+end
+
 local function updateStats(player, data)
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
@@ -56,6 +78,7 @@ local function updateRocks(player, data)
 	local multiplier = player:GetAttribute("DoubleCoins") and 2 or 1 -- from the shop's game pass
 	player:SetAttribute("Income", getIncome(data) * multiplier)
 	player:SetAttribute("BestRock", getBestRock(data))
+	player:SetAttribute("PetRocks", table.concat(getTopRocks(data, 3), ","))
 	Remotes.InventoryUpdate:FireClient(player, data.Rocks, data.Discovered)
 end
 

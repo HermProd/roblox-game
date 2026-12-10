@@ -61,9 +61,9 @@ return {
 		SpawnEvery = 2.5, -- seconds
 		Lifetime = 120, -- seconds before an uncollected pebble vanishes
 		Kinds = {
-			{ Name = "Shiny Pebble", Chance = 80, Coins = 15, IncomeSeconds = 4, Color = Color3.fromRGB(120, 220, 255), Size = 1.4 },
-			{ Name = "Shiny Gem", Chance = 17, Coins = 60, IncomeSeconds = 15, Color = Color3.fromRGB(255, 110, 200), Size = 1.7 },
-			{ Name = "Golden Nugget", Chance = 3, Coins = 300, IncomeSeconds = 60, Color = Color3.fromRGB(255, 205, 50), Size = 2 },
+			{ Name = "Shiny Pebble", Chance = 80, Coins = 15, IncomeSeconds = 4, Color = Color3.fromRGB(120, 220, 255), Size = 2 },
+			{ Name = "Shiny Gem", Chance = 17, Coins = 60, IncomeSeconds = 15, Color = Color3.fromRGB(255, 110, 200), Size = 2.4 },
+			{ Name = "Golden Nugget", Chance = 3, Coins = 300, IncomeSeconds = 60, Color = Color3.fromRGB(255, 205, 50), Size = 2.8 },
 		},
 	},
 

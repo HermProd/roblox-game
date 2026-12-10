@@ -19,7 +19,8 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
   - Cosmic Roller: 500,000 coins (Epic or better)
 - **Your best 8 rocks earn coins every second.** Rarer and mutated rocks earn more. Extra rocks don't earn, so use them at the Mutation Station.
 - **Mutation Station** (the bubbling cauldron left of spawn): put in 5 of the same rock, get 1 back. 35% Golden (3x coins), 10% Rainbow (10x coins), 55% no mutation.
-- **Your best rock follows you around** as a pet.
+- **Your 3 best rocks follow you around** as pets, each with a personality (Bouncy, Sleepy, Zoomy, Curious, Shy or Show-off).
+- **Moonlit night map** with hills, rock spires, a lake island, lily pads, mushrooms, fenced paths, lanterns and clouds.
 - **Shiny pebble hunt**: glowing pebbles appear around the map. Walk into them for coins (Shiny Pebble, Shiny Gem, or a rare Golden Nugget).
 - **Quests sidebar** (button on the right, **F** or **LB**): 3 daily quests (new ones every day at midnight UTC) and a free Crystal Roller roll for finishing all 3.
 - **Gifts** (button above the coins, or **LT**): playtime gifts at 5, 15, 30 and 60 minutes.
@@ -50,7 +51,7 @@ Rough pacing: Shiny Roller after about 5-10 minutes, Crystal after about 15-35 m
 | `src/client/Music.luau` | Background music and the music button |
 | `src/server/Race.luau` | The hill and the race |
 | `src/server/PlayerData.luau` | Coins, rocks, saving |
-| `src/server/Pets.luau` | The rock that follows you |
+| `src/server/Pets.luau` | The 3 rocks that follow you, and their personalities |
 | `src/client/Hud.luau` | Everything on screen |
 | `src/client/RaceClient.luau` | Steering during the race |
 

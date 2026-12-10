@@ -1,6 +1,6 @@
--- Your best rock follows you around.
--- Its hopping and bobbing is done on the owner's screen in client/PetAnimator.luau,
--- by moving the RockPetAttachment that the pet follows.
+-- Your 3 best rocks follow you around, each with its own personality.
+-- Their hopping, floating and silly tricks are done on the owner's screen in
+-- client/PetAnimator.luau, by moving the RockPetAttachment that each pet follows.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RockData = require(ReplicatedStorage.Shared.RockData)
@@ -9,28 +9,51 @@ local RockModel = require(script.Parent.RockModel)
 local Pets = {}
 
 local PET_SIZE = 1.8
-local PET_OFFSET = Vector3.new(2.5, 0.5, 2.5) -- right, up, behind
+local MAX_PETS = 3
 
-local function update(player)
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not root then
-		return
-	end
+-- Where each pet walks, relative to you: right, up, behind. Must match client/PetAnimator.luau
+Pets.Offsets = {
+	Vector3.new(2.8, 0.5, 2.5),
+	Vector3.new(-2.8, 0.5, 2.5),
+	Vector3.new(0, 0.5, 5),
+}
 
-	local old = character:FindFirstChild("RockPet")
-	if old then
-		old:Destroy()
-	end
-	local oldAttachment = root:FindFirstChild("RockPetAttachment")
-	if oldAttachment then
-		oldAttachment:Destroy()
-	end
+-- Every kind of rock always has the same personality, so each one feels like a character.
+-- (How fast it keeps up with you is part of its personality.)
+local PERSONALITIES = {
+	{ Name = "Bouncy", Speed = 35 },
+	{ Name = "Sleepy", Speed = 14 },
+	{ Name = "Zoomy", Speed = 60 },
+	{ Name = "Curious", Speed = 30 },
+	{ Name = "Shy", Speed = 25 },
+	{ Name = "Show-off", Speed = 40 },
+}
 
-	local rockId = player:GetAttribute("BestRock")
-	if not rockId then
-		return
+local function personalityFor(rockId)
+	local baseId = string.match(rockId, "^[^@]+") or rockId -- same personality with or without a mutation
+	local hash = 0
+	for i = 1, #baseId do
+		hash = (hash * 31 + string.byte(baseId, i)) % 1000003
 	end
+	return PERSONALITIES[hash % #PERSONALITIES + 1]
+end
+
+local function clear(character, root)
+	for _, child in character:GetChildren() do
+		if child.Name == "RockPet" then
+			child:Destroy()
+		end
+	end
+	for _, child in root:GetChildren() do
+		if string.match(child.Name, "^RockPetAttachment") then
+			child:Destroy()
+		end
+	end
+end
+
+local function makePet(player, character, root, rockId, slot)
+	local offset = Pets.Offsets[slot]
+	local personality = personalityFor(rockId)
 
 	local pet = RockModel.Create(rockId, PET_SIZE)
 	pet.Name = "RockPet"
@@ -38,33 +61,35 @@ local function update(player)
 	pet.CanQuery = false
 	pet.CanTouch = false
 	pet.Massless = true
-	pet.CFrame = root.CFrame * CFrame.new(PET_OFFSET)
+	pet.CFrame = root.CFrame * CFrame.new(offset)
+	pet:SetAttribute("Slot", slot)
+	pet:SetAttribute("Personality", personality.Name)
 
 	local petAttachment = Instance.new("Attachment")
 	petAttachment.Parent = pet
 
 	local target = Instance.new("Attachment")
-	target.Name = "RockPetAttachment"
-	target.Position = PET_OFFSET
+	target.Name = "RockPetAttachment" .. slot
+	target.Position = offset
 	target.Parent = root
 
 	local align = Instance.new("AlignPosition")
 	align.Attachment0 = petAttachment
 	align.Attachment1 = target
 	align.MaxForce = 100000
-	align.Responsiveness = 35
+	align.Responsiveness = personality.Speed
 	align.Parent = pet
 
 	local turn = Instance.new("AlignOrientation")
 	turn.Attachment0 = petAttachment
 	turn.Attachment1 = target
 	turn.MaxTorque = 100000
-	turn.Responsiveness = 35
+	turn.Responsiveness = 30
 	turn.Parent = pet
 
 	local rarity = RockData.GetRarity(rockId)
 	local _, mutation = RockData.Parse(rockId)
-	RockModel.AddLabel(pet, RockData.GetDisplayName(rockId), rarity.Color, 1.8).MaxDistance = 50
+	RockModel.AddLabel(pet, RockData.GetDisplayName(rockId), rarity.Color, 1.8).MaxDistance = 40
 
 	-- Sparkly trail in the rarity's color
 	local trailTop = Instance.new("Attachment")
@@ -97,13 +122,29 @@ local function update(player)
 	end)
 end
 
--- Keeps the pet up to date when the player respawns or gets a better rock.
+local function update(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	clear(character, root)
+
+	local list = string.split(player:GetAttribute("PetRocks") or "", ",")
+	for slot = 1, math.min(MAX_PETS, #list) do
+		if list[slot] ~= "" then
+			makePet(player, character, root, list[slot], slot)
+		end
+	end
+end
+
+-- Keeps the pets up to date when the player respawns or gets better rocks.
 function Pets.Track(player)
 	player.CharacterAdded:Connect(function(character)
 		character:WaitForChild("HumanoidRootPart", 10)
 		update(player)
 	end)
-	player:GetAttributeChangedSignal("BestRock"):Connect(function()
+	player:GetAttributeChangedSignal("PetRocks"):Connect(function()
 		update(player)
 	end)
 	if player.Character then

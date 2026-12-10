@@ -62,16 +62,37 @@ local function spawnOne()
 
 	local light = Instance.new("PointLight")
 	light.Color = kind.Color
-	light.Range = 10
-	light.Brightness = 1.5
+	light.Range = 14
+	light.Brightness = 2.5
 	light.Parent = pebble
+
+	-- A glowing pillar of light above it, so you can spot it from far away
+	local bottom = Instance.new("Attachment")
+	bottom.Parent = pebble
+	local top = Instance.new("Attachment")
+	top.Position = Vector3.new(0, 18, 0)
+	top.Parent = pebble
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = bottom
+	beam.Attachment1 = top
+	beam.Color = ColorSequence.new(kind.Color)
+	beam.LightEmission = 1
+	beam.LightInfluence = 0
+	beam.FaceCamera = true
+	beam.Width0 = kind.Size * 0.9
+	beam.Width1 = kind.Size * 0.3
+	beam.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.2),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	beam.Parent = pebble
 
 	local sparkle = Instance.new("ParticleEmitter")
 	sparkle.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	sparkle.Color = ColorSequence.new(kind.Color)
-	sparkle.Size = NumberSequence.new(0.5, 0)
+	sparkle.Size = NumberSequence.new(0.8, 0)
 	sparkle.Lifetime = NumberRange.new(0.6, 1)
-	sparkle.Rate = 4
+	sparkle.Rate = 8
 	sparkle.Speed = NumberRange.new(1, 2)
 	sparkle.SpreadAngle = Vector2.new(180, 180)
 	sparkle.LightEmission = 0.8

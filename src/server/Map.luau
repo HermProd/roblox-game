@@ -187,16 +187,16 @@ local function buildBush(parent, position)
 	end
 end
 
--- Bright, sunny, colorful lighting
+-- Cozy moonlit night: dark enough that glowing pebbles stand out, bright enough to play
 local function setupLighting()
-	Lighting.ClockTime = 14.5
-	Lighting.Brightness = 3
-	Lighting.Ambient = Color3.fromRGB(110, 110, 125)
-	Lighting.OutdoorAmbient = Color3.fromRGB(165, 165, 180)
-	Lighting.EnvironmentDiffuseScale = 1
+	Lighting.ClockTime = 0
+	Lighting.Brightness = 2
+	Lighting.Ambient = Color3.fromRGB(70, 75, 120)
+	Lighting.OutdoorAmbient = Color3.fromRGB(95, 105, 160)
+	Lighting.EnvironmentDiffuseScale = 0.6
 	Lighting.EnvironmentSpecularScale = 1
 	Lighting.GlobalShadows = true
-	Lighting.ShadowSoftness = 0.3
+	Lighting.ShadowSoftness = 0.4
 
 	local function effect(className)
 		local existing = Lighting:FindFirstChildOfClass(className)
@@ -208,28 +208,33 @@ local function setupLighting()
 		return new
 	end
 
+	local sky = effect("Sky")
+	sky.StarCount = 5000
+	sky.MoonAngularSize = 18
+	sky.CelestialBodiesShown = true
+
 	local atmosphere = effect("Atmosphere")
-	atmosphere.Density = 0.28
-	atmosphere.Offset = 0.25
-	atmosphere.Color = Color3.fromRGB(205, 230, 255)
-	atmosphere.Decay = Color3.fromRGB(130, 160, 210)
-	atmosphere.Glare = 0.2
-	atmosphere.Haze = 1
+	atmosphere.Density = 0.3
+	atmosphere.Offset = 0.2
+	atmosphere.Color = Color3.fromRGB(60, 70, 130)
+	atmosphere.Decay = Color3.fromRGB(40, 35, 90)
+	atmosphere.Glare = 0
+	atmosphere.Haze = 0.8
 
 	local color = effect("ColorCorrectionEffect")
-	color.Saturation = 0.25
-	color.Contrast = 0.08
-	color.Brightness = 0.02
-	color.TintColor = Color3.fromRGB(255, 250, 240)
+	color.Saturation = 0.2
+	color.Contrast = 0.1
+	color.Brightness = 0.04
+	color.TintColor = Color3.fromRGB(225, 230, 255)
 
+	-- strong bloom makes glowing things (pebbles, lanterns, rare pets) shine
 	local bloom = effect("BloomEffect")
-	bloom.Intensity = 0.4
-	bloom.Size = 24
-	bloom.Threshold = 1.2
+	bloom.Intensity = 0.9
+	bloom.Size = 30
+	bloom.Threshold = 0.9
 
 	local rays = effect("SunRaysEffect")
-	rays.Intensity = 0.06
-	rays.Spread = 0.8
+	rays.Intensity = 0
 end
 
 -- Brighter, more cartoony colors for every terrain material we use
@@ -251,6 +256,177 @@ local function setupTerrainColors()
 	end)
 end
 
+-- Height of the terrain at (x, z), so things sit on hills instead of floating or sinking.
+local function groundAt(x, z)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { Terrain }
+	local hit = workspace:Raycast(Vector3.new(x, 300, z), Vector3.new(0, -400, 0), params)
+	return hit and hit.Position.Y or 0
+end
+
+-- Gentle grassy hills: big balls of grass mostly buried in the ground
+local HILLS = {
+	{ -300, -350, 40 }, { -170, -420, 35 }, { -330, -150, 35 }, { -120, -250, 30 }, { 20, -260, 28 },
+	{ -330, 330, 40 }, { -200, 430, 38 }, { -60, 480, 32 }, { -80, 260, 26 }, { 365, -300, 24 }, { 365, 250, 24 },
+}
+
+-- Tall rock pillars with grassy tops
+local SPIRES = { { -385, 40, 7, 40 }, { -110, -440, 6, 32 }, { 370, 80, 8, 46 }, { -250, -230, 5, 26 }, { 360, -120, 6, 34 } }
+
+local function buildHills()
+	for _, hill in HILLS do
+		local x, z, radius = hill[1], hill[2], hill[3]
+		Terrain:FillBall(Vector3.new(x, -radius * 0.6, z), radius, M.Grass)
+	end
+	for _, spire in SPIRES do
+		local x, z, radius, height = spire[1], spire[2], spire[3], spire[4]
+		Terrain:FillCylinder(CFrame.new(x, height / 2 - 4, z), height, radius, M.Rock)
+		Terrain:FillCylinder(CFrame.new(x, height - 3, z), 3, radius + 1, M.Grass)
+		-- a few rocks around the bottom
+		for i = 1, 3 do
+			local angle = i * 2.1
+			Terrain:FillBall(Vector3.new(x + math.cos(angle) * radius, 1, z + math.sin(angle) * radius), radius * 0.5, M.Slate)
+		end
+	end
+end
+
+-- A wooden post with a warm glowing lantern on top
+local function buildLantern(parent, x, z)
+	local y = groundAt(x, z)
+	smoothPart(parent, { Name = "LanternPost", Size = Vector3.new(0.6, 7, 0.6), Position = Vector3.new(x, y + 3.5, z), Color = Color3.fromRGB(120, 85, 60) })
+	local lamp = smoothPart(parent, {
+		Name = "Lantern",
+		Size = Vector3.new(1.4, 1.6, 1.4),
+		Position = Vector3.new(x, y + 7.6, z),
+		Color = Color3.fromRGB(255, 205, 120),
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+	})
+	smoothPart(parent, { Name = "LanternCap", Size = Vector3.new(1.8, 0.3, 1.8), Position = Vector3.new(x, y + 8.5, z), Color = Color3.fromRGB(70, 55, 45), CanCollide = false })
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 190, 110)
+	light.Range = 22
+	light.Brightness = 1.6
+	light.Shadows = false
+	light.Parent = lamp
+end
+
+-- Low wooden fence along both sides of a path (low enough to jump over)
+local function fenceAlong(parent, a, b, width)
+	local direction = (Vector3.new(b.X, 0, b.Z) - Vector3.new(a.X, 0, a.Z))
+	local length = direction.Magnitude
+	local forward = direction.Unit
+	local right = Vector3.new(-forward.Z, 0, forward.X)
+	local wood = Color3.fromRGB(205, 150, 100)
+	for _, side in { -1, 1 } do
+		local offset = right * side * (width / 2 + 1.5)
+		for d = 6, length - 2, 10 do
+			local spot = Vector3.new(a.X, 0, a.Z) + forward * d + offset
+			smoothPart(parent, { Name = "FencePost", Size = Vector3.new(0.8, 2.6, 0.8), Position = Vector3.new(spot.X, groundAt(spot.X, spot.Z) + 1.3, spot.Z), Color = wood })
+		end
+		for d = 20 + (side + 1) * 10, length - 10, 40 do
+			local spot = Vector3.new(a.X, 0, a.Z) + forward * d + offset * 1.25
+			buildLantern(parent, spot.X, spot.Z)
+		end
+		local startSpot = Vector3.new(a.X, 0, a.Z) + forward * 6 + offset
+		local endSpot = Vector3.new(a.X, 0, a.Z) + forward * (length - 2) + offset
+		local railLength = (endSpot - startSpot).Magnitude
+		for _, height in { 1, 2 } do
+			smoothPart(parent, {
+				Name = "FenceRail",
+				Size = Vector3.new(0.4, 0.35, railLength),
+				CFrame = CFrame.lookAt((startSpot + endSpot) / 2 + Vector3.new(0, height, 0), endSpot + Vector3.new(0, height, 0)),
+				Color = wood,
+			})
+		end
+	end
+end
+
+-- Mushrooms: red caps with white spots. `scale` 1 = small, 4+ = giant
+local function buildMushroom(parent, position, scale)
+	local stemHeight = 1.6 * scale
+	smoothPart(parent, {
+		Name = "MushroomStem",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(stemHeight, 0.8 * scale, 0.8 * scale),
+		CFrame = CFrame.new(position + Vector3.new(0, stemHeight / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = Color3.fromRGB(250, 240, 225),
+		CanCollide = scale > 2,
+	})
+	local capPosition = position + Vector3.new(0, stemHeight, 0)
+	local cap = smoothPart(parent, {
+		Name = "MushroomCap",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.one * 2.4 * scale,
+		Position = capPosition,
+		Color = Color3.fromRGB(235, 70, 80),
+		CanCollide = scale > 2,
+	})
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Scale = Vector3.new(1, 0.55, 1)
+	mesh.Parent = cap
+	for i = 1, 5 do
+		local angle = i * 1.26
+		smoothPart(parent, {
+			Name = "MushroomSpot",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * 0.45 * scale,
+			Position = capPosition + Vector3.new(math.cos(angle) * 0.75 * scale, 0.42 * scale, math.sin(angle) * 0.75 * scale),
+			Color = Color3.new(1, 1, 1),
+			CanCollide = false,
+		})
+	end
+end
+
+-- Puffy clouds floating high above, lit by the moon
+local function buildClouds(parent)
+	for _ = 1, 18 do
+		local center = Vector3.new(rng:NextNumber(-500, 500), rng:NextNumber(170, 240), rng:NextNumber(-550, 650))
+		for i = 1, rng:NextInteger(4, 6) do
+			smoothPart(parent, {
+				Name = "Cloud",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * rng:NextNumber(18, 30),
+				Position = center + Vector3.new((i - 3) * 12 + rng:NextNumber(-4, 4), rng:NextNumber(-4, 5), rng:NextNumber(-8, 8)),
+				Color = Color3.fromRGB(140, 150, 200), -- moonlit clouds
+				Transparency = 0.3,
+				CanCollide = false,
+				CanQuery = false,
+				CastShadow = false,
+			})
+		end
+	end
+end
+
+-- A little island in the lake, plus lily pads on the water
+local function buildLakeDetails(parent)
+	local island = Vector3.new(LAKE_CENTER.X + 15, 0, LAKE_CENTER.Z + 10)
+	Terrain:FillCylinder(CFrame.new(island.X, -3, island.Z), 6, 16, M.Sand)
+	Terrain:FillCylinder(CFrame.new(island.X, -0.5, island.Z), 2, 12, M.Grass)
+
+	for _ = 1, 16 do
+		local x = LAKE_CENTER.X + rng:NextNumber(-LAKE_SIZE.X / 2 + 8, LAKE_SIZE.X / 2 - 8)
+		local z = LAKE_CENTER.Z + rng:NextNumber(-LAKE_SIZE.Z / 2 + 8, LAKE_SIZE.Z / 2 - 8)
+		if (Vector3.new(x, 0, z) - island).Magnitude > 22 then
+			local size = rng:NextNumber(3, 5)
+			smoothPart(parent, {
+				Name = "LilyPad",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.2, size, size),
+				CFrame = CFrame.new(x, -0.4, z) * CFrame.Angles(0, 0, math.rad(90)),
+				Color = Color3.fromRGB(90, 190, 80),
+				CanCollide = false,
+			})
+			if rng:NextNumber() < 0.4 then
+				smoothPart(parent, { Name = "LilyFlower", Shape = Enum.PartType.Ball, Size = Vector3.one * 1, Position = Vector3.new(x, 0, z), Color = Color3.fromRGB(255, 160, 200), CanCollide = false })
+			end
+		end
+	end
+	return island
+end
+
 local hillX = 200 -- set properly by Map.Build
 
 -- A random spot on open ground (not in the lake, on the race hill, or inside the plaza),
@@ -267,7 +443,7 @@ function Map.RandomSpot(ignore)
 		local nearSpawn = fromPlaza > 64 and fromPlaza < 150 and math.abs(x - hillX) >= 125
 		if isClear(x, z, hillX) or nearSpawn then
 			local hit = workspace:Raycast(Vector3.new(x, 150, z), Vector3.new(0, -300, 0), params)
-			if hit and hit.Material ~= M.Water and hit.Position.Y < 15 then
+			if hit and hit.Material ~= M.Water and hit.Position.Y < 30 then
 				return hit.Position
 			end
 		end
@@ -319,25 +495,32 @@ function Map.Build(track)
 		edgeMountain(MAX_X + 70, z + rng:NextNumber(-15, 15))
 	end
 
+	-- Rolling hills and rock spires
+	buildHills()
+
 	-- Trees and boulders scattered around
 	local scenery = Instance.new("Folder")
 	scenery.Name = "Scenery"
 	scenery.Parent = workspace
 
+	-- Island and lily pads, with a pink tree on the island
+	local island = buildLakeDetails(scenery)
+	buildTree(scenery, Vector3.new(island.X, groundAt(island.X, island.Z), island.Z))
+
 	local trees, boulders = 0, 0
 	for _ = 1, 600 do
-		if trees >= 70 and boulders >= 35 then
+		if trees >= 90 and boulders >= 35 then
 			break
 		end
 		local x = rng:NextNumber(MIN_X, MAX_X)
 		local z = rng:NextNumber(MIN_Z, MAX_Z)
 		if isClear(x, z, track.Top.X) then
-			if trees < 70 then
-				buildTree(scenery, Vector3.new(x, 0, z))
+			if trees < 90 then
+				buildTree(scenery, Vector3.new(x, groundAt(x, z), z))
 				trees += 1
 			else
 				local radius = rng:NextNumber(3, 8)
-				Terrain:FillBall(Vector3.new(x, radius * 0.2, z), radius, rng:NextNumber() < 0.5 and M.Rock or M.Slate)
+				Terrain:FillBall(Vector3.new(x, groundAt(x, z) + radius * 0.2, z), radius, rng:NextNumber() < 0.5 and M.Rock or M.Slate)
 				boulders += 1
 			end
 		end
@@ -353,10 +536,48 @@ function Map.Build(track)
 		local z = rng:NextNumber(MIN_Z, MAX_Z)
 		local nearPlaza = Vector2.new(x, z + 10).Magnitude < 62
 		if not nearPlaza and (isClear(x, z, track.Top.X) or Vector2.new(x, z).Magnitude < 120) and math.abs(x - track.Top.X) >= 125 then
-			buildFlowerPatch(scenery, Vector3.new(x, 0, z))
+			buildFlowerPatch(scenery, Vector3.new(x, groundAt(x, z), z))
 			patches += 1
 		end
 	end
+
+	-- Mushrooms: little clusters, plus a few giant ones
+	local mushrooms, giants = 0, 0
+	for _ = 1, 400 do
+		if mushrooms >= 25 and giants >= 6 then
+			break
+		end
+		local x = rng:NextNumber(MIN_X, MAX_X)
+		local z = rng:NextNumber(MIN_Z, MAX_Z)
+		if isClear(x, z, track.Top.X) then
+			if giants < 6 then
+				buildMushroom(scenery, Vector3.new(x, groundAt(x, z) - 0.3, z), rng:NextNumber(4, 6))
+				giants += 1
+			else
+				for _ = 1, rng:NextInteger(2, 4) do
+					local mx, mz = x + rng:NextNumber(-3, 3), z + rng:NextNumber(-3, 3)
+					buildMushroom(scenery, Vector3.new(mx, groundAt(mx, mz) - 0.1, mz), rng:NextNumber(0.7, 1.3))
+				end
+				mushrooms += 1
+			end
+		end
+	end
+
+	-- Fences along the paths
+	fenceAlong(scenery, Vector3.new(-40, 0, 20), Vector3.new(LAKE_CENTER.X + LAKE_SIZE.X / 2 + 10, 0, LAKE_CENTER.Z - 20), 12)
+	fenceAlong(scenery, Vector3.new(30, 0, 40), Vector3.new(track.Bottom.X - 50, 0, track.Bottom.Z + 60), 12)
+
+	-- Lanterns around the spawn plaza (none on the roller side)
+	for i = 0, 11 do
+		local angle = math.rad(i * 30 + 15)
+		local x, z = math.cos(angle) * 50, -10 + math.sin(angle) * 50
+		if z > -30 then
+			buildLantern(scenery, x, z)
+		end
+	end
+
+	-- Clouds
+	buildClouds(scenery)
 
 	-- Bushes around the edge of the spawn plaza, with gaps to walk through
 	for i = 0, 23 do
