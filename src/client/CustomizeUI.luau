@@ -420,6 +420,27 @@ function CustomizeUI.Start()
 	local hovered = nil -- the decoration under the mouse in pick up mode
 	local touchPoint = nil -- where the screen was last tapped (phones / tablets)
 	local touchOnly = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+	local usingGamepad = false -- controllers aim with the middle of the screen
+
+	local GAMEPAD_INPUTS = {
+		[Enum.UserInputType.Gamepad1] = true,
+		[Enum.UserInputType.Gamepad2] = true,
+		[Enum.UserInputType.Gamepad3] = true,
+		[Enum.UserInputType.Gamepad4] = true,
+	}
+
+	-- a crosshair in the middle of the screen while building with a controller
+	local crosshair = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(22, 22),
+		BackgroundColor3 = rgb(255, 255, 255),
+		Visible = false,
+		Parent = gui,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		new("UIStroke", { Thickness = 3, Color = rgb(30, 20, 50) }),
+	})
 
 	local placeButton = button({ LayoutOrder = 1, Size = UDim2.fromOffset(86, 44), Parent = barButtons }, "Place", GREEN)
 	local rotateButton = button({ LayoutOrder = 2, Size = UDim2.fromOffset(86, 44), Parent = barButtons }, "Rotate", BLUE)
@@ -444,28 +465,81 @@ function CustomizeUI.Start()
 		touchPoint = nil
 		clearGhost()
 		bar.Visible = false
+		crosshair.Visible = false
 		ContextActionService:UnbindAction("BuildRotate")
 		ContextActionService:UnbindAction("BuildCancel")
+		ContextActionService:UnbindAction("BuildUse")
 		if reopen then
 			currentTab = "Decor"
 			setOpen(true)
 		end
 	end
 
+	local tryPlace, tryPickUp -- defined below
+	local HIGH = Enum.ContextActionPriority.High.Value -- beats the Shop (RT) and Index (RB) buttons
+
 	local function bindKeys()
-		ContextActionService:BindAction("BuildRotate", function(_, inputState)
+		ContextActionService:BindActionAtPriority("BuildRotate", function(_, inputState)
 			if inputState == Enum.UserInputState.Begin then
 				turns = (turns + 1) % 8
 			end
 			return Enum.ContextActionResult.Sink
-		end, false, Enum.KeyCode.R)
-		ContextActionService:BindAction("BuildCancel", function(_, inputState)
+		end, false, HIGH, Enum.KeyCode.R, Enum.KeyCode.ButtonR1)
+		ContextActionService:BindActionAtPriority("BuildCancel", function(_, inputState)
 			if inputState == Enum.UserInputState.Begin then
 				stopBuild(true)
 			end
 			return Enum.ContextActionResult.Sink
-		end, false, Enum.KeyCode.Q, Enum.KeyCode.ButtonB)
+		end, false, HIGH, Enum.KeyCode.Q, Enum.KeyCode.ButtonB)
+		-- controller: RT places / picks up (instead of opening the Shop)
+		ContextActionService:BindActionAtPriority("BuildUse", function(_, inputState)
+			if inputState == Enum.UserInputState.Begin then
+				usingGamepad = true
+				if mode == "place" then
+					tryPlace()
+				elseif mode == "pickup" then
+					tryPickUp(nil)
+				end
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, HIGH, Enum.KeyCode.ButtonR2)
 	end
+
+	local function refreshBarText()
+		if not mode then
+			return
+		end
+		local item = placingId and Customize.DecorById[placingId]
+		if mode == "place" then
+			if usingGamepad then
+				barText.Text = "Placing " .. item.Name .. ": aim the dot · RT place · RB rotate · B done"
+			elseif touchOnly then
+				barText.Text = "Placing " .. item.Name .. ": tap your plot, then Place"
+			else
+				barText.Text = "Placing " .. item.Name .. ": click to place · R rotate · Q done"
+			end
+		else
+			if usingGamepad then
+				barText.Text = "Aim the dot at a decoration · RT pick up · B done"
+			elseif touchOnly then
+				barText.Text = "Tap a decoration to pick it up"
+			else
+				barText.Text = "Click a decoration to pick it up · Q done"
+			end
+		end
+		crosshair.Visible = usingGamepad
+	end
+
+	usingGamepad = GAMEPAD_INPUTS[UserInputService:GetLastInputType()] == true
+	UserInputService.LastInputTypeChanged:Connect(function(inputType)
+		if GAMEPAD_INPUTS[inputType] then
+			usingGamepad = true
+		elseif inputType == Enum.UserInputType.MouseButton1 or inputType == Enum.UserInputType.MouseMovement
+			or inputType == Enum.UserInputType.Touch or inputType == Enum.UserInputType.Keyboard then
+			usingGamepad = false
+		end
+		refreshBarText()
+	end)
 
 	local function makeGhost(id)
 		clearGhost()
@@ -495,8 +569,7 @@ function CustomizeUI.Start()
 		mode = "place"
 		placingId = id
 		makeGhost(id)
-		local item = Customize.DecorById[id]
-		barText.Text = touchOnly and ("Placing " .. item.Name .. ": tap your plot, then Place") or ("Placing " .. item.Name .. ": click to place · R rotate · Q done")
+		refreshBarText()
 		placeButton.Visible = touchOnly
 		rotateButton.Visible = true
 		bar.Visible = true
@@ -510,7 +583,7 @@ function CustomizeUI.Start()
 		setOpen(false)
 		stopBuild(false)
 		mode = "pickup"
-		barText.Text = touchOnly and "Tap a decoration to pick it up" or "Click a decoration to pick it up · Q done"
+		refreshBarText()
 		placeButton.Visible = false
 		rotateButton.Visible = false
 		bar.Visible = true
@@ -523,6 +596,10 @@ function CustomizeUI.Start()
 
 	local function screenRay(point)
 		local camera = workspace.CurrentCamera
+		if usingGamepad and not point then
+			local size = camera.ViewportSize
+			return camera:ViewportPointToRay(size.X / 2, size.Y / 2)
+		end
 		if point then
 			return camera:ScreenPointToRay(point.X, point.Y) -- touch positions don't include the top bar
 		end
@@ -552,7 +629,7 @@ function CustomizeUI.Start()
 		return current
 	end
 
-	local function tryPlace()
+	tryPlace = function()
 		if not (mode == "place" and spot and spot.ok) then
 			return
 		end
@@ -563,7 +640,7 @@ function CustomizeUI.Start()
 		end
 	end
 
-	local function tryPickUp(point)
+	tryPickUp = function(point)
 		local target = decorUnder(point)
 		local index = target and target:GetAttribute("DecorIndex")
 		if index then
@@ -607,11 +684,12 @@ function CustomizeUI.Start()
 			stopBuild(false)
 			return
 		end
-		local point = touchOnly and touchPoint or nil
+		local aimTouch = touchOnly and not usingGamepad
+		local point = aimTouch and touchPoint or nil
 		if mode == "place" then
 			local floor = plot:FindFirstChild("Floor")
 			local plotCFrame = plot:GetAttribute("PlotCFrame")
-			local hit = floor and plotCFrame and (not touchOnly or touchPoint) and castAt(point, { floor })
+			local hit = floor and plotCFrame and (not aimTouch or touchPoint) and castAt(point, { floor })
 			if not hit then
 				spot = nil
 				ghost.Parent = nil
@@ -626,7 +704,7 @@ function CustomizeUI.Start()
 			ghost.Parent = workspace
 			highlight.FillColor = ok and rgb(100, 255, 120) or rgb(255, 80, 80)
 			highlight.OutlineColor = highlight.FillColor
-		elseif mode == "pickup" and not touchOnly then
+		elseif mode == "pickup" and not aimTouch then
 			hovered = decorUnder(nil)
 			highlight.Adornee = hovered
 		end

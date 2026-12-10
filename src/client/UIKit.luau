@@ -143,6 +143,34 @@ local function shade(color, amount) -- amount < 0 darker, > 0 lighter
 	return color:Lerp(Color3.new(1, 1, 1), amount)
 end
 
+-- A gradient tints a button's text too, so glossy buttons draw their text on a label on top
+-- instead (kept in sync with the button's own text settings).
+local TEXT_PROPS = { "Text", "TextColor3", "TextScaled", "TextSize", "FontFace", "TextXAlignment", "TextYAlignment", "RichText", "TextWrapped" }
+local strokeText -- defined below
+local function textProxy(target)
+	if target:FindFirstChild("TextProxy") then
+		return
+	end
+	local proxy = Instance.new("TextLabel")
+	proxy.Name = "TextProxy"
+	proxy.BackgroundTransparency = 1
+	proxy.Size = UDim2.fromScale(1, 1)
+	proxy.Active = false
+	proxy.ZIndex = target.ZIndex
+	for _, property in TEXT_PROPS do
+		proxy[property] = target[property]
+		target:GetPropertyChangedSignal(property):Connect(function()
+			proxy[property] = target[property]
+		end)
+	end
+	target:GetPropertyChangedSignal("ZIndex"):Connect(function()
+		proxy.ZIndex = target.ZIndex
+	end)
+	target.TextTransparency = 1
+	proxy.Parent = target
+	strokeText(proxy, 2.5)
+end
+
 -- Glossy look for a colored button or tile: lighter on top, darker at the bottom
 local gloss
 gloss = function(target, color)
@@ -152,6 +180,9 @@ gloss = function(target, color)
 	end
 	color = color or target.BackgroundColor3
 	target.BackgroundColor3 = WHITE
+	if target:IsA("TextButton") or target:IsA("TextLabel") then
+		textProxy(target)
+	end
 	if not target:GetAttribute("Glossy") then
 		-- if the code changes its color later, keep the glossy look in the new color
 		target:SetAttribute("Glossy", true)
@@ -180,8 +211,12 @@ end
 
 -- Bold white text with a thick dark outline (on buttons the outline goes around the button,
 -- so the text gets Roblox's own text outline instead)
-local function strokeText(label, thickness)
+strokeText = function(label, thickness)
 	label.Font = FONT
+	local proxy = label:FindFirstChild("TextProxy")
+	if proxy then
+		label = proxy
+	end
 	if label:IsA("TextButton") then
 		label.TextStrokeColor3 = DARK
 		label.TextStrokeTransparency = 0
@@ -341,7 +376,7 @@ local function skinPanel(panel, opts)
 		close.AnchorPoint = Vector2.new(1, 0)
 		close.Position = UDim2.new(1, -9, 0, 8)
 		close.Size = UDim2.fromOffset(42, 42)
-		close.Text = "✕"
+		close.Text = "X"
 		close.TextColor3 = WHITE
 		close.ZIndex = 3
 		for _, child in close:GetChildren() do
