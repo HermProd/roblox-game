@@ -772,6 +772,7 @@ function PlotCustom.Apply(plot)
 	local level = c and c.Level or 1
 	buildRocks(plot, level, theme)
 	applyBuried(plot, level)
+	plot.model:SetAttribute("DugLevel", level) -- the Mining Speed board and minecart move out to match (server/Plots.luau)
 	if c then
 		local moved = 0
 		for i = #c.Decor, 1, -1 do

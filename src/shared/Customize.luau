@@ -247,10 +247,7 @@ local function isBlocked(x, z)
 			{ -5.5, 5.5, -half, -half + 27 }, -- walkway in from the entrance
 			{ -24.5, 24.5, 1.5, 23.5 }, -- the mine slots
 			{ -4.5, 4.5, -14.5, -5.5 }, -- the Golden Mine Slot
-			{ 7.5, 15, -30, -18 }, -- minecart and its rails (right of the walkway)
-			{ -13.5, -8.5, -30.5, -17.5 }, -- Mining Speed board (left of the walkway)
 			{ half - 7, half, half - 9, half }, -- mine tunnel (back right)
-			{ half - 13, half, -24, -14 }, -- ore pile
 			{ -half, half, half - 7, half }, -- back wall
 			{ -half, -half + 4.5, 1, half }, -- left wall rocks
 			{ -half, -half + 18, -half, -half + 10.5 }, -- crates, barrels and TNT (front left)
@@ -303,6 +300,23 @@ Customize.SlotSpots = {
 	Vector3.new(0, 0, -10), -- the Golden Mine Slot
 }
 
+-- Where the Mining Speed board and the minecart stand at a plot level (plot-local). They move out
+-- to the sides of the dug-out area as your plot grows, so they're always against the rock.
+function Customize.StationSpots(level)
+	local half = Customize.PlotSize / 2
+	local wide = DIG_AREA[math.clamp(level or 1, 1, #DIG_AREA)].Wide + 2 -- the edge of the dug-out area
+	local board = Vector3.new(-math.min(wide - 1, half - 2.2), 0, -24)
+	local cart = Vector3.new(math.min(wide - 3.8, half - 3.5), 0, -24)
+	return board, cart
+end
+
+-- Is this spot taken by the Mining Speed board or the minecart at this level?
+local function isStation(x, z, level)
+	local board, cart = Customize.StationSpots(level)
+	return (x > board.X - 1.5 and x < board.X + 3.5 and z > -30.5 and z < -17.5)
+		or (x > cart.X - 4.5 and x < cart.X + 4 and z > cart.Z - 5.5 and z < cart.Z + 10.5) -- (and its ore pile)
+end
+
 local tiles, tileAt = nil, nil
 -- Every tile of rock to dig: { X, Z, Level } (plot-local center, the plot level that digs it out)
 function Customize.DigTiles()
@@ -354,7 +368,7 @@ end
 
 -- Can a decoration go here? x, z are plot-local (-Z is the entrance side); level = the plot's level.
 function Customize.CanPlaceAt(x, z, level)
-	if isBlocked(x, z) then
+	if isBlocked(x, z) or isStation(x, z, level) then
 		return false
 	end
 	return level == nil or Customize.IsDug(x, z, level)

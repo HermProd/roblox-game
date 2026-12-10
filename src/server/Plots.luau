@@ -50,6 +50,7 @@ local plots = {} -- list of { model, number, center, owner, slots = { {pedestal,
 local plotOf = {} -- [player] = plot
 local addPickaxe -- defined further down
 local lantern, decorate -- defined further down (plot decorations)
+local stationCFrame, placeStations -- defined further down (the Mining Speed board and minecart move as the plot grows)
 
 local Format = require(ReplicatedStorage.Shared.Format)
 local formatNumber = Format.Number -- 1.5K, 25M, 3.2B... (shared/Format.luau)
@@ -401,6 +402,40 @@ local ROCK = Color3.fromRGB(95, 85, 80)
 local ORE_COLORS = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(120, 210, 255), Color3.fromRGB(200, 120, 255), Color3.fromRGB(255, 140, 90) }
 
 -- A rail track from a to b (relative to the plot), with wooden ties
+-- Where the Mining Speed board / minecart stand at a plot level (world CFrame). Both face the walkway.
+stationCFrame = function(cf, level, which)
+	local board, cart = Customize.StationSpots(level)
+	if which == "Board" then
+		return cf * CFrame.new(board + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, -math.pi / 2, 0)
+	end
+	return cf * CFrame.new(cart + Vector3.new(0, 0.5, 0)) * CFrame.Angles(0, math.pi / 2, 0)
+end
+
+-- Slides the board and the minecart out to the edge of the dug-out area for this level
+placeStations = function(plot, level)
+	if plot.stationLevel == level then
+		return
+	end
+	plot.stationLevel = level
+	local boardFrom, boardTo = plot.boardModel:GetPivot(), stationCFrame(plot.cframe, level, "Board")
+	local cartFrom, cartTo = plot.cartModel:GetPivot(), stationCFrame(plot.cframe, level, "Cart")
+	plot.cartCFrame = cartTo
+	plot.model:SetAttribute("CartPosition", (cartTo * CFrame.new(0, 3, 0)).Position)
+	task.spawn(function()
+		local started = os.clock()
+		while plot.stationLevel == level do
+			local t = math.min((os.clock() - started) / 1.2, 1)
+			local eased = 1 - (1 - t) ^ 3
+			plot.boardModel:PivotTo(boardFrom:Lerp(boardTo, eased))
+			plot.cartModel:PivotTo(cartFrom:Lerp(cartTo, eased))
+			if t >= 1 then
+				break
+			end
+			task.wait()
+		end
+	end)
+end
+
 local function railTrack(model, cf, a, b)
 	local length = (b - a).Magnitude
 	local track = cf * CFrame.lookAt((a + b) / 2, b)
@@ -497,23 +532,8 @@ decorate = function(model, cf, half, color)
 		lantern(model, cf * CFrame.new(side * 7.6, 8.5, -half + 0.6))
 	end
 
-	-- A pile of mined ore next to the minecart, and a stop block at the end of the rails
+	-- (the ore pile and rail stop by the minecart are built with it, so they move with it)
 	local pile = Random.new(math.floor(cf.Position.X * 7 + cf.Position.Z))
-	for i = 1, 9 do
-		local size = pile:NextNumber(0.9, 1.7)
-		part(model, {
-			Name = "OrePile",
-			Size = Vector3.one * size,
-			CFrame = cf * CFrame.new(half - 9.5 + pile:NextNumber(-1.6, 1.6), 0.5 + size / 2 + (i > 6 and 0.9 or 0), -18.5 + pile:NextNumber(-1.6, 1.6)) * CFrame.Angles(pile:NextNumber(0, 3), pile:NextNumber(0, 3), 0),
-			Color = i % 3 == 0 and ORE_COLORS[pile:NextInteger(1, #ORE_COLORS)] or Color3.fromRGB(110, 100, 95),
-			Material = i % 3 == 0 and Enum.Material.Neon or Enum.Material.Slate,
-			CanCollide = false,
-		})
-	end
-	for _, x in { -1.4, 1.4 } do
-		part(model, { Name = "BufferPost", Size = Vector3.new(0.6, 2.2, 0.6), CFrame = cf * CFrame.new(half - 3.5 + x, 1.6, -16), Color = DARK_WOOD, Material = wood })
-	end
-	part(model, { Name = "Buffer", Size = Vector3.new(3.8, 0.8, 0.8), CFrame = cf * CFrame.new(half - 3.5, 2.4, -16), Color = Color3.fromRGB(205, 50, 45) })
 
 	-- Front-right corner: a mine shaft going straight down, with a wooden winch over it
 	local shaft = cf * CFrame.new(half - 8.5, 0.5, -half + 5.5)
@@ -719,14 +739,19 @@ local function buildPlot(spot)
 	end
 
 	-- Mining Speed board: left of the walkway near the entrance, facing it, with a little roof and a lantern
-	local boardSpot = cf * CFrame.new(-11, 0.5, -24) * CFrame.Angles(0, -math.pi / 2, 0)
+	-- (it's its own model so it can move out as the plot grows: see placeStations)
+	local boardModel = Instance.new("Model")
+	boardModel.Name = "SpeedBoard"
+	boardModel.Parent = model
+	local boardSpot = stationCFrame(cf, 1, "Board")
+	boardModel.WorldPivot = boardSpot
 	for _, side in { -1, 1 } do
-		part(model, { Name = "BoardPost", Size = Vector3.new(0.7, 7.6, 0.7), CFrame = boardSpot * CFrame.new(side * 5, 3.8, 0.3), Color = DARK_WOOD, Material = Enum.Material.Wood })
+		part(boardModel, { Name = "BoardPost", Size = Vector3.new(0.7, 7.6, 0.7), CFrame = boardSpot * CFrame.new(side * 5, 3.8, 0.3), Color = DARK_WOOD, Material = Enum.Material.Wood })
 	end
-	part(model, { Name = "BoardRoof", Size = Vector3.new(11.6, 0.4, 2.6), CFrame = boardSpot * CFrame.new(0, 7.7, -0.4) * CFrame.Angles(math.rad(-20), 0, 0), Color = DARK_WOOD, Material = Enum.Material.WoodPlanks })
-	part(model, { Name = "BoardTrim", Size = Vector3.new(9.4, 0.3, 0.5), CFrame = boardSpot * CFrame.new(0, 1.55, 0), Color = color, Material = Enum.Material.Neon, CanCollide = false })
-	lantern(model, boardSpot * CFrame.new(0, 7.1, -1.1))
-	local board = part(model, { Name = "UpgradeBoard", Size = Vector3.new(9, 4.6, 0.4), CFrame = boardSpot * CFrame.new(0, 4, 0), Color = Color3.fromRGB(160, 115, 75), Material = Enum.Material.WoodPlanks })
+	part(boardModel, { Name = "BoardRoof", Size = Vector3.new(11.6, 0.4, 2.6), CFrame = boardSpot * CFrame.new(0, 7.7, -0.4) * CFrame.Angles(math.rad(-20), 0, 0), Color = DARK_WOOD, Material = Enum.Material.WoodPlanks })
+	part(boardModel, { Name = "BoardTrim", Size = Vector3.new(9.4, 0.3, 0.5), CFrame = boardSpot * CFrame.new(0, 1.55, 0), Color = color, Material = Enum.Material.Neon, CanCollide = false })
+	lantern(boardModel, boardSpot * CFrame.new(0, 7.1, -1.1))
+	local board = part(boardModel, { Name = "UpgradeBoard", Size = Vector3.new(9, 4.6, 0.4), CFrame = boardSpot * CFrame.new(0, 4, 0), Color = Color3.fromRGB(160, 115, 75), Material = Enum.Material.WoodPlanks })
 	plot.board = surfaceText(board, Enum.NormalId.Front)
 	plot.upgradePrompt = makePrompt(board, "Mining Speed")
 	plot.upgradePrompt.Triggered:Connect(function(player)
@@ -745,22 +770,27 @@ local function buildPlot(spot)
 
 	-- Minecart on a short bit of track right of the walkway, opposite the Mining Speed board:
 	-- walk into it to collect your coins. Its -Z faces the walkway.
-	local cartCFrame = cf * CFrame.new(11, 0.5, -24) * CFrame.Angles(0, math.pi / 2, 0)
-	railTrack(model, cf, Vector3.new(11, 0, -29.5), Vector3.new(11, 0, -18.5))
+	local cartModel = Instance.new("Model")
+	cartModel.Name = "Minecart"
+	cartModel.Parent = model
+	local cartCFrame = stationCFrame(cf, 1, "Cart")
+	cartModel.WorldPivot = cartCFrame
+	local cartSpot = cf:Inverse() * cartCFrame.Position
+	railTrack(cartModel, cf, Vector3.new(cartSpot.X, 0, cartSpot.Z - 5.5), Vector3.new(cartSpot.X, 0, cartSpot.Z + 5.5))
 	plot.cartCFrame = cartCFrame
 	model:SetAttribute("CartPosition", (cartCFrame * CFrame.new(0, 3, 0)).Position)
 	local metal = Color3.fromRGB(85, 80, 90)
-	part(model, { Name = "CartBottom", Size = Vector3.new(6.4, 0.4, 4.4), CFrame = cartCFrame * CFrame.new(0, 1.2, 0), Color = metal, Material = Enum.Material.Metal })
+	part(cartModel, { Name = "CartBottom", Size = Vector3.new(6.4, 0.4, 4.4), CFrame = cartCFrame * CFrame.new(0, 1.2, 0), Color = metal, Material = Enum.Material.Metal })
 	for _, x in { -3, 3 } do
-		part(model, { Name = "CartSide", Size = Vector3.new(0.4, 2.6, 4.4), CFrame = cartCFrame * CFrame.new(x, 2.3, 0), Color = metal, Material = Enum.Material.Metal })
+		part(cartModel, { Name = "CartSide", Size = Vector3.new(0.4, 2.6, 4.4), CFrame = cartCFrame * CFrame.new(x, 2.3, 0), Color = metal, Material = Enum.Material.Metal })
 	end
 	for _, z in { -2, 2 } do
-		part(model, { Name = "CartSide", Size = Vector3.new(6.4, 2.6, 0.4), CFrame = cartCFrame * CFrame.new(0, 2.3, z), Color = metal, Material = Enum.Material.Metal })
-		part(model, { Name = "CartTrim", Size = Vector3.new(6.6, 0.35, 0.5), CFrame = cartCFrame * CFrame.new(0, 3.6, z), Color = color, Material = Enum.Material.Neon, CanCollide = false })
+		part(cartModel, { Name = "CartSide", Size = Vector3.new(6.4, 2.6, 0.4), CFrame = cartCFrame * CFrame.new(0, 2.3, z), Color = metal, Material = Enum.Material.Metal })
+		part(cartModel, { Name = "CartTrim", Size = Vector3.new(6.6, 0.35, 0.5), CFrame = cartCFrame * CFrame.new(0, 3.6, z), Color = color, Material = Enum.Material.Neon, CanCollide = false })
 	end
 	for _, x in { -2.2, 2.2 } do
 		for _, z in { -1.2, 1.2 } do
-			part(model, {
+			part(cartModel, {
 				Name = "CartWheel",
 				Shape = Enum.PartType.Cylinder,
 				Size = Vector3.new(0.4, 1.3, 1.3),
@@ -770,22 +800,48 @@ local function buildPlot(spot)
 			})
 		end
 	end
-	plot.gold = part(model, { Name = "CartGold", Size = Vector3.new(5.6, 1, 3.6), CFrame = cartCFrame * CFrame.new(0, 1.9, 0), Color = Color3.fromRGB(255, 200, 50), Material = Enum.Material.Neon, CanCollide = false, Transparency = 1 })
+	plot.gold = part(cartModel, { Name = "CartGold", Size = Vector3.new(5.6, 1, 3.6), CFrame = cartCFrame * CFrame.new(0, 1.9, 0), Color = Color3.fromRGB(255, 200, 50), Material = Enum.Material.Neon, CanCollide = false, Transparency = 1 })
 	local goldLight = Instance.new("PointLight")
 	goldLight.Color = Color3.fromRGB(255, 205, 60)
 	goldLight.Range = 12
 	goldLight.Parent = plot.gold
-	local hitbox = part(model, { Name = "CollectZone", Size = Vector3.new(8, 6, 7), CFrame = cartCFrame * CFrame.new(0, 3, 0), Transparency = 1, CanCollide = false })
+	local hitbox = part(cartModel, { Name = "CollectZone", Size = Vector3.new(8, 6, 7), CFrame = cartCFrame * CFrame.new(0, 3, 0), Transparency = 1, CanCollide = false })
 	-- sign above the cart
-	local padSign = part(model, { Name = "CollectSign", Size = Vector3.new(9, 3.8, 0.4), CFrame = cartCFrame * CFrame.new(0, 6.9, 2.7), Color = Color3.fromRGB(160, 115, 75), Material = Enum.Material.WoodPlanks })
+	local padSign = part(cartModel, { Name = "CollectSign", Size = Vector3.new(9, 3.8, 0.4), CFrame = cartCFrame * CFrame.new(0, 6.9, 2.7), Color = Color3.fromRGB(160, 115, 75), Material = Enum.Material.WoodPlanks })
 	for _, side in { -1, 1 } do
-		part(model, { Name = "SignPost", Size = Vector3.new(0.7, 9.4, 0.7), CFrame = cartCFrame * CFrame.new(side * 5, 4.7, 3), Color = DARK_WOOD, Material = Enum.Material.Wood })
+		part(cartModel, { Name = "SignPost", Size = Vector3.new(0.7, 9.4, 0.7), CFrame = cartCFrame * CFrame.new(side * 5, 4.7, 3), Color = DARK_WOOD, Material = Enum.Material.Wood })
 	end
-	part(model, { Name = "SignRoof", Size = Vector3.new(11.6, 0.4, 2.6), CFrame = cartCFrame * CFrame.new(0, 9.5, 2.3) * CFrame.Angles(math.rad(-20), 0, 0), Color = DARK_WOOD, Material = Enum.Material.WoodPlanks })
-	part(model, { Name = "SignTrim", Size = Vector3.new(9.4, 0.3, 0.5), CFrame = cartCFrame * CFrame.new(0, 4.85, 2.7), Color = color, Material = Enum.Material.Neon, CanCollide = false })
-	lantern(model, cartCFrame * CFrame.new(0, 8.9, 1.6))
+	part(cartModel, { Name = "SignRoof", Size = Vector3.new(11.6, 0.4, 2.6), CFrame = cartCFrame * CFrame.new(0, 9.5, 2.3) * CFrame.Angles(math.rad(-20), 0, 0), Color = DARK_WOOD, Material = Enum.Material.WoodPlanks })
+	part(cartModel, { Name = "SignTrim", Size = Vector3.new(9.4, 0.3, 0.5), CFrame = cartCFrame * CFrame.new(0, 4.85, 2.7), Color = color, Material = Enum.Material.Neon, CanCollide = false })
+	lantern(cartModel, cartCFrame * CFrame.new(0, 8.9, 1.6))
 	plot.storedLabel = surfaceText(padSign, Enum.NormalId.Front)
 	plot.storedLabel.TextColor3 = Color3.fromRGB(255, 225, 120)
+
+	-- a pile of mined ore behind the minecart, and a stop block at the end of its rails
+	local orePile = Random.new(plot.number)
+	for i = 1, 9 do
+		local size = orePile:NextNumber(0.9, 1.7)
+		part(cartModel, {
+			Name = "OrePile",
+			Size = Vector3.one * size,
+			CFrame = cartCFrame * CFrame.new(-8.5 + orePile:NextNumber(-1.6, 1.6), size / 2 + (i > 6 and 0.9 or 0), 0.5 + orePile:NextNumber(-1.4, 1.4)) * CFrame.Angles(orePile:NextNumber(0, 3), orePile:NextNumber(0, 3), 0),
+			Color = i % 3 == 0 and ORE_COLORS[orePile:NextInteger(1, #ORE_COLORS)] or Color3.fromRGB(110, 100, 95),
+			Material = i % 3 == 0 and Enum.Material.Neon or Enum.Material.Slate,
+			CanCollide = false,
+		})
+	end
+	for _, z in { -1.4, 1.4 } do
+		part(cartModel, { Name = "BufferPost", Size = Vector3.new(0.6, 2.2, 0.6), CFrame = cartCFrame * CFrame.new(-5.8, 1.1, z), Color = DARK_WOOD, Material = Enum.Material.Wood })
+	end
+	part(cartModel, { Name = "Buffer", Size = Vector3.new(0.8, 0.8, 3.8), CFrame = cartCFrame * CFrame.new(-5.8, 1.9, 0), Color = Color3.fromRGB(205, 50, 45) })
+
+	plot.boardModel = boardModel
+	plot.cartModel = cartModel
+	plot.stationLevel = 1
+	-- move them out once the rock for a new level has been blasted away (server/PlotCustom.luau sets DugLevel)
+	model:GetAttributeChangedSignal("DugLevel"):Connect(function()
+		placeStations(plot, model:GetAttribute("DugLevel") or 1)
+	end)
 
 	local lastCollect = {}
 	hitbox.Touched:Connect(function(hit)
