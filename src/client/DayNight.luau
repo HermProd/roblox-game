@@ -1,8 +1,7 @@
 -- Fades the sky between day and night when the server's night event starts and ends.
 -- (The server sets workspace's "Night" attribute in server/Main.server.luau.)
 -- At night: the sun sets, stars and the moon come out, glowing things shine brighter,
--- lanterns switch on and the clouds turn moonlit blue.
-local CollectionService = game:GetService("CollectionService")
+-- and the clouds turn moonlit blue.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -25,7 +24,6 @@ local LOOKS = {
 		BloomEffect = { Intensity = 0.4, Size = 24, Threshold = 1.2 },
 		SunRaysEffect = { Intensity = 0.06 },
 		Cloud = { Color = Color3.new(1, 1, 1), Transparency = 0.1 },
-		Lantern = { Color = Color3.fromRGB(255, 225, 170) },
 	},
 	Night = {
 		Lighting = {
@@ -39,7 +37,6 @@ local LOOKS = {
 		BloomEffect = { Intensity = 0.9, Size = 30, Threshold = 0.9 }, -- glowing pebbles really shine
 		SunRaysEffect = { Intensity = 0 },
 		Cloud = { Color = Color3.fromRGB(140, 150, 200), Transparency = 0.3 },
-		Lantern = { Color = Color3.fromRGB(255, 205, 120) },
 	},
 }
 
@@ -91,14 +88,6 @@ local function apply(isNight, instant)
 			end
 		end
 	end
-	for _, lamp in CollectionService:GetTagged("Lantern") do
-		lamp.Material = isNight and Enum.Material.Neon or Enum.Material.SmoothPlastic
-		tween(lamp, look.Lantern)
-		local light = lamp:FindFirstChildOfClass("PointLight")
-		if light then
-			light.Enabled = isNight
-		end
-	end
 end
 
 function DayNight.Start()
@@ -109,16 +98,6 @@ function DayNight.Start()
 	task.spawn(function()
 		task.wait(2) -- give the map a moment to load
 		apply(workspace:GetAttribute("Night") == true, true)
-	end)
-	-- lanterns that load in later (far away parts of the map) match the current time of day
-	CollectionService:GetInstanceAddedSignal("Lantern"):Connect(function(lamp)
-		local isNight = workspace:GetAttribute("Night") == true
-		lamp.Material = isNight and Enum.Material.Neon or Enum.Material.SmoothPlastic
-		lamp.Color = (isNight and LOOKS.Night or LOOKS.Day).Lantern.Color
-		local light = lamp:FindFirstChildOfClass("PointLight") or lamp:WaitForChild("PointLight", 5)
-		if light then
-			light.Enabled = isNight
-		end
 	end)
 end
 

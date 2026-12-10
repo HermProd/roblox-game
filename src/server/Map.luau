@@ -1,6 +1,5 @@
 -- Builds the world when the game starts: grassy valley, spawn plaza, lake,
 -- paths, trees, boulders, a mountain under the race hill, and mountains around the edge.
-local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 
 local Map = {}
@@ -292,28 +291,6 @@ local function buildHills()
 	end
 end
 
--- A wooden post with a warm glowing lantern on top
-local function buildLantern(parent, x, z)
-	local y = groundAt(x, z)
-	smoothPart(parent, { Name = "LanternPost", Size = Vector3.new(0.6, 7, 0.6), Position = Vector3.new(x, y + 3.5, z), Color = Color3.fromRGB(120, 85, 60) })
-	local lamp = smoothPart(parent, {
-		Name = "Lantern",
-		Size = Vector3.new(1.4, 1.6, 1.4),
-		Position = Vector3.new(x, y + 7.6, z),
-		Color = Color3.fromRGB(255, 225, 170),
-		CanCollide = false,
-	})
-	smoothPart(parent, { Name = "LanternCap", Size = Vector3.new(1.8, 0.3, 1.8), Position = Vector3.new(x, y + 8.5, z), Color = Color3.fromRGB(70, 55, 45), CanCollide = false })
-	CollectionService:AddTag(lamp, "Lantern") -- switched on at night by client/DayNight.luau
-	local light = Instance.new("PointLight")
-	light.Enabled = false
-	light.Color = Color3.fromRGB(255, 190, 110)
-	light.Range = 22
-	light.Brightness = 1.6
-	light.Shadows = false
-	light.Parent = lamp
-end
-
 -- Low wooden fence along both sides of a path (low enough to jump over)
 local function fenceAlong(parent, a, b, width)
 	local direction = (Vector3.new(b.X, 0, b.Z) - Vector3.new(a.X, 0, a.Z))
@@ -326,10 +303,6 @@ local function fenceAlong(parent, a, b, width)
 		for d = 6, length - 2, 10 do
 			local spot = Vector3.new(a.X, 0, a.Z) + forward * d + offset
 			smoothPart(parent, { Name = "FencePost", Size = Vector3.new(0.8, 2.6, 0.8), Position = Vector3.new(spot.X, groundAt(spot.X, spot.Z) + 1.3, spot.Z), Color = wood })
-		end
-		for d = 20 + (side + 1) * 10, length - 10, 40 do
-			local spot = Vector3.new(a.X, 0, a.Z) + forward * d + offset * 1.25
-			buildLantern(parent, spot.X, spot.Z)
 		end
 		local startSpot = Vector3.new(a.X, 0, a.Z) + forward * 6 + offset
 		local endSpot = Vector3.new(a.X, 0, a.Z) + forward * (length - 2) + offset
@@ -568,15 +541,6 @@ function Map.Build(track)
 	-- Fences along the paths
 	fenceAlong(scenery, Vector3.new(-40, 0, 20), Vector3.new(LAKE_CENTER.X + LAKE_SIZE.X / 2 + 10, 0, LAKE_CENTER.Z - 20), 12)
 	fenceAlong(scenery, Vector3.new(30, 0, 40), Vector3.new(track.Bottom.X - 50, 0, track.Bottom.Z + 60), 12)
-
-	-- Lanterns around the spawn plaza (none on the roller side)
-	for i = 0, 11 do
-		local angle = math.rad(i * 30 + 15)
-		local x, z = math.cos(angle) * 50, -10 + math.sin(angle) * 50
-		if z > -30 then
-			buildLantern(scenery, x, z)
-		end
-	end
 
 	-- Clouds
 	buildClouds(scenery)

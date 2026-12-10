@@ -10,6 +10,17 @@ local BLACK = Color3.fromRGB(20, 20, 25)
 local WHITE = Color3.new(1, 1, 1)
 local PINK = Color3.fromRGB(255, 140, 170)
 
+-- Glues a bit onto the rock at its current spot relative to the rock. A Weld remembers that
+-- offset, so the face stays put even if the rock is moved before it goes into the world.
+-- (A WeldConstraint doesn't, which left faces floating next to the rocks.)
+local function stick(body, bit)
+	local weld = Instance.new("Weld")
+	weld.Part0 = body
+	weld.Part1 = bit
+	weld.C0 = body.CFrame:ToObjectSpace(bit.CFrame)
+	weld.Parent = bit
+end
+
 -- Sticks a small ball onto the rock. `offset` is measured in rock-sizes from the center.
 local function addBit(body, size, color, offset, scale)
 	local bit = Instance.new("Part")
@@ -24,10 +35,7 @@ local function addBit(body, size, color, offset, scale)
 	bit.Massless = true
 	bit.CFrame = body.CFrame * CFrame.new(offset * size)
 
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = body
-	weld.Part1 = bit
-	weld.Parent = bit
+	stick(body, bit)
 
 	bit.Parent = body
 end
@@ -55,10 +63,7 @@ local function attach(body, size, opts)
 		mesh.Scale = opts.squash
 		mesh.Parent = bit
 	end
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = body
-	weld.Part1 = bit
-	weld.Parent = bit
+	stick(body, bit)
 	bit.Parent = body
 	return bit
 end

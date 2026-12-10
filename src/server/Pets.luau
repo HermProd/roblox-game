@@ -89,7 +89,6 @@ local function makePet(player, character, root, rockId, slot)
 
 	local rarity = RockData.GetRarity(rockId)
 	local _, mutation = RockData.Parse(rockId)
-	RockModel.AddLabel(pet, RockData.GetDisplayName(rockId), rarity.Color, 1.8).MaxDistance = 40
 
 	-- Sparkly trail in the rarity's color
 	local trailTop = Instance.new("Attachment")

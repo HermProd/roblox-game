@@ -253,7 +253,6 @@ local function runRace()
 		ball.CollisionGroup = "RaceRocks"
 		ball.CustomPhysicalProperties = PhysicalProperties.new(1.5, 0.4, 0.3) -- density, friction, bounciness
 		ball.CFrame = TRACK * CFrame.new(x, 1 + BALL_SIZE / 2 + 0.2, z)
-		RockModel.AddLabel(ball, player.DisplayName, Color3.new(1, 1, 1))
 		ball.Parent = rocksModel
 
 		currentBalls[player] = ball

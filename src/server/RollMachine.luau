@@ -147,7 +147,7 @@ local function buildRoller(roller, origin, index)
 	local sign = RockModel.AddLabel(base, roller.Name:upper() .. "\n" .. formatNumber(roller.Cost) .. " coins", roller.Color:Lerp(Color3.new(1, 1, 1), 0.3), 12.5)
 	sign.Size = UDim2.fromOffset(240, 64)
 
-	-- Odds, on a dark panel on the front of the machine (the side facing spawn).
+	-- Odds, on a raised sign on a post beside the machine, facing spawn.
 	-- Each line is its own label so none of them get squeezed or cut off.
 	local odds = {}
 	for _, rarity in RockData.Rarities do
@@ -157,12 +157,27 @@ local function buildRoller(roller, origin, index)
 		end
 	end
 
+	part(model, {
+		Name = "OddsPost",
+		Size = Vector3.new(0.6, 9, 0.6),
+		CFrame = origin * CFrame.new(7.5, 1.5, -0.3),
+		Color = Color3.fromRGB(70, 60, 95),
+		Material = Enum.Material.SmoothPlastic,
+	})
+	local oddsSign = part(model, {
+		Name = "OddsSign",
+		Size = Vector3.new(5.5, 6, 0.3),
+		CFrame = origin * CFrame.new(7.5, 6.5, 0),
+		Color = Color3.fromRGB(35, 30, 55),
+		Material = Enum.Material.SmoothPlastic,
+	})
+
 	local screen = Instance.new("SurfaceGui")
 	screen.Face = Enum.NormalId.Back -- +Z side, toward spawn
 	screen.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	screen.PixelsPerStud = 50
 	screen.LightInfluence = 0 -- always bright, even in shadow
-	screen.Parent = base
+	screen.Parent = oddsSign
 
 	local board = Instance.new("Frame")
 	board.AnchorPoint = Vector2.new(0.5, 0.5)
