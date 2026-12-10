@@ -419,9 +419,13 @@ local function buildPlot(spot)
 	local plot = { model = model, number = spot.number, cframe = cf, owner = nil, slots = {}, signLabels = {} }
 	local half = PLOT_SIZE / 2
 
-	-- Dirt floor, with a plank walkway in from the entrance
-	part(model, { Name = "Floor", Size = Vector3.new(PLOT_SIZE, 1, PLOT_SIZE), CFrame = cf, Color = Color3.fromRGB(125, 98, 75), Material = Enum.Material.Slate })
-	part(model, { Name = "Walkway", Size = Vector3.new(8, 0.2, 26), CFrame = cf * CFrame.new(0, 0.6, -half + 13), Color = Color3.fromRGB(170, 125, 85), Material = Enum.Material.WoodPlanks })
+	-- No grass poking through: swap the grass under the plot for stone
+	workspace.Terrain:FillBlock(cf * CFrame.new(0, -2, 0), Vector3.new(PLOT_SIZE + 6, 4, PLOT_SIZE + 6), Enum.Material.Cobblestone)
+
+	-- Stone floor, the same as the plaza in the middle, with a cobblestone path in from the entrance
+	part(model, { Name = "FloorTrim", Size = Vector3.new(PLOT_SIZE + 2, 1, PLOT_SIZE + 2), CFrame = cf * CFrame.new(0, -0.05, 0), Color = Color3.fromRGB(160, 145, 130), Material = Enum.Material.Cobblestone })
+	part(model, { Name = "Floor", Size = Vector3.new(PLOT_SIZE, 1.1, PLOT_SIZE), CFrame = cf, Color = Color3.fromRGB(230, 222, 208) })
+	part(model, { Name = "Walkway", Size = Vector3.new(8, 0.2, 26), CFrame = cf * CFrame.new(0, 0.6, -half + 13), Color = Color3.fromRGB(205, 190, 170), Material = Enum.Material.Cobblestone })
 
 	-- Wooden beams around the edge (gap at the entrance), with a strip of the plot's color
 	for _, x in { -half + 0.6, half - 0.6 } do
