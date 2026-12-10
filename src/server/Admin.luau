@@ -3,6 +3,7 @@
 --   /roll <player> <roller 1-4> [n]   e.g.  /roll bob 4 3   (3 free Cosmic Roller rolls)
 --   /rock <player> <rock> [mutation]  e.g.  /rock bob mossy mo golden
 --   /pet <player> <pet>               e.g.  /pet bob cosmic dragon
+--   /reset <player>                   wipes ALL their progress (coins, rocks, pets, plot) and kicks them
 --   /adminhelp                         lists the commands
 -- <player> can be part of a username or display name, "me" or "all".
 -- The game's creator can always use them; add more people's UserIds to Config.Admins.
@@ -188,8 +189,29 @@ commands.pet = function(caller, words)
 	end
 end
 
+-- /reset wipes one player ("all" is not allowed, so you can't wipe the whole server by accident).
+commands.reset = function(caller, words)
+	local name = words[1]
+	if not name or string.lower(name) == "all" then
+		return tell(caller, "Use: /reset me   (or /reset <player>). Wipes ALL their progress!", RED)
+	end
+	local targets = findPlayers(caller, name)
+	local p = targets[1]
+	if not p then
+		return tell(caller, "Couldn't find that player", RED)
+	end
+	if PlayerData.Reset(p) then
+		p:Kick("Your Roll a Rock progress was reset by " .. caller.DisplayName .. ". Rejoin to start fresh!")
+		if p ~= caller then
+			tell(caller, "Reset " .. p.DisplayName .. "'s progress")
+		end
+	else
+		tell(caller, "Couldn't save the reset, try again", RED)
+	end
+end
+
 commands.adminhelp = function(caller)
-	tell(caller, "/coins <player> <amount>  |  /roll <player> <1-4> [count]  |  /rock <player> <rock> [mutation]  |  /pet <player> <pet>")
+	tell(caller, "/coins <player> <amount>  |  /roll <player> <1-4> [count]  |  /rock <player> <rock> [mutation]  |  /pet <player> <pet>  |  /reset <player>")
 end
 
 local function run(player, text)

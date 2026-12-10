@@ -527,6 +527,24 @@ function PlayerData.Save(player)
 	save(player)
 end
 
+-- Admin /reset: wipes everything back to a brand-new save and saves it. Keeps the list of Robux
+-- purchases already given, and the Starter Bundle claim, so those can't be handed out twice.
+-- The caller kicks the player afterwards so the plot, pets and menus rebuild from scratch.
+function PlayerData.Reset(player)
+	local old = profiles[player]
+	if not old then
+		return false
+	end
+	local fresh = newData()
+	fresh.Receipts = old.Receipts
+	fresh.StarterClaimed = old.StarterClaimed
+	fresh.LastOnline = os.time() -- no offline earnings on the fresh save
+	profiles[player] = fresh
+	canSave[player] = true
+	offlineReports[player] = nil
+	return save(player)
+end
+
 function PlayerData.SaveAndRelease(player)
 	save(player)
 	profiles[player] = nil
