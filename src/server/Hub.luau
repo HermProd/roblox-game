@@ -1,5 +1,5 @@
 -- The center hub: a round stone plaza with a fountain and a golden rock statue in the middle.
--- Eight stations stand in a circle around the fountain, facing it. Going around:
+-- Eight stations stand in a circle near the edge of the plaza, facing the fountain (lots of room in the middle). Going around:
 -- 4 Rock Rollers, the Mutation Station, 2 Pet Rollers, the Sell Station.
 -- Flower planters sit between them, and walkways lead to every plot.
 local CollectionService = game:GetService("CollectionService")
@@ -14,6 +14,7 @@ local Hub = {}
 local CENTER = Config.HubCenter
 local PLAZA_RADIUS = 62
 local STATION_COUNT = 8
+local STATION_RADIUS = 50 -- how far the rollers stand from the fountain (the plaza's edge is at 62)
 
 -- The circle of stations, in order (each one 45 degrees apart, starting on the north side).
 -- They sit between the walkways (walkways are at 22.5 + 45n degrees).
@@ -37,37 +38,37 @@ end
 -- Where a roller stands. Rollers are built with their front (+Z), so it faces the fountain.
 function Hub.RollerCFrame(index)
 	local direction = slotDirection(SLOTS["Roller" .. index] or (index - 1))
-	local position = CENTER + direction * 34
+	local position = CENTER + direction * STATION_RADIUS
 	return CFrame.lookAt(position, position + direction) -- so +Z points at the middle
 end
 
 -- Where a Pet Roller stands (1 or 2), built the same way as the rock rollers (+Z faces the fountain)
 function Hub.PetRollerCFrame(index)
 	local direction = slotDirection(SLOTS["Pet" .. index])
-	local position = CENTER + direction * 34
+	local position = CENTER + direction * STATION_RADIUS
 	return CFrame.lookAt(position, position + direction)
 end
 
 -- Where the Mutation Station stands. Its front (-Z, the arch) faces the fountain.
 function Hub.StationCFrame()
 	local direction = slotDirection(SLOTS.Mutation)
-	local position = CENTER + direction * 38
+	local position = CENTER + direction * (STATION_RADIUS - 3) -- (its round platform is big)
 	return CFrame.lookAt(position, position - direction)
 end
 
 -- Where the Sell Station stands, with its front (-Z, the counter) facing the fountain
 function Hub.SellCFrame()
 	local direction = slotDirection(SLOTS.Sell)
-	local position = CENTER + direction * 40
+	local position = CENTER + direction * (STATION_RADIUS + 2)
 	return CFrame.lookAt(position, position - direction)
 end
 
--- Where the Top Plots leaderboard stands: near the edge of the plaza beside the walkway between
+-- Where the Top Plots leaderboard stands: in the open part of the plaza, in front of the gap between
 -- the Sell Station and the first roller, facing the fountain
 function Hub.LeaderboardCFrame()
 	local angle = math.rad(-124)
 	local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
-	local position = CENTER + direction * 57
+	local position = CENTER + direction * 33
 	return CFrame.lookAt(position, position - direction)
 end
 
