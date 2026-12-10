@@ -178,6 +178,10 @@ return {
 	OfflineEarnings = { Rate = 0.5, MaxHours = 8 },
 
 	-- Friend boost: +PerFriend % coins for each friend in the same server, up to Max %
+	-- People who can use the /coins, /roll and /rock chat commands (the game's creator always can).
+	-- Add UserIds here, e.g. { 12345678 }
+	Admins = {},
+
 	FriendBoost = { PerFriend = 5, Max = 50 },
 
 	-- Music: Roblox audio IDs, played in order on repeat. Leave empty for no music.
