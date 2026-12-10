@@ -80,7 +80,9 @@ function RockModel.AddLabel(part, text, color, height)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Label"
 	gui.Size = UDim2.fromOffset(200, 36)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, height or (part.Size.Y / 2 + 1.5), 0)
+	-- StudsOffset is measured from the camera's view, so the label stays above the part
+	-- even when the part is rotated or rolling.
+	gui.StudsOffset = Vector3.new(0, height or (part.Size.Y / 2 + 1.5), 0)
 	gui.MaxDistance = 120
 
 	local label = Instance.new("TextLabel")

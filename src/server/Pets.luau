@@ -1,4 +1,6 @@
 -- Your best rock follows you around.
+-- Its hopping and bobbing is done on the owner's screen in client/PetAnimator.luau,
+-- by moving the RockPetAttachment that the pet follows.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RockData = require(ReplicatedStorage.Shared.RockData)
@@ -50,18 +52,44 @@ local function update(player)
 	align.Attachment0 = petAttachment
 	align.Attachment1 = target
 	align.MaxForce = 100000
-	align.Responsiveness = 20
+	align.Responsiveness = 35
 	align.Parent = pet
 
 	local turn = Instance.new("AlignOrientation")
 	turn.Attachment0 = petAttachment
 	turn.Attachment1 = target
 	turn.MaxTorque = 100000
-	turn.Responsiveness = 20
+	turn.Responsiveness = 35
 	turn.Parent = pet
 
 	local rarity = RockData.GetRarity(rockId)
+	local _, mutation = RockData.Parse(rockId)
 	RockModel.AddLabel(pet, RockData.GetDisplayName(rockId), rarity.Color, 1.8).MaxDistance = 50
+
+	-- Sparkly trail in the rarity's color
+	local trailTop = Instance.new("Attachment")
+	trailTop.Position = Vector3.new(0, PET_SIZE * 0.3, 0)
+	trailTop.Parent = pet
+	local trailBottom = Instance.new("Attachment")
+	trailBottom.Position = Vector3.new(0, -PET_SIZE * 0.3, 0)
+	trailBottom.Parent = pet
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = trailTop
+	trail.Attachment1 = trailBottom
+	trail.Color = ColorSequence.new(mutation and mutation.Color or rarity.Color)
+	trail.Transparency = NumberSequence.new(0.3, 1)
+	trail.Lifetime = 0.35
+	trail.LightEmission = 0.5
+	trail.Parent = pet
+
+	-- Rare rocks glow
+	if rarity.Order >= RockData.RarityByName.Epic.Order or mutation then
+		local glow = Instance.new("PointLight")
+		glow.Color = mutation and mutation.Color or rarity.Color
+		glow.Range = 8
+		glow.Brightness = 1.2
+		glow.Parent = pet
+	end
 
 	pet.Parent = character
 	pcall(function()

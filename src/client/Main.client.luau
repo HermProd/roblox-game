@@ -2,6 +2,7 @@
 local Client = script.Parent
 
 require(Client.Effects).Start()
+require(Client.PetAnimator).Start()
 require(Client.Hud).Start()
 require(Client.RaceClient).Start()
 require(Client.Music).Start()

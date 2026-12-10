@@ -1,4 +1,5 @@
 -- The Great Rock Roll: everyone's best rock races down a big hill.
+local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,6 +19,12 @@ local BALL_SIZE = 4
 local LENGTH = (BOTTOM - TOP).Magnitude
 -- Ramp's CFrame: its front (-Z) points downhill, +Z is the top end
 local TRACK = CFrame.lookAt((TOP + BOTTOM) / 2, BOTTOM)
+
+-- Invisible barriers only block race rocks, so players can still walk around freely
+PhysicsService:RegisterCollisionGroup("RaceRocks")
+PhysicsService:RegisterCollisionGroup("RaceBarrier")
+PhysicsService:CollisionGroupSetCollidable("RaceBarrier", "Default", false)
+PhysicsService:CollisionGroupSetCollidable("RaceBarrier", "RaceRocks", true)
 
 -- So the map can build a mountain under the hill
 Race.Track = { Top = TOP, Bottom = BOTTOM, Width = WIDTH }
@@ -135,6 +142,35 @@ function Race.BuildTrack()
 		Material = Enum.Material.WoodPlanks,
 	})
 
+	-- Tall invisible walls so rocks can't bounce or fly out of the track
+	local function barrier(cframe, size)
+		part(hill, {
+			Name = "InvisibleBarrier",
+			Size = size,
+			CFrame = cframe,
+			Transparency = 1,
+			CanQuery = false,
+			CanTouch = false,
+			CollisionGroup = "RaceBarrier",
+		})
+	end
+	local BARRIER_HEIGHT = 80
+	for _, side in { -1, 1 } do
+		-- along the hill (same spot as the wooden walls, but much taller)
+		barrier(TRACK * CFrame.new(side * (WIDTH / 2 + 1), BARRIER_HEIGHT / 2 - 1, 0), Vector3.new(2, BARRIER_HEIGHT, LENGTH + 4))
+		-- along the finish area
+		barrier(
+			CFrame.new(BOTTOM.X + side * (WIDTH / 2 + 11), floorTop + BARRIER_HEIGHT / 2, BOTTOM.Z + floorLength / 2),
+			Vector3.new(2, BARRIER_HEIGHT, floorLength)
+		)
+	end
+	barrier(TRACK * CFrame.new(0, BARRIER_HEIGHT / 2 - 1, LENGTH / 2 + 1), Vector3.new(WIDTH + 4, BARRIER_HEIGHT, 2)) -- behind the start
+	barrier(CFrame.new(BOTTOM.X, floorTop + BARRIER_HEIGHT / 2, BOTTOM.Z + floorLength + 1), Vector3.new(WIDTH + 24, BARRIER_HEIGHT, 2)) -- end of the finish area
+	-- where the hill meets the wider finish area, close the gaps at the sides
+	for _, side in { -1, 1 } do
+		barrier(CFrame.new(BOTTOM.X + side * (WIDTH / 2 + 6), floorTop + BARRIER_HEIGHT / 2, BOTTOM.Z), Vector3.new(10, BARRIER_HEIGHT, 2))
+	end
+
 	finishLine = part(hill, {
 		Name = "FinishLine",
 		Size = Vector3.new(WIDTH + 20, 16, 4),
@@ -213,6 +249,7 @@ local function runRace()
 		ball.Name = "RaceRock_" .. player.UserId
 		ball:SetAttribute("OwnerUserId", player.UserId)
 		ball.Anchored = true
+		ball.CollisionGroup = "RaceRocks"
 		ball.CustomPhysicalProperties = PhysicalProperties.new(1.5, 0.4, 0.3) -- density, friction, bounciness
 		ball.CFrame = TRACK * CFrame.new(x, 1 + BALL_SIZE / 2 + 0.2, z)
 		RockModel.AddLabel(ball, player.DisplayName, Color3.new(1, 1, 1))

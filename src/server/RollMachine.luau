@@ -1,5 +1,6 @@
 -- The Rock Rollers: walk up, press E (or X on a controller), pay coins, get a random rock.
 -- Pricier rollers have better odds. Their prices and odds live in Config.Rollers.
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -109,6 +110,10 @@ local function buildRoller(roller, origin)
 		rock.Anchored = true
 		rock.CanCollide = false
 		rock.CFrame = CFrame.lookAt(spot, spot + outward) -- face looking out of the dome
+		-- players' screens make these circle around inside the dome (client/PetAnimator.luau)
+		rock:SetAttribute("OrbitCenter", (origin * CFrame.new(0, 6.6, 0)).Position)
+		rock:SetAttribute("OrbitAngle", angle)
+		CollectionService:AddTag(rock, "DisplayRock")
 		rock.Parent = model
 	end
 
