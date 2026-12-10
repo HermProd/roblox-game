@@ -1,7 +1,7 @@
 -- The Sell Station screen, with two tabs:
 --   Rocks: your rocks (not the ones mining on your plot), each with "Sell 1" and "Sell All"
---          buttons, plus "Sell All Rocks" (asks to confirm first). A rock sells for half its
---          roller's roll price, or 3/4 if it's mutated.
+--          buttons, plus "Sell All Rocks" (asks to confirm first). A rock sells for 30% of its
+--          roller's roll price, or 45% if it's mutated.
 --   Pets:  your pets, each with a Sell button, plus "Sell All Pets" (keeps the equipped one).
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
@@ -40,7 +40,7 @@ function SellClient.Start()
 		Parent = gui,
 	}, { rounded(UDim.new(0, 16)), outline(4), new("UISizeConstraint", { MaxSize = Vector2.new(520, 520) }) })
 	local windowTitle = text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "Sell Station", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
-	local ROCKS_HINT = "Half the roll price back (3/4 if mutated). Mining rocks are kept."
+	local ROCKS_HINT = "30% of the roll price back (45% if mutated). Mining rocks are kept."
 	local PETS_HINT = "Pets sell by rarity. Your equipped pet is kept by Sell All."
 	local hint = text({
 		Position = UDim2.fromOffset(16, 44),

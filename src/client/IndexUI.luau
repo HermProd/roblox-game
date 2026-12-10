@@ -1,5 +1,6 @@
--- The Rock Index: every rock in Normal, Golden and Rainbow.
--- Rocks you've never had show as "?". Each complete row gives a permanent coin bonus.
+-- The Index: every rock in Normal, Golden and Rainbow, plus a Pets page with every pet from
+-- both Pet Rollers. Things you've never had show as "?". Each complete rock row gives a
+-- permanent coin bonus.
 -- Open with the Index button, G on keyboard, or RB on a controller.
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
@@ -10,7 +11,9 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RockData = require(Shared:WaitForChild("RockData"))
 local Config = require(Shared:WaitForChild("Config"))
+local PetData = require(Shared:WaitForChild("PetData"))
 local UIKit = require(script.Parent.UIKit)
+local PetView = require(script.Parent.PetView)
 local new, rounded, outline, text = UIKit.new, UIKit.rounded, UIKit.outline, UIKit.text
 local FONT, WHITE, GOLD = UIKit.FONT, UIKit.WHITE, UIKit.GOLD
 
@@ -39,7 +42,7 @@ function IndexUI.Start(button)
 		Visible = false,
 		Parent = gui,
 	}, { rounded(UDim.new(0, 16)), outline(4), new("UISizeConstraint", { MaxSize = Vector2.new(540, 560) }) })
-	local windowTitle = text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "Rock Index", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
+	local windowTitle = text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "Index", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	local bonusLabel = text({ Position = UDim2.fromOffset(16, 42), Size = UDim2.new(1, -80, 0, 20), Text = "", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	local close = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 0),
@@ -56,11 +59,13 @@ function IndexUI.Start(button)
 
 	-- Tabs
 	local tabs = {}
-	local tabColors = { Normal = Color3.fromRGB(120, 110, 200), Golden = Color3.fromRGB(230, 175, 40), Rainbow = Color3.fromRGB(235, 100, 200) }
-	for i, variant in RockData.IndexVariants do
+	local tabColors = { Normal = Color3.fromRGB(120, 110, 200), Golden = Color3.fromRGB(230, 175, 40), Rainbow = Color3.fromRGB(235, 100, 200), Pets = Color3.fromRGB(255, 130, 200) }
+	local tabNames = table.clone(RockData.IndexVariants)
+	table.insert(tabNames, "Pets")
+	for i, variant in tabNames do
 		tabs[variant] = new("TextButton", {
-			Position = UDim2.new((i - 1) / 3, i == 1 and 16 or 6, 0, 70),
-			Size = UDim2.new(1 / 3, -16, 0, 36),
+			Position = UDim2.new((i - 1) / #tabNames, i == 1 and 16 or 6, 0, 70),
+			Size = UDim2.new(1 / #tabNames, -16, 0, 36),
 			BackgroundColor3 = tabColors[variant],
 			Font = FONT,
 			Text = variant,
@@ -81,10 +86,55 @@ function IndexUI.Start(button)
 		Parent = panel,
 	}, { new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
 
-	render = function()
-		local bonus, complete = RockData.GetIndexBonus(discovered, Config.IndexBonusPerRow)
-		bonusLabel.Text = "Index bonus: +" .. bonus .. "% coins  (each full row = +" .. Config.IndexBonusPerRow .. "%)"
+	local petsSeen = {}
 
+	-- the Pets page: one box per roller and rarity
+	local function renderPets()
+		local found = 0
+		for _ in petsSeen do
+			found += 1
+		end
+		bonusLabel.Text = "Pets found: " .. found .. " / " .. #PetData.Pets .. "   ·   Roll them at the Pet Rollers"
+		local order = 0
+		for rollerIndex, roller in PetData.Rollers do
+			order += 1
+			text({ LayoutOrder = order, Size = UDim2.new(1, -10, 0, 30), Text = roller.Name, TextColor3 = roller.Color, Parent = list })
+			for _, rarity in PetData.Rarities do
+				order += 1
+				local box = new("Frame", {
+					LayoutOrder = order,
+					Size = UDim2.new(1, -10, 0, 0),
+					AutomaticSize = Enum.AutomaticSize.Y,
+					BackgroundColor3 = Color3.fromRGB(75, 90, 125),
+					Selectable = true,
+					Parent = list,
+				}, { rounded(), new("UIStroke", { Thickness = 2, Color = rarity.Color }) })
+				text({ Position = UDim2.fromOffset(12, 6), Size = UDim2.new(0.6, 0, 0, 24), Text = rarity.Name .. "  (" .. (roller.Weights[rarity.Name] or 0) .. "%)", TextColor3 = rarity.Color, TextXAlignment = Enum.TextXAlignment.Left, Parent = box })
+				local cells = new("Frame", { Position = UDim2.fromOffset(12, 34), Size = UDim2.new(1, -24, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Parent = box }, {
+					new("UIGridLayout", { CellSize = UDim2.fromOffset(100, 104), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
+					new("UIPadding", { PaddingBottom = UDim.new(0, 8) }),
+				})
+				for i, pet in PetData.Pets do
+					if pet.Roller == rollerIndex and pet.Rarity == rarity.Name then
+						local seen = petsSeen[pet.Id] == true
+						local cell = new("Frame", { LayoutOrder = i, BackgroundTransparency = 1, Selectable = true, Parent = cells })
+						if seen then
+							PetView.Make(pet.Id, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(64, 64), Parent = cell }, false)
+						else
+							new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = Color3.fromRGB(40, 40, 55), Parent = cell }, {
+								new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+							})
+							text({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Size = UDim2.fromOffset(56, 56), Text = "?", TextColor3 = Color3.fromRGB(150, 150, 170), Parent = cell })
+						end
+						text({ Position = UDim2.fromOffset(0, 64), Size = UDim2.new(1, 0, 0, 20), Text = seen and pet.Name or "???", TextColor3 = seen and WHITE or Color3.fromRGB(150, 150, 170), Parent = cell })
+						text({ Position = UDim2.fromOffset(0, 84), Size = UDim2.new(1, 0, 0, 18), Text = PetData.BoostText(pet.Id), TextColor3 = GOLD, Parent = cell })
+					end
+				end
+			end
+		end
+	end
+
+	render = function()
 		for variant, tab in tabs do
 			local stroke = tab:FindFirstChildOfClass("UIStroke")
 			stroke.Color = variant == currentVariant and WHITE or UIKit.DARK
@@ -96,6 +146,13 @@ function IndexUI.Start(button)
 				child:Destroy()
 			end
 		end
+
+		if currentVariant == "Pets" then
+			renderPets()
+			return
+		end
+		local bonus, complete = RockData.GetIndexBonus(discovered, Config.IndexBonusPerRow)
+		bonusLabel.Text = "Index bonus: +" .. bonus .. "% coins  (each full row = +" .. Config.IndexBonusPerRow .. "%)"
 
 		for order, rarity in RockData.Rarities do
 			local rowDone = complete[currentVariant .. ":" .. rarity.Name]
@@ -157,6 +214,10 @@ function IndexUI.Start(button)
 	for variant, tab in tabs do
 		tab.Activated:Connect(function()
 			currentVariant = variant
+			if variant == "Pets" then
+				local state = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Pets"):InvokeServer("Get")
+				petsSeen = state and state.Seen or petsSeen
+			end
 			render()
 		end)
 	end

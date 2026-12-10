@@ -1,7 +1,7 @@
 -- The Sell Station on the plaza: a market stall where you sell rocks and pets you don't want
 -- anymore (selling pets is handled in server/Pets.luau).
--- Each rock sells for half of what its roller costs per roll (Config.SellFraction),
--- or 3/4 if it's mutated (Config.MutatedSellFraction). Rocks mining on your plot can't be sold.
+-- Each rock sells for 30% of what its roller costs per roll (Config.SellFraction),
+-- or 45% if it's mutated (Config.MutatedSellFraction). Rocks mining on your plot can't be sold.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

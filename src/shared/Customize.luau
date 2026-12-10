@@ -13,15 +13,15 @@ Customize.PlotSize = 76
 -- Bonus = % more coins from mining.
 Customize.Levels = {
 	{ Cost = 0, DecorSlots = 10, Bonus = 0 },
-	{ Cost = 10000, DecorSlots = 12, Bonus = 2 },
-	{ Cost = 50000, DecorSlots = 14, Bonus = 4 },
-	{ Cost = 150000, DecorSlots = 16, Bonus = 6 },
-	{ Cost = 400000, DecorSlots = 18, Bonus = 8 },
-	{ Cost = 1000000, DecorSlots = 20, Bonus = 10 },
-	{ Cost = 2500000, DecorSlots = 22, Bonus = 12 },
-	{ Cost = 6000000, DecorSlots = 24, Bonus = 14 },
-	{ Cost = 15000000, DecorSlots = 26, Bonus = 16 },
-	{ Cost = 40000000, DecorSlots = 28, Bonus = 18 },
+	{ Cost = 25000, DecorSlots = 12, Bonus = 3 },
+	{ Cost = 150000, DecorSlots = 14, Bonus = 6 },
+	{ Cost = 750000, DecorSlots = 16, Bonus = 10 },
+	{ Cost = 3000000, DecorSlots = 18, Bonus = 15 },
+	{ Cost = 15000000, DecorSlots = 20, Bonus = 20 },
+	{ Cost = 75000000, DecorSlots = 22, Bonus = 26 },
+	{ Cost = 300000000, DecorSlots = 24, Bonus = 33 },
+	{ Cost = 1500000000, DecorSlots = 26, Bonus = 41 },
+	{ Cost = 10000000000, DecorSlots = 28, Bonus = 50 },
 }
 
 ---------------------------------------------------------------- Themes
@@ -47,7 +47,7 @@ Customize.Themes = {
 	{
 		Id = "Frozen",
 		Name = "Frozen Mine",
-		Price = 75000,
+		Price = 100000,
 		Level = 3,
 		Color = rgb(150, 220, 255),
 		Description = "Ice floors, icicles and its own snow.",
@@ -64,7 +64,7 @@ Customize.Themes = {
 	{
 		Id = "Lava",
 		Name = "Lava Forge",
-		Price = 200000,
+		Price = 500000,
 		Level = 4,
 		Color = rgb(255, 110, 40),
 		Description = "Black rock, lava cracks and embers.",
@@ -81,7 +81,7 @@ Customize.Themes = {
 	{
 		Id = "Haunted",
 		Name = "Haunted Mine",
-		Price = 500000,
+		Price = 2000000,
 		Level = 5,
 		Color = rgb(120, 255, 140),
 		Description = "Cobwebs, ghostly green fog and graves.",
@@ -96,7 +96,7 @@ Customize.Themes = {
 	{
 		Id = "GoldRush",
 		Name = "Gold Rush",
-		Price = 2000000,
+		Price = 50000000,
 		Level = 7,
 		Color = rgb(255, 205, 60),
 		Description = "Gold trim, gold piles, gold everything.",
@@ -115,7 +115,7 @@ Customize.Themes = {
 	{
 		Id = "Space",
 		Name = "Space Mine",
-		Price = 10000000,
+		Price = 500000000,
 		Level = 9,
 		Color = rgb(140, 120, 255),
 		Description = "Moon rock, floating rocks and planets.",
@@ -138,24 +138,24 @@ Customize.CartSkins = {
 	{ Id = "Iron", Name = "Iron Cart", Price = 0, Color = rgb(85, 80, 90), Material = Enum.Material.Metal },
 	{ Id = "Wood", Name = "Wooden Cart", Price = 5000, Color = rgb(150, 105, 65), Material = Enum.Material.WoodPlanks },
 	{ Id = "Gold", Name = "Gold Cart", Price = 100000, Color = rgb(255, 200, 60), Material = Enum.Material.Foil },
-	{ Id = "Diamond", Name = "Diamond Cart", Price = 1000000, Color = rgb(150, 230, 255), Material = Enum.Material.Glass },
-	{ Id = "Rainbow", Name = "Rainbow Cart", Price = 5000000, Color = rgb(255, 120, 200), Material = Enum.Material.Neon, Rainbow = true },
+	{ Id = "Diamond", Name = "Diamond Cart", Price = 5000000, Color = rgb(150, 230, 255), Material = Enum.Material.Glass },
+	{ Id = "Rainbow", Name = "Rainbow Cart", Price = 50000000, Color = rgb(255, 120, 200), Material = Enum.Material.Neon, Rainbow = true },
 }
 
 Customize.PickaxeSkins = {
 	{ Id = "Iron", Name = "Iron Pickaxe", Price = 0, Color = rgb(165, 170, 180), Material = Enum.Material.Metal },
 	{ Id = "Stone", Name = "Stone Pickaxe", Price = 2000, Color = rgb(120, 115, 110), Material = Enum.Material.Slate },
 	{ Id = "Gold", Name = "Gold Pickaxe", Price = 75000, Color = rgb(255, 200, 60), Material = Enum.Material.Foil },
-	{ Id = "Crystal", Name = "Crystal Pickaxe", Price = 750000, Color = rgb(140, 220, 255), Material = Enum.Material.Neon },
-	{ Id = "Laser", Name = "Laser Pickaxe", Price = 4000000, Color = rgb(255, 50, 80), Material = Enum.Material.Neon, Glow = true },
+	{ Id = "Crystal", Name = "Crystal Pickaxe", Price = 5000000, Color = rgb(140, 220, 255), Material = Enum.Material.Neon },
+	{ Id = "Laser", Name = "Laser Pickaxe", Price = 40000000, Color = rgb(255, 50, 80), Material = Enum.Material.Neon, Glow = true },
 }
 
 -- What flies from your rocks into the minecart
 Customize.Nuggets = {
 	{ Id = "Gold", Name = "Gold Nuggets", Price = 0, Color = rgb(255, 205, 60), Shape = "Ball" },
 	{ Id = "Coins", Name = "Coins", Price = 20000, Color = rgb(255, 215, 70), Shape = "Coin" },
-	{ Id = "Gems", Name = "Gems", Price = 250000, Color = rgb(120, 200, 255), Shape = "Gem" },
-	{ Id = "Stars", Name = "Stars", Price = 2000000, Color = rgb(255, 245, 150), Shape = "Star" },
+	{ Id = "Gems", Name = "Gems", Price = 2000000, Color = rgb(120, 200, 255), Shape = "Gem" },
+	{ Id = "Stars", Name = "Stars", Price = 25000000, Color = rgb(255, 245, 150), Shape = "Star" },
 }
 
 ---------------------------------------------------------------- Free style choices

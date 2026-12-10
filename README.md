@@ -14,23 +14,23 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
 
 - **Rock Rollers** (in a circle around the fountain plaza in the middle of the map, with the Mutation Station on the opposite side): press **E** (or **X** on a controller) to roll, or **R** (D-pad up) to **roll 3 at once**. Pricier rollers have longer, fancier reveal animations. **Each roller has its own rocks** (none are shared), and its odds are on the sign beside it. A rock earns its rarity's coins times its roller's multiplier, so even the Commons get better with each roller:
   - Rock Roller: 50 coins, x1 (Common to Epic)
-  - Shiny Roller: 2,000 coins, x5 (Common to Epic)
-  - Crystal Roller: 40,000 coins, x25 (Common to Legendary)
-  - Cosmic Roller: 500,000 coins, x125 (Common to Mythic)
+  - Shiny Roller: 5,000 coins, x4 (Common to Epic)
+  - Crystal Roller: 200,000 coins, x16 (Common to Legendary)
+  - Cosmic Roller: 10,000,000 coins, x64 (Common to Mythic)
 - **Rocks only earn coins while mining on your plot.** Rarer and mutated rocks mine more.
 - **Game passes** (`Config.Passes`; paste each pass ID there): Starter Bundle (5,000 coins + 3 Shiny Roller rolls, once), Double Coins, Auto Roll (press **T** at a roller), Lucky (Rare and rarer rocks 1.5x as likely) and the Golden Mine Slot (an extra slot by your plot's entrance that mines 25% faster). The shop shows the real prices from Roblox.
 - **Coin packs** (`Config.CoinPacks`, Developer Products): 5 packs that give minutes' worth of your mining income (with a minimum), so they grow as you do.
 - **Offline earnings**: while you're away, your mining rocks keep going at half speed for up to 8 hours. The coins wait in your minecart (`Config.OfflineEarnings`).
 - **Daily rewards** (`Config.DailyRewards`): a 7-day streak of coins and free rolls. Pops up when you join; miss a day and it starts over.
 - **Friend boost**: +5% coins for each Roblox friend in the same server, up to +50% (`Config.FriendBoost`).
-- **Sell Station** (the striped market stall on the plaza): sell rocks you don't need for **half their roller's roll price**, or **3/4 if mutated** (`Config.SellFraction`, `Config.MutatedSellFraction`). Sell one, all of one kind, or **Sell All Rocks** (asks to confirm). Rocks mining on your plot are never sold.
+- **Sell Station** (the striped market stall on the plaza): sell rocks you don't need for **30% of their roller's roll price**, or **45% if mutated** (`Config.SellFraction`, `Config.MutatedSellFraction`). Sell one, all of one kind, or **Sell All Rocks** (asks to confirm). Rocks mining on your plot are never sold.
 - **Your own plot**: the 8 plots form a ring around the rollers and Mutation Station in the middle, and you spawn at yours (**My Plot** / **Go to Rollers** button on the left). Up to 10 mine slots: the first is free, each one after costs more. Plots look like little mineshafts. Put a rock in a slot and it swings a pickaxe, mining its coins/sec nonstop; the gold piles up in your **minecart**, so walk into the cart on the right wall of your plot to grab the coins. Upgrade **Mining Speed** (+25% per level, up to level 30) at the board on the left wall of your plot. The Rock Index bonus and Double Coins boost mining. Set the game's **Max Players to 8** (Creator Hub > your game > Places > Configure Place).
 - **Plot customization** (**Customize** button on the left; lists and prices in `src/shared/Customize.luau`):
   - **Decorations**: buy them, then **Place** them anywhere on your plot (click to place, **R** rotate, **Q** done; on phones tap then press Place). **Pick Up / Move** puts them back in your inventory. Some are unlocked by playing (race wins, discovering rocks).
   - **Themes**: Classic, Crystal Cavern, Frozen Mine, Lava Forge, Haunted Mine, Gold Rush, Space Mine. They change the floor, walls, wood and ore, and add extras (snow, lava cracks, graves, planets...).
   - **Skins**: minecart, pickaxe (your mining rocks swing it) and nuggets (what flies into the cart).
   - **Style** (free): plot color, banner icon and lantern color.
-  - **Plot levels** (1-10): at level 1 most of your plot is still solid rock. Every level blasts away the next ring (explosions, flying rubble, confetti) so your plot grows, and adds something new: gold stars on the entrance, torches, party lights, crystals, a drilling rig, glowing ore veins, gold trim, a giant crystal, a golden statue, and light beams at max level. Also more decoration slots, up to +18% mining, and better themes.
+  - **Plot levels** (1-10): at level 1 most of your plot is still solid rock. Every level blasts away the next ring (explosions, flying rubble, confetti) so your plot grows, and adds something new: gold stars on the entrance, torches, party lights, crystals, a drilling rig, glowing ore veins, gold trim, a giant crystal, a golden statue, and light beams at max level. Also more decoration slots, up to +50% mining, and better themes.
 - **Likes**: press **E** at someone's plot entrance (or use the **Visit** button) to like it, once a day per plot. The **Top Plots** board on the plaza shows the most-liked plots, and every hour the most-liked plot in the server wins **Plot of the Hour** (a crown on its sign and free coins).
 - **Mutation Station** (the glowing cauldron right behind the rollers): put in 5 of the same rock, get 1 back. 35% Golden (3x coins), 10% Rainbow (10x coins), 55% no mutation.
 - **24 rocks** to collect, 5 to 7 per roller.
@@ -95,10 +95,16 @@ Saving only works after you publish the game and turn on
 **Game Settings → Security → Enable Studio Access to API Services**.
 Until then, progress resets each time you press Play.
 
+## Pacing
+
+Numbers were tuned with a simulation of a player who always buys the best-value upgrade: the second roller in about 5 minutes, the Crystal Roller in about 20, the Cosmic Roller in about 1.5-2 hours, and everything maxed in about 10-12 hours of perfect play (real players take much longer). Early costs are low so the first minutes feel fast; later costs grow faster than income.
+
 ## Pets
 
 - Two **Pet Rollers** on the plaza: the Pet Roller (10,000 coins) and the Gem Pet Roller (200,000 coins, better odds).
-- 25 pets: 5 each of Common, Rare, Epic, Legendary and Mythic (cave and gem creatures). Pet list and odds: `src/shared/PetData.luau`, models: `src/shared/PetModels.luau`.
+- Each roller has its own 25 pets (5 each of Common, Rare, Epic, Legendary and Mythic): cave critters in the Pet Roller and stronger jewel creatures in the Gem Pet Roller. Pet list and odds: `src/shared/PetData.luau`, models: `src/shared/PetModels.luau`.
+- Roll 1 (E / X), roll 3 (R / D-pad up), or Auto Roll (T / Y, with the Auto Roll pass). A capsule drops in, shakes and pops open to show your pet.
+- The Index has a Pets page showing every pet you've found.
 - You can hold up to 10 pets. Sell extras at the **Sell Station** (Pets tab).
 - Equip one pet in the **Pets** menu: it follows you and boosts all your coin income.
 - Admin: `/pet <player> <pet name>` gives a pet.

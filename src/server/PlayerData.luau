@@ -255,6 +255,9 @@ function PlayerData.Load(player)
 	if type(data.PetsSeen) ~= "table" then
 		data.PetsSeen = {}
 	end
+	for _, pet in data.Pets do
+		data.PetsSeen[pet.Id] = true -- anything you own counts as seen
+	end
 
 	if type(data.Receipts) ~= "table" then
 		data.Receipts = {}

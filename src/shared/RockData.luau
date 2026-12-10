@@ -17,7 +17,7 @@ RockData.Rarities = {
 -- same order as Config.Rollers). No rock comes from two rollers.
 -- A rock earns its rarity's Income times its roller's multiplier below, so a Common from
 -- a fancier roller earns more than a Common from a cheaper one.
-RockData.RollerMultipliers = { 1, 5, 25, 125 }
+RockData.RollerMultipliers = { 1, 4, 16, 64 }
 
 -- Accessory = the little extra each character wears (built in server/RockModel.luau)
 RockData.Rocks = {

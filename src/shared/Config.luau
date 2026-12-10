@@ -3,7 +3,7 @@ return {
 	GameName = "Roll a Rock",
 
 	-- Coins
-	StartingCoins = 100, -- enough for 2 rolls at the Rock Roller
+	StartingCoins = 250, -- enough for a few rolls and the 2nd mine slot right away
 
 	-- The big stud look on the grass and floors: upload assets/StudTile.png to Roblox and put its
 	-- image ID number here (0 = Roblox's small built-in studs instead)
@@ -14,8 +14,8 @@ return {
 	HubCenter = Vector3.new(0, 0, -20),
 
 	-- Sell Station: you get back this much of what the rock's roller costs per roll (0.5 = half)
-	SellFraction = 0.5,
-	MutatedSellFraction = 0.75, -- mutated rocks (Golden, weather mutations...) get back more
+	SellFraction = 0.3,
+	MutatedSellFraction = 0.45, -- mutated rocks (Golden, weather mutations...) get back more
 
 	-- Rock Rollers, cheapest first. Weights are the % chance of each rarity (leave a rarity out for 0%).
 	Rollers = {
@@ -28,19 +28,19 @@ return {
 		},
 		{
 			Name = "Shiny Roller",
-			Cost = 2000,
+			Cost = 5000,
 			Color = Color3.fromRGB(70, 200, 255),
 			Weights = { Common = 55, Uncommon = 28, Rare = 12, Epic = 5 },
 		},
 		{
 			Name = "Crystal Roller",
-			Cost = 40000,
+			Cost = 200000,
 			Color = Color3.fromRGB(180, 90, 255),
 			Weights = { Common = 50, Uncommon = 28, Rare = 13, Epic = 6, Legendary = 3 },
 		},
 		{
 			Name = "Cosmic Roller",
-			Cost = 500000,
+			Cost = 10000000,
 			Color = Color3.fromRGB(255, 70, 150),
 			Weights = { Common = 45, Uncommon = 28, Rare = 15, Epic = 8, Legendary = 3.5, Mythic = 0.5 },
 		},
@@ -79,11 +79,11 @@ return {
 	-- to grab the coins. The first slot is free; each one after that costs more.
 	Plots = {
 		Count = 8, -- how many plots are on the map (set the game's Max Players to this)
-		SlotUnlockCosts = { 0, 150, 600, 2500, 10000, 40000, 150000, 600000, 2500000, 10000000 }, -- slot 1 is free
-		SpeedPerLevel = 0.25, -- each Drill Speed level mines 25% more
+		SlotUnlockCosts = { 0, 50, 250, 1500, 10000, 75000, 500000, 3000000, 20000000, 150000000 }, -- slot 1 is free
+		SpeedPerLevel = 0.2, -- each Drill Speed level mines 20% more
 		MaxSpeedLevel = 30,
-		SpeedBaseCost = 500, -- cost of the first Drill Speed upgrade
-		SpeedCostGrowth = 1.6, -- each upgrade costs this many times more than the last
+		SpeedBaseCost = 1000, -- cost of the first Drill Speed upgrade
+		SpeedCostGrowth = 1.85, -- each upgrade costs this many times more than the last
 	},
 
 	-- Weather sounds: paste Roblox audio IDs here (from the Creator Store) to hear rain and thunder.
@@ -142,14 +142,14 @@ return {
 		AutoRoll = { Id = 2118012674, Name = "Auto Roll", Icon = "AUTO", Color = Color3.fromRGB(90, 170, 255), Description = "Press T at any roller and it keeps rolling for you." },
 		Lucky = { Id = 2117064747, Name = "Lucky", Icon = "LUCK", Color = Color3.fromRGB(90, 210, 100), Description = "Rare, Epic, Legendary and Mythic rocks are 1.5x as likely.", Tag = "RARE ROCKS" },
 		ExtraSlot = { Id = 2118450682, Name = "Golden Mine Slot", Icon = "+1", Color = Color3.fromRGB(255, 170, 60), Description = "An extra mine slot on your plot that mines 25% faster." },
-		StarterBundle = { Id = 2117538715, Name = "Starter Bundle", Icon = "GIFT", Color = Color3.fromRGB(255, 110, 170), Description = "5,000 coins and 3 free Shiny Roller rolls. One time!", Tag = "STARTER DEAL" },
+		StarterBundle = { Id = 2117538715, Name = "Starter Bundle", Icon = "GIFT", Color = Color3.fromRGB(255, 110, 170), Description = "15,000 coins and 3 free Shiny Roller rolls. One time!", Tag = "STARTER DEAL" },
 	},
 	-- Tag = a ribbon on the shop card (like "BEST VALUE"); leave it out for none
 	PassOrder = { "StarterBundle", "DoubleCoins", "AutoRoll", "Lucky", "ExtraSlot" }, -- order in the shop
 
 	LuckyMultiplier = 1.5, -- Lucky pass: Rare and rarer rocks are this many times as likely
 	ExtraSlotBonus = 1.25, -- Golden Mine Slot mines this much faster than a normal slot
-	StarterBundle = { Coins = 5000, FreeRolls = 3, Roller = 2 }, -- what the Starter Bundle gives (once)
+	StarterBundle = { Coins = 15000, FreeRolls = 3, Roller = 2 }, -- what the Starter Bundle gives (once)
 
 	-- Daily rewards: claim one a day. Claim on back-to-back days to move along the streak;
 	-- miss a day and it starts over at day 1. After day 7 it loops back to day 1.

@@ -12,6 +12,7 @@ local Remotes = require(script.Parent.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local RockModel = require(script.Parent.RockModel)
 local Hub = require(script.Parent.Hub)
+local Shop = require(script.Parent.Shop)
 
 local Pets = {}
 
@@ -200,52 +201,132 @@ end
 
 ---------------------------------------------------------------- Pet Rollers
 
--- Gives a pet (from a roll or an admin). Returns the pet's uid, or nil if their pets are full.
-function Pets.Give(player, id, rollerIndex)
-	local uid = PlayerData.AddPet(player, id)
-	if not uid then
-		return nil
+-- How long the pet reveal plays on the player's screen (client/PetsUI.luau). They can't roll
+-- again until it's done, and big announcements wait for it so they don't spoil the surprise.
+local REVEAL_TIME = 2.8
+
+-- Gives pets (from a roll or an admin) and plays the reveal. Returns how many were given
+-- (fewer if their pets filled up).
+function Pets.GiveMany(player, ids, rollerIndex)
+	local results = {}
+	for _, id in ids do
+		local uid = PlayerData.AddPet(player, id)
+		if uid then
+			table.insert(results, { Id = id, Uid = uid })
+		end
+	end
+	if #results == 0 then
+		return 0
 	end
 	local data = PlayerData.Get(player)
-	if data and data.EquippedPet == 0 then -- nothing equipped yet: put it on right away
-		PlayerData.EquipPet(player, uid)
-		Pets.Refresh(player)
+	local autoEquip = data and data.EquippedPet == 0
+	if autoEquip then -- nothing equipped yet: put on the best new one
+		local best = results[1]
+		for _, result in results do
+			if PetData.ById[result.Id].Boost > PetData.ById[best.Id].Boost then
+				best = result
+			end
+		end
+		PlayerData.EquipPet(player, best.Uid)
 	end
-	Remotes.PetResult:FireClient(player, id, uid, rollerIndex or 0)
-	local rarity = PetData.GetRarity(id)
-	if rarity.Order >= PetData.RarityByName.Legendary.Order then
-		Remotes.Announce:FireAllClients(player.DisplayName .. " got a " .. rarity.Name:upper() .. " " .. PetData.ById[id].Name .. "!", 3)
-	end
-	return uid
+	Remotes.PetResult:FireClient(player, results, rollerIndex or 0)
+	task.delay(REVEAL_TIME, function()
+		if autoEquip and player.Parent then
+			Pets.Refresh(player)
+		end
+		for _, result in results do
+			local rarity = PetData.GetRarity(result.Id)
+			if rarity.Order >= PetData.RarityByName.Legendary.Order then
+				Remotes.Announce:FireAllClients(player.DisplayName .. " got a " .. rarity.Name:upper() .. " " .. PetData.ById[result.Id].Name .. "!", 3)
+			end
+		end
+	end)
+	return #results
+end
+
+function Pets.Give(player, id, rollerIndex)
+	return Pets.GiveMany(player, { id }, rollerIndex) > 0
 end
 
 local emitters = {}
 
-local function roll(player, index)
+-- Rolls `count` pets at roller `index`. Returns "rolled", "busy", "full" or "poor".
+local function roll(player, index, count, quiet)
 	local roller = PetData.Rollers[index]
 	local data = PlayerData.Get(player)
 	if not data then
-		return
+		return "busy"
 	end
-	if os.clock() - (lastRoll[player] or 0) < 1.5 then
-		return -- still watching the last one
+	if os.clock() - (lastRoll[player] or 0) < REVEAL_TIME then
+		return "busy" -- still watching the last one
 	end
-	if #data.Pets >= PetData.MaxPets then
-		Remotes.Announce:FireClient(player, "Your pets are full (" .. PetData.MaxPets .. "/" .. PetData.MaxPets .. ")! Sell some at the Sell Station.", 3)
-		return
+	local space = PetData.MaxPets - #data.Pets
+	if space < count then
+		if not quiet then
+			local message = space <= 0 and ("Your pets are full (" .. PetData.MaxPets .. "/" .. PetData.MaxPets .. ")! Sell some at the Sell Station.")
+				or ("You only have room for " .. space .. " more pet" .. (space == 1 and "" or "s") .. ". Sell some at the Sell Station.")
+			Remotes.Announce:FireClient(player, message, 3)
+		end
+		return "full"
 	end
-	if not PlayerData.SpendCoins(player, roller.Cost) then
-		Remotes.Announce:FireClient(player, "Not enough coins! The " .. roller.Name .. " costs " .. formatNumber(roller.Cost) .. ".", 2)
-		return
+	local cost = roller.Cost * count
+	if not PlayerData.SpendCoins(player, cost) then
+		if not quiet then
+			Remotes.Announce:FireClient(player, "Not enough coins! " .. (count > 1 and (count .. " rolls") or ("The " .. roller.Name)) .. " costs " .. formatNumber(cost) .. ".", 2)
+		end
+		return "poor"
 	end
 	lastRoll[player] = os.clock()
-	local pet = PetData.Roll(rng, index)
-	Pets.Give(player, pet.Id, index)
+	local ids = {}
+	local best = nil
+	for _ = 1, count do
+		local pet = PetData.Roll(rng, index)
+		table.insert(ids, pet.Id)
+		if not best or PetData.GetRarity(pet.Id).Order > PetData.GetRarity(best).Order then
+			best = pet.Id
+		end
+	end
+	Pets.GiveMany(player, ids, index)
 	local emitter = emitters[index]
 	if emitter then
-		emitter.Color = ColorSequence.new(PetData.GetRarity(pet.Id).Color)
-		emitter:Emit(30)
+		task.delay(REVEAL_TIME - 0.6, function()
+			emitter.Color = ColorSequence.new(PetData.GetRarity(best).Color)
+			emitter:Emit(30)
+		end)
 	end
+	return "rolled"
+end
+
+-- Auto Roll (game pass): keeps rolling until you walk away, run out of coins or space,
+-- press T again, or a race starts
+local autoRolling = {} -- [player] = roller index
+local function startAutoRoll(player, index, base)
+	local roller = PetData.Rollers[index]
+	if autoRolling[player] == index then
+		autoRolling[player] = nil
+		Remotes.Toast:FireClient(player, "Auto Roll stopped.", Color3.fromRGB(200, 200, 210))
+		return
+	end
+	autoRolling[player] = index
+	Remotes.Toast:FireClient(player, "Auto Roll ON at the " .. roller.Name .. ". Press T again or walk away to stop.", Color3.fromRGB(140, 200, 255))
+	task.spawn(function()
+		while autoRolling[player] == index and player.Parent do
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if not root or (root.Position - base.Position).Magnitude > 16 or workspace:GetAttribute("RaceActive") then
+				autoRolling[player] = nil
+				Remotes.Toast:FireClient(player, "Auto Roll stopped.", Color3.fromRGB(200, 200, 210))
+				break
+			end
+			local result = roll(player, index, 1, true)
+			if result == "poor" or result == "full" then
+				autoRolling[player] = nil
+				Remotes.Announce:FireClient(player, result == "full" and "Auto Roll stopped: your pets are full! Sell some at the Sell Station." or ("Auto Roll stopped: not enough coins for the " .. roller.Name .. "."), 2.5)
+				break
+			end
+			task.wait(0.3)
+		end
+	end)
 end
 
 local function part(parent, props)
@@ -301,7 +382,7 @@ local function buildRoller(index, origin)
 		CanCollide = false,
 	})
 	-- show off 3 of its pets inside: the rarest it can give
-	local shown = index == 1 and { "GemFox", "CaveBat", "GoldenMoleKing" } or { "CosmicDragon", "CrystalWolf", "PrismUnicorn" }
+	local shown = roller.Display
 	for i, id in shown do
 		local angle = (i / #shown) * math.pi * 2 + math.pi / 2
 		local outward = Vector3.new(math.cos(angle), 0, math.sin(angle))
@@ -386,7 +467,41 @@ local function buildRoller(index, origin)
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 	prompt.Parent = base
 	prompt.Triggered:Connect(function(player)
-		roll(player, index)
+		roll(player, index, 1)
+	end)
+
+	-- Roll 3 at once (R, or D-pad up on a controller)
+	local prompt3 = Instance.new("ProximityPrompt")
+	prompt3.ActionText = "Roll x3 (" .. formatNumber(roller.Cost * 3) .. " coins)"
+	prompt3.ObjectText = roller.Name
+	prompt3.HoldDuration = 0
+	prompt3.MaxActivationDistance = 10
+	prompt3.RequiresLineOfSight = false
+	prompt3.KeyboardKeyCode = Enum.KeyCode.R
+	prompt3.GamepadKeyCode = Enum.KeyCode.DPadUp
+	prompt3.UIOffset = Vector2.new(0, 80) -- just below the normal Roll prompt
+	prompt3.Parent = base
+	prompt3.Triggered:Connect(function(player)
+		roll(player, index, 3)
+	end)
+
+	-- Auto Roll (T, or Y on a controller): on/off if you own the pass, otherwise offers to buy it
+	local autoPrompt = Instance.new("ProximityPrompt")
+	autoPrompt.ActionText = "Auto Roll"
+	autoPrompt.ObjectText = roller.Name
+	autoPrompt.HoldDuration = 0
+	autoPrompt.MaxActivationDistance = 10
+	autoPrompt.RequiresLineOfSight = false
+	autoPrompt.KeyboardKeyCode = Enum.KeyCode.T
+	autoPrompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	autoPrompt.UIOffset = Vector2.new(0, 160)
+	autoPrompt.Parent = base
+	autoPrompt.Triggered:Connect(function(player)
+		if player:GetAttribute("AutoRoll") then
+			startAutoRoll(player, index, base)
+		else
+			Shop.Prompt(player, "AutoRoll")
+		end
 	end)
 
 	local emitter = Instance.new("ParticleEmitter")
@@ -418,6 +533,7 @@ function Pets.Start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		lastRoll[player] = nil
+		autoRolling[player] = nil
 	end)
 end
 
