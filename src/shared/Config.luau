@@ -147,6 +147,20 @@ return {
 	ExtraSlotBonus = 1.25, -- Golden Mine Slot mines this much faster than a normal slot
 	StarterBundle = { Coins = 5000, FreeRolls = 3, Roller = 2 }, -- what the Starter Bundle gives (once)
 
+	-- Daily rewards: claim one a day. Claim on back-to-back days to move along the streak;
+	-- miss a day and it starts over at day 1. After day 7 it loops back to day 1.
+	-- Coins = at least this many, or IncomeSeconds worth of your mining if that's more.
+	-- FreeRoll = a free roll from that roller (1 = Rock, 2 = Shiny, 3 = Crystal, 4 = Cosmic).
+	DailyRewards = {
+		{ Coins = 500, IncomeSeconds = 300 },
+		{ Coins = 1000, IncomeSeconds = 600 },
+		{ FreeRoll = 2 },
+		{ Coins = 3000, IncomeSeconds = 1800 },
+		{ FreeRoll = 3 },
+		{ Coins = 10000, IncomeSeconds = 3600 },
+		{ FreeRoll = 4, Coins = 20000, IncomeSeconds = 7200 },
+	},
+
 	-- Coin packs (Developer Products: can be bought again and again). Create each one on the Roblox website
 	-- (Creator Hub > your game > Monetization > Developer Products) and paste its ID here.
 	-- A pack gives Minutes worth of your current mining income, or Min coins if that's more,
@@ -164,7 +178,7 @@ return {
 	OfflineEarnings = { Rate = 0.5, MaxHours = 8 },
 
 	-- Friend boost: +PerFriend % coins for each friend in the same server, up to Max %
-	FriendBoost = { PerFriend = 10, Max = 50 },
+	FriendBoost = { PerFriend = 5, Max = 50 },
 
 	-- Music: Roblox audio IDs, played in order on repeat. Leave empty for no music.
 	-- Find calm tracks in Studio: Toolbox > Audio, search "calm" or "peaceful".

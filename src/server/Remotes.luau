@@ -27,6 +27,8 @@ local Remotes = {
 	OpenSell = make("RemoteEvent", "OpenSell"), -- server -> player: open the Sell Station screen
 	SellRock = make("RemoteFunction", "SellRock"), -- player -> server: sell some of this rock
 	SellAll = make("RemoteFunction", "SellAll"), -- player -> server: sell every rock (not the ones mining)
+	GetDaily = make("RemoteFunction", "GetDaily"), -- player -> server: my daily reward streak
+	ClaimDaily = make("RemoteFunction", "ClaimDaily"), -- player -> server: claim today's reward
 	Toast = make("RemoteEvent", "Toast"), -- server -> player: small message near the bottom (e.g. "+45 coins")
 }
 

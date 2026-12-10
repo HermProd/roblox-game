@@ -143,6 +143,7 @@ local function save(player)
 			LastOnline = os.time(), -- for offline earnings
 			StarterClaimed = data.StarterClaimed, -- got the Starter Bundle's coins and rolls
 			Receipts = data.Receipts, -- coin pack purchases already given (so none is given twice)
+			Daily = data.Daily, -- daily reward streak
 		})
 	end)
 	if not ok then
@@ -178,6 +179,9 @@ function PlayerData.Load(player)
 	data.Wins = tonumber(data.Wins) or 0
 	if type(data.Rocks) ~= "table" then
 		data.Rocks = {}
+	end
+	if type(data.Daily) ~= "table" then
+		data.Daily = { Streak = 0, LastDay = -1 } -- LastDay = the day number they last claimed on
 	end
 	if type(data.Receipts) ~= "table" then
 		data.Receipts = {}
