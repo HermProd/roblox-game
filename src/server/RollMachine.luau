@@ -155,6 +155,28 @@ local function buildRoller(roller, origin, index)
 	-- Name and price
 	local sign = RockModel.AddLabel(base, roller.Name:upper() .. "\n" .. formatNumber(roller.Cost) .. " coins", roller.Color:Lerp(Color3.new(1, 1, 1), 0.3), 12.5)
 	sign.Size = UDim2.fromOffset(240, 64)
+	sign.AlwaysOnTop = true -- never hidden behind the dome, trees or other machines
+	sign.LightInfluence = 0
+	sign.MaxDistance = 200
+
+	-- The name is also printed on the front of the machine (the side facing the fountain)
+	local plate = Instance.new("SurfaceGui")
+	plate.Name = "NamePlate"
+	plate.Face = Enum.NormalId.Back -- +Z, the front
+	plate.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	plate.PixelsPerStud = 40
+	plate.LightInfluence = 0
+	local plateText = Instance.new("TextLabel")
+	plateText.BackgroundTransparency = 1
+	plateText.Size = UDim2.fromScale(0.9, 0.5)
+	plateText.Position = UDim2.fromScale(0.05, 0.2)
+	plateText.Font = Enum.Font.FredokaOne
+	plateText.TextScaled = true
+	plateText.Text = roller.Name:upper()
+	plateText.TextColor3 = roller.Color
+	plateText.TextStrokeTransparency = 0
+	plateText.Parent = plate
+	plate.Parent = base
 
 	-- Odds, on a raised sign on a post beside the machine, facing spawn.
 	-- Each line is its own label so none of them get squeezed or cut off.
