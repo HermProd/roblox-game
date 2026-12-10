@@ -338,7 +338,7 @@ function Map.Build(track)
 	grass.Name = "GrassGround"
 	grass.Anchored = true
 	grass.Size = Vector3.new(900, 1, 900)
-	grass.CFrame = CFrame.new(HUB.X, -0.45, HUB.Z)
+	grass.CFrame = CFrame.new(HUB.X, -0.35, HUB.Z) -- top just above the terrain so the grass terrain never pokes through
 	grass.Color = Color3.fromRGB(95, 225, 60)
 	grass.Material = Enum.Material.Plastic
 	grass.BottomSurface = Enum.SurfaceType.Smooth
