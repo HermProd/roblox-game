@@ -1,5 +1,6 @@
 -- Loads, saves and changes each player's coins, rocks and race wins.
 local DataStoreService = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -431,6 +432,9 @@ function PlayerData.GrantPurchase(player, receiptId, coins)
 	updateStats(player, data)
 	if save(player) then
 		return true
+	end
+	if not canSave[player] and RunService:IsStudio() then
+		return true -- a Studio test with saving off: give the coins anyway so you can try it
 	end
 	-- couldn't save: undo, and Roblox will try again later
 	data.Coins -= coins
