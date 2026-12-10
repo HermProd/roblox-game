@@ -130,31 +130,6 @@ function RockData.GetDisplayName(key)
 	return mutation and (mutation.Name .. " " .. rock.Name) or rock.Name
 end
 
--- Which rocks earn coins: only your best `slots` rocks count.
--- Returns total income and a table of { [key] = how many of that key are earning }.
-function RockData.GetEarning(rocks, slots)
-	local units = {}
-	for key, count in rocks do
-		local income = RockData.GetIncome(key)
-		if income > 0 then
-			for _ = 1, math.min(count, slots) do
-				table.insert(units, { key = key, income = income })
-			end
-		end
-	end
-	table.sort(units, function(a, b)
-		return a.income > b.income
-	end)
-
-	local total, earning = 0, {}
-	for i = 1, math.min(slots, #units) do
-		local unit = units[i]
-		total += unit.income
-		earning[unit.key] = (earning[unit.key] or 0) + 1
-	end
-	return total, earning
-end
-
 -- Rock Index: the variants shown as tabs, in order
 RockData.IndexVariants = { "Normal", "Golden", "Rainbow" }
 

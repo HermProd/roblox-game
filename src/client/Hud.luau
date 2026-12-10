@@ -121,7 +121,7 @@ function Hud.Start()
 	text({
 		Position = UDim2.fromOffset(16, 42),
 		Size = UDim2.new(1, -80, 0, 18),
-		Text = "Your best " .. Config.EarningSlots .. " rocks earn coins",
+		Text = "Rocks only earn coins while mining on your plot",
 		TextColor3 = GOLD,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = collection,
@@ -230,7 +230,6 @@ function Hud.Start()
 			end
 		end
 
-		local _, earning = RockData.GetEarning(inventory, Config.EarningSlots)
 		local owned = {}
 		for key, count in inventory do
 			local rock, mutation = RockData.Parse(key)
@@ -242,7 +241,6 @@ function Hud.Start()
 					rarity = RockData.GetRarity(key),
 					income = RockData.GetIncome(key),
 					count = count,
-					earning = earning[key] or 0,
 				})
 			end
 		end
@@ -289,8 +287,8 @@ function Hud.Start()
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.new(1, -10, 0, 32),
 				Size = UDim2.fromOffset(90, 20),
-				Text = entry.earning > 0 and ("+" .. formatNumber(entry.income * entry.earning) .. "/s") or "not earning",
-				TextColor3 = entry.earning > 0 and GOLD or Color3.fromRGB(170, 165, 190),
+				Text = formatNumber(entry.income) .. "/s mining",
+				TextColor3 = GOLD,
 				TextXAlignment = Enum.TextXAlignment.Right,
 				Parent = row,
 			})

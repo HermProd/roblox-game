@@ -2,7 +2,7 @@
 --  * Only the prompts on YOUR plot show up (so you don't see buttons on other people's plots).
 --  * The rock picker that opens when you use an empty mine slot.
 --  * Rocks in mine slots hop up and slam down, puffing gold dust (faster with more Drill Speed).
---  * The "Plot" button teleports you to your plot, and back to spawn.
+--  * The "My Plot" button teleports you to your plot, and "Go to Rollers" back to the middle.
 local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
@@ -19,7 +19,7 @@ local FONT, WHITE, GOLD = UIKit.FONT, UIKit.WHITE, UIKit.GOLD
 local PlotClient = {}
 
 local player = Players.LocalPlayer
-local SPAWN = Vector3.new(0, 5, 12)
+local ROLLERS = Vector3.new(0, 5, 14) -- in front of the rollers, in the middle of the map
 
 local function findMyPlot()
 	local folder = workspace:FindFirstChild("Plots")
@@ -258,7 +258,7 @@ function PlotClient.Start()
 
 	task.spawn(function()
 		while true do
-			button.Text = nearMyPlot() and "Go to Spawn" or "My Plot"
+			button.Text = nearMyPlot() and "Go to Rollers" or "My Plot"
 			task.wait(0.5)
 		end
 	end)
@@ -272,7 +272,7 @@ function PlotClient.Start()
 			return
 		end
 		if nearMyPlot() then
-			character:PivotTo(CFrame.new(SPAWN))
+			character:PivotTo(CFrame.lookAt(ROLLERS, ROLLERS + Vector3.new(0, 0, -1)))
 			return
 		end
 		local plot = findMyPlot()

@@ -26,16 +26,45 @@ local function newData()
 	return { Coins = Config.StartingCoins, Wins = 0, Rocks = {}, Discovered = {} }
 end
 
-local function getIncome(data)
-	local total = RockData.GetEarning(data.Rocks, Config.EarningSlots)
+-- How much more everything mines: Rock Index bonus, and x2 with Double Coins
+local function getMultiplier(player, data)
 	local bonus = RockData.GetIndexBonus(data.Discovered, Config.IndexBonusPerRow)
-	return math.floor(total * (1 + bonus / 100))
+	local doubled = player:GetAttribute("DoubleCoins") and 2 or 1
+	return (1 + bonus / 100) * doubled
+end
+
+-- Coins per second one rock makes in a mine slot (rocks only earn while mining)
+local function mineRate(player, data, key)
+	local speed = 1 + (data.Plot.SpeedLevel - 1) * Config.Plots.SpeedPerLevel
+	return RockData.GetIncome(key) * speed * getMultiplier(player, data)
+end
+
+-- Total coins per second from all your mine slots
+local function getIncome(player, data)
+	local total = 0
+	for _, key in data.Plot.Slots do
+		if key ~= "" then
+			total += mineRate(player, data, key)
+		end
+	end
+	return total
+end
+
+-- Every rock you own: in your inventory plus the ones mining on your plot
+local function allRocks(data)
+	local all = table.clone(data.Rocks)
+	for _, key in data.Plot.Slots do
+		if key ~= "" then
+			all[key] = (all[key] or 0) + 1
+		end
+	end
+	return all
 end
 
 -- The rock that earns the most (this one follows you around and races for you)
 local function getBestRock(data)
 	local bestKey, bestIncome = nil, 0
-	for key, count in data.Rocks do
+	for key, count in allRocks(data) do
 		local income = RockData.GetIncome(key)
 		if count > 0 and income > bestIncome then
 			bestKey, bestIncome = key, income
@@ -47,7 +76,7 @@ end
 -- Your 3 best-earning rocks (copies count), best first. These follow you around as pets.
 local function getTopRocks(data, howMany)
 	local list = {}
-	for key, count in data.Rocks do
+	for key, count in allRocks(data) do
 		for _ = 1, math.min(count, howMany) do
 			table.insert(list, key)
 		end
@@ -75,8 +104,7 @@ local function updateStats(player, data)
 end
 
 local function updateRocks(player, data)
-	local multiplier = player:GetAttribute("DoubleCoins") and 2 or 1 -- from the shop's game pass
-	player:SetAttribute("Income", getIncome(data) * multiplier)
+	player:SetAttribute("Income", getIncome(player, data)) -- shown on screen as "+X / sec"
 	player:SetAttribute("BestRock", getBestRock(data))
 	player:SetAttribute("PetRocks", table.concat(getTopRocks(data, 3), ","))
 	Remotes.InventoryUpdate:FireClient(player, data.Rocks, data.Discovered)
@@ -309,6 +337,12 @@ function PlayerData.ReturnRock(player, key)
 	updateRocks(player, data)
 end
 
+-- Coins per second this rock would make in one of the player's mine slots
+function PlayerData.MineRate(player, key)
+	local data = profiles[player]
+	return data and mineRate(player, data, key) or 0
+end
+
 -- Your plot's saved info: { Slots, Unlocked, SpeedLevel, Stored }
 function PlayerData.GetPlot(player)
 	local data = profiles[player]
@@ -325,15 +359,6 @@ function PlayerData.AddWin(player)
 end
 
 -- Called once a second: every rock earns its coins.
-function PlayerData.PayIncome()
-	for player, data in profiles do
-		local income = player:GetAttribute("Income") or 0
-		if income > 0 then
-			data.Coins += income
-			updateStats(player, data)
-		end
-	end
-end
 
 function PlayerData.Save(player)
 	save(player)

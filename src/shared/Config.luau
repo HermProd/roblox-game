@@ -3,10 +3,7 @@ return {
 	GameName = "Roll a Rock",
 
 	-- Coins
-	StartingCoins = 50,
-
-	-- Only your best rocks earn coins. This keeps progress from speeding up out of control.
-	EarningSlots = 8,
+	StartingCoins = 100, -- enough for 2 rolls at the Rock Roller
 
 	-- Rock Rollers, cheapest first. Weights are the % chance of each rarity (leave a rarity out for 0%).
 	Rollers = {
@@ -64,12 +61,12 @@ return {
 		FadeTime = 5, -- seconds for the sky to go dark / light again
 	},
 
-	-- Plots: every player gets their own plot with mine slots. Put a rock in a slot and it
-	-- mines coins nonstop (its coins/sec x the drill speed). Walk onto the Collect pad to grab them.
-	-- Rocks in mine slots aren't in your inventory, so they don't take up your earning slots.
+	-- Plots: every player gets their own plot (and spawns there). Rocks ONLY earn coins while
+	-- they're mining in a mine slot: its coins/sec x the drill speed. Walk onto the Collect pad
+	-- to grab the coins. The first slot is free; each one after that costs more.
 	Plots = {
 		Count = 8, -- how many plots are on the map (set the game's Max Players to this)
-		SlotUnlockCosts = { 0, 1000, 10000, 100000, 1000000, 10000000 }, -- slot 1 is free
+		SlotUnlockCosts = { 0, 150, 600, 2500, 10000, 40000, 150000, 600000, 2500000, 10000000 }, -- slot 1 is free
 		SpeedPerLevel = 0.25, -- each Drill Speed level mines 25% more
 		MaxSpeedLevel = 30,
 		SpeedBaseCost = 500, -- cost of the first Drill Speed upgrade

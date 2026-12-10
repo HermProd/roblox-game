@@ -12,8 +12,13 @@ local M = Enum.Material
 local MIN_X, MAX_X = -320, 320
 local MIN_Z, MAX_Z = -380, 440
 
-local LAKE_CENTER = Vector3.new(-190, 0, 120)
-local LAKE_SIZE = Vector3.new(140, 0, 180)
+local LAKE_CENTER = Vector3.new(-235, 0, 150)
+local LAKE_SIZE = Vector3.new(120, 0, 160)
+
+-- The middle of the map: rollers and Mutation Station, with the player plots in a ring around it
+-- (plots are built by server/Plots.luau; this must match Plots.Hub)
+local HUB = Vector3.new(0, 0, -20)
+local PLOT_RING_OUTER = 170 -- keep trees and scenery inside this distance clear
 
 local rng = Random.new(7) -- same map every time
 
@@ -22,15 +27,16 @@ local LAKE_RADIUS = LAKE_SIZE.X / 2
 local LAKE_HALF_LENGTH = (LAKE_SIZE.Z - LAKE_SIZE.X) / 2
 
 -- A river runs from the southern mountains down into the lake
-local RIVER = { Vector3.new(-110, 0, 475), Vector3.new(-120, 0, 380), Vector3.new(-150, 0, 300), Vector3.new(-180, 0, 200) }
+local RIVER = { Vector3.new(-110, 0, 475), Vector3.new(-120, 0, 380), Vector3.new(-160, 0, 300), Vector3.new(-215, 0, 215) }
 local RIVER_WIDTH = 16
 
 local CRYSTAL_GROVE = Vector3.new(-180, 0, -280)
 local ROCK_ARCH = Vector3.new(-240, 0, -40)
 local AUTUMN_GROVE = { MinX = 180, MaxX = 280, MinZ = 240, MaxZ = 400 }
 local FAIRY_RING = Vector3.new(40, 0, 300)
--- Player plots go here (built by server/Plots.luau), so keep scenery out
-local PLOT_AREA = { MinX = 85, MaxX = 231, MinZ = -200, MaxZ = 78 }
+local function fromHub(x, z)
+	return Vector2.new(x - HUB.X, z - HUB.Z).Magnitude
+end
 
 local function distanceToSegment(p, a, b)
 	local ab = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
@@ -117,8 +123,8 @@ local function isClear(x, z, hillX)
 	if x < MIN_X or x > MAX_X or z < MIN_Z or z > MAX_Z then
 		return false
 	end
-	if Vector2.new(x, z).Magnitude < 75 then
-		return false -- spawn plaza and rollers
+	if fromHub(x, z) < PLOT_RING_OUTER then
+		return false -- rollers, Mutation Station and the ring of player plots
 	end
 	if math.abs(x - hillX) < 125 then
 		return false -- race hill
@@ -135,9 +141,6 @@ local function isClear(x, z, hillX)
 	end
 	if x > AUTUMN_GROVE.MinX - 5 and x < AUTUMN_GROVE.MaxX + 5 and z > AUTUMN_GROVE.MinZ - 5 and z < AUTUMN_GROVE.MaxZ + 5 then
 		return false
-	end
-	if x > PLOT_AREA.MinX and x < PLOT_AREA.MaxX and z > PLOT_AREA.MinZ and z < PLOT_AREA.MaxZ then
-		return false -- player plots
 	end
 	return true
 end
@@ -603,7 +606,7 @@ function Map.RandomSpot(ignore)
 	for _ = 1, 30 do
 		local x = spotRng:NextNumber(MIN_X + 20, MAX_X - 20)
 		local z = spotRng:NextNumber(MIN_Z + 20, MAX_Z - 20)
-		local fromPlaza = Vector2.new(x, z + 10).Magnitude
+		local fromPlaza = fromHub(x, z)
 		local nearSpawn = fromPlaza > 64 and fromPlaza < 150 and math.abs(x - hillX) >= 125
 		if isClear(x, z, hillX) or nearSpawn then
 			local hit = workspace:Raycast(Vector3.new(x, 150, z), Vector3.new(0, -300, 0), params)
@@ -630,7 +633,15 @@ function Map.Build(track)
 	Terrain:FillBlock(CFrame.new(0, -6, 30), Vector3.new(900, 12, 1050), M.Grass)
 
 	-- Spawn plaza
-	Terrain:FillCylinder(CFrame.new(0, -1, -10), 2, 55, M.Cobblestone)
+	Terrain:FillCylinder(CFrame.new(HUB.X, -1, HUB.Z), 2, 58, M.Cobblestone)
+
+	-- Move the default spawn point (if there is one) out of the middle; players get sent
+	-- to their own plot when they spawn anyway (server/Plots.luau)
+	for _, spawnPoint in workspace:GetDescendants() do
+		if spawnPoint:IsA("SpawnLocation") then
+			spawnPoint.CFrame = CFrame.new(HUB + Vector3.new(0, 0.5, 45))
+		end
+	end
 
 	-- Lake with a sandy beach
 	-- (a long rounded oval, built from circles, so there are no square corners)
@@ -641,9 +652,25 @@ function Map.Build(track)
 		Terrain:FillCylinder(CFrame.new(LAKE_CENTER.X, -4.5, LAKE_CENTER.Z + dz), 8, LAKE_RADIUS, M.Water)
 	end
 
-	-- Paths: spawn to the lake, and spawn to the autumn grove
-	path(Vector3.new(-40, 0, 20), Vector3.new(LAKE_CENTER.X + LAKE_SIZE.X / 2 + 10, 0, LAKE_CENTER.Z - 20), 12)
-	path(Vector3.new(30, 0, 40), Vector3.new(AUTUMN_GROVE.MinX + 10, 0, AUTUMN_GROVE.MinZ - 10), 12)
+	-- Paths from the middle out through gaps between the plots: to the lake, and to the autumn grove
+	local function gapPoint(degrees, distance)
+		local angle = math.rad(degrees)
+		return HUB + Vector3.new(math.cos(angle), 0, math.sin(angle)) * distance
+	end
+	local lakeNorth = Vector3.new(LAKE_CENTER.X, 0, LAKE_CENTER.Z - (LAKE_SIZE.Z - LAKE_SIZE.X) / 2)
+	local lakeTurn = gapPoint(135, 180)
+	local lakeShore = lakeNorth + (lakeTurn - lakeNorth).Unit * (LAKE_SIZE.X / 2 + 14)
+	local groveTurn = gapPoint(45, 180)
+	local groveEnd = Vector3.new(AUTUMN_GROVE.MinX + 10, 0, AUTUMN_GROVE.MinZ - 10)
+	local paths = {
+		{ gapPoint(135, 56), lakeTurn, false },
+		{ lakeTurn, lakeShore, true },
+		{ gapPoint(45, 56), groveTurn, false },
+		{ groveTurn, groveEnd, true },
+	}
+	for _, segment in paths do
+		path(segment[1], segment[2], 10)
+	end
 
 	-- Mountain under the race hill
 	buildMountainUnderHill(track)
@@ -713,9 +740,7 @@ function Map.Build(track)
 
 	-- Flower patches (allowed closer to spawn than trees)
 	scatter(52, 26, function(x, z)
-		local nearPlaza = Vector2.new(x, z + 10).Magnitude < 62
-		local onPlots = x > PLOT_AREA.MinX and x < PLOT_AREA.MaxX and z > PLOT_AREA.MinZ and z < PLOT_AREA.MaxZ
-		if not nearPlaza and not onPlots and (isClear(x, z, raceX) or Vector2.new(x, z).Magnitude < 120) then
+		if isClear(x, z, raceX) then
 			buildFlowerPatch(scenery, Vector3.new(x, groundAt(x, z), z))
 		end
 	end)
@@ -745,9 +770,12 @@ function Map.Build(track)
 	end
 	buildMushroom(scenery, Vector3.new(FAIRY_RING.X, groundAt(FAIRY_RING.X, FAIRY_RING.Z) - 0.3, FAIRY_RING.Z), 3)
 
-	-- Fences along the paths
-	fenceAlong(scenery, Vector3.new(-40, 0, 20), Vector3.new(LAKE_CENTER.X + LAKE_SIZE.X / 2 + 10, 0, LAKE_CENTER.Z - 20), 12)
-	fenceAlong(scenery, Vector3.new(30, 0, 40), Vector3.new(AUTUMN_GROVE.MinX + 10, 0, AUTUMN_GROVE.MinZ - 10), 12)
+	-- Fences along the paths outside the plot ring (between the plots there isn't room)
+	for _, segment in paths do
+		if segment[3] then
+			fenceAlong(scenery, segment[1], segment[2], 10)
+		end
+	end
 
 	-- Clouds
 	buildClouds(scenery)
@@ -756,7 +784,7 @@ function Map.Build(track)
 	for i = 0, 23 do
 		if i % 3 ~= 0 then -- every third spot is left open
 			local angle = (i / 24) * math.pi * 2
-			buildBush(scenery, Vector3.new(math.cos(angle) * 60, 0, -10 + math.sin(angle) * 60))
+			buildBush(scenery, HUB + Vector3.new(math.cos(angle) * 63, 0, math.sin(angle) * 63))
 		end
 	end
 

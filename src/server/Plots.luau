@@ -2,7 +2,7 @@
 --  * Put a rock in a mine slot and it mines coins nonstop: its coins/sec x the Drill Speed.
 --  * Coins pile up in the plot. Walk onto the glowing Collect pad to grab them.
 --  * Unlock more slots and upgrade Drill Speed with coins.
--- Rocks in mine slots are taken out of your inventory (so they don't use earning slots).
+-- Rocks ONLY earn coins while they're mining. You spawn at your own plot.
 -- Settings are in Config.Plots. The mining animation is on players' screens (client/PlotClient.luau).
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -20,20 +20,25 @@ local settings = Config.Plots
 local SLOT_COUNT = #settings.SlotUnlockCosts
 local PLOT_SIZE = 56
 
--- Where the plots are: two columns east of spawn. The entrance of each plot faces spawn (west).
-Plots.Area = { MinX = 90, MaxX = 226, MinZ = -195, MaxZ = 73 } -- the map keeps trees out of here
+-- Where the plots are: a ring around the rollers and Mutation Station in the middle,
+-- each plot's entrance facing the middle.
+Plots.Hub = Vector3.new(0, 0, -20)
+local RING_RADIUS = 118
 local PLOT_SPOTS = {}
-for row, z in { -160, -94, -28, 38 } do
-	for column, x in { 125, 191 } do
-		table.insert(PLOT_SPOTS, { position = Vector3.new(x, 0, z), number = (row - 1) * 2 + column })
-	end
+for i = 1, 8 do
+	local angle = math.rad(22.5 + (i - 1) * 45)
+	local position = Plots.Hub + Vector3.new(math.cos(angle) * RING_RADIUS, 0, math.sin(angle) * RING_RADIUS)
+	-- the plot's front (-Z) looks at the hub
+	table.insert(PLOT_SPOTS, { cframe = CFrame.lookAt(position, Plots.Hub), number = i })
 end
 
--- Mine slots on the plot, relative to its center
-local SLOT_SPOTS = {
-	Vector3.new(2, 0, -16), Vector3.new(2, 0, 0), Vector3.new(2, 0, 16),
-	Vector3.new(18, 0, -16), Vector3.new(18, 0, 0), Vector3.new(18, 0, 16),
-}
+-- Mine slots on the plot (relative to it: -Z is the entrance side). Front row first.
+local SLOT_SPOTS = {}
+for _, z in { 6, 19 } do
+	for _, x in { -20, -10, 0, 10, 20 } do
+		table.insert(SLOT_SPOTS, Vector3.new(x, 0, z))
+	end
+end
 
 local PLOT_COLORS = {
 	Color3.fromRGB(255, 120, 120), Color3.fromRGB(255, 180, 80), Color3.fromRGB(255, 225, 90), Color3.fromRGB(120, 220, 120),
@@ -115,10 +120,9 @@ function Plots.UpgradeCost(level)
 	return math.floor(settings.SpeedBaseCost * settings.SpeedCostGrowth ^ (level - 1))
 end
 
--- Coins per second one rock makes in a mine slot
-local function mineRate(player, key, plotData)
-	local doubled = player:GetAttribute("DoubleCoins") and 2 or 1
-	return RockData.GetIncome(key) * Plots.SpeedMultiplier(plotData.SpeedLevel) * doubled
+-- Coins per second one rock makes in a mine slot (speed, Rock Index bonus and Double Coins included)
+local function mineRate(player, key)
+	return PlayerData.MineRate(player, key)
 end
 
 ---------------------------------------------------------------- Showing a plot's state
@@ -152,7 +156,7 @@ local function refreshSlot(plot, index)
 		slot.prompt.ActionText = "Put a rock in"
 		slot.pedestal.Color = Color3.fromRGB(170, 160, 150)
 	else
-		local rate = mineRate(player, key, plotData)
+		local rate = mineRate(player, key)
 		slot.label.Text = "MINING\n+" .. formatNumber(rate) .. "/sec"
 		slot.label.TextColor3 = Color3.fromRGB(140, 255, 150)
 		slot.prompt.ActionText = "Take " .. RockData.GetDisplayName(key) .. " back"
@@ -163,7 +167,7 @@ local function refreshSlot(plot, index)
 		rock.CanCollide = false
 		rock.CanQuery = false
 		local top = slot.pedestal.Position + Vector3.new(0, slot.pedestal.Size.Y / 2 + 1.4, 0)
-		rock.CFrame = CFrame.lookAt(top, top + Vector3.new(-1, 0, 0)) -- facing the plot's entrance
+		rock.CFrame = CFrame.lookAt(top, top + plot.cframe.LookVector) -- facing the plot's entrance
 		rock:SetAttribute("BaseY", top.Y)
 		rock:SetAttribute("CycleTime", 1.6 / Plots.SpeedMultiplier(plotData.SpeedLevel))
 		-- dust puff when it hits the ground (players' screens make it hop and puff)
@@ -214,7 +218,7 @@ local function refreshStored(plot)
 	local total = 0
 	for _, key in plotData.Slots do
 		if key ~= "" then
-			total += mineRate(plot.owner, key, plotData)
+			total += mineRate(plot.owner, key)
 		end
 	end
 	plot.storedLabel.Text = "COLLECT\n" .. formatNumber(plotData.Stored) .. " coins\n+" .. formatNumber(total) .. "/sec"
@@ -270,7 +274,7 @@ local function onSlotPrompt(plot, index, player)
 		Remotes.OpenSlotPicker:FireClient(player, index)
 	else
 		plotData.Slots[index] = ""
-		PlayerData.ReturnRock(player, key)
+		PlayerData.ReturnRock(player, key) -- also updates their coins/sec
 		Remotes.Toast:FireClient(player, RockData.GetDisplayName(key) .. " is back in your rocks", Color3.new(1, 1, 1))
 		refreshSlot(plot, index)
 		refreshStored(plot)
@@ -291,6 +295,7 @@ local function onUpgradePrompt(plot, player)
 		return
 	end
 	plotData.SpeedLevel += 1
+	PlayerData.RefreshIncome(player)
 	Remotes.Toast:FireClient(player, "Drill Speed is now level " .. plotData.SpeedLevel .. "!", Color3.fromRGB(255, 210, 70))
 	refreshAll(plot)
 end
@@ -310,6 +315,7 @@ Remotes.PlotPlace.OnServerInvoke = function(player, index, key)
 		return false
 	end
 	plotData.Slots[index] = key
+	PlayerData.RefreshIncome(player)
 	refreshSlot(plot, index)
 	refreshStored(plot)
 	return true
@@ -318,53 +324,54 @@ end
 ---------------------------------------------------------------- Building
 
 local function buildPlot(spot)
-	local center = spot.position
+	local cf = spot.cframe -- -Z = entrance (toward the middle)
 	local color = PLOT_COLORS[spot.number]
 	local model = Instance.new("Model")
 	model.Name = "Plot" .. spot.number
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	model:SetAttribute("PlotIndex", spot.number)
 	model:SetAttribute("OwnerUserId", 0)
-	model:SetAttribute("Entrance", center + Vector3.new(-PLOT_SIZE / 2 + 4, 4, 0))
+	model:SetAttribute("Entrance", (cf * CFrame.new(0, 4, -PLOT_SIZE / 2 + 5)).Position)
+	model:SetAttribute("Hub", Plots.Hub)
 
-	local plot = { model = model, number = spot.number, center = center, owner = nil, slots = {}, signLabels = {} }
+	local plot = { model = model, number = spot.number, cframe = cf, owner = nil, slots = {}, signLabels = {} }
 
-	part(model, { Name = "Floor", Size = Vector3.new(PLOT_SIZE, 1, PLOT_SIZE), Position = center + Vector3.new(0, 0, 0), Color = Color3.fromRGB(130, 205, 100) })
+	part(model, { Name = "Floor", Size = Vector3.new(PLOT_SIZE, 1, PLOT_SIZE), CFrame = cf, Color = Color3.fromRGB(130, 205, 100) })
 	-- colored border lines on the floor
-	for _, edge in { { 0, PLOT_SIZE / 2 - 0.5, PLOT_SIZE, 1 }, { 0, -PLOT_SIZE / 2 + 0.5, PLOT_SIZE, 1 } } do
-		part(model, { Name = "Border", Size = Vector3.new(edge[3], 0.2, edge[4]), Position = center + Vector3.new(edge[1], 0.55, edge[2]), Color = color, Material = Enum.Material.Neon, CanCollide = false })
+	for _, z in { PLOT_SIZE / 2 - 0.5, -PLOT_SIZE / 2 + 0.5 } do
+		part(model, { Name = "Border", Size = Vector3.new(PLOT_SIZE, 0.2, 1), CFrame = cf * CFrame.new(0, 0.55, z), Color = color, Material = Enum.Material.Neon, CanCollide = false })
 	end
 	for _, x in { PLOT_SIZE / 2 - 0.5, -PLOT_SIZE / 2 + 0.5 } do
-		part(model, { Name = "Border", Size = Vector3.new(1, 0.2, PLOT_SIZE), Position = center + Vector3.new(x, 0.55, 0), Color = color, Material = Enum.Material.Neon, CanCollide = false })
+		part(model, { Name = "Border", Size = Vector3.new(1, 0.2, PLOT_SIZE), CFrame = cf * CFrame.new(x, 0.55, 0), Color = color, Material = Enum.Material.Neon, CanCollide = false })
 	end
 
-	-- Owner sign at the entrance, facing spawn
-	local signSpot = center + Vector3.new(-PLOT_SIZE / 2 + 1, 0, 0)
+	-- Owner sign at the entrance, facing the middle
+	local signSpot = cf * CFrame.new(0, 0, -PLOT_SIZE / 2 + 1)
 	for _, side in { -1, 1 } do
-		part(model, { Name = "SignPost", Size = Vector3.new(0.6, 9, 0.6), Position = signSpot + Vector3.new(0, 4.5, side * 6.5), Color = Color3.fromRGB(150, 105, 70) })
+		part(model, { Name = "SignPost", Size = Vector3.new(0.6, 9, 0.6), CFrame = signSpot * CFrame.new(side * 6.5, 4.5, 0), Color = Color3.fromRGB(150, 105, 70) })
 	end
-	local sign = part(model, { Name = "Sign", Size = Vector3.new(0.4, 3, 13), Position = signSpot + Vector3.new(0, 8, 0), Color = color })
-	plot.signLabels[1] = surfaceText(sign, Enum.NormalId.Left)
-	plot.signLabels[2] = surfaceText(sign, Enum.NormalId.Right)
+	local sign = part(model, { Name = "Sign", Size = Vector3.new(13, 3, 0.4), CFrame = signSpot * CFrame.new(0, 8, 0), Color = color })
+	plot.signLabels[1] = surfaceText(sign, Enum.NormalId.Front)
+	plot.signLabels[2] = surfaceText(sign, Enum.NormalId.Back)
 
 	-- Mine slots
+	local oreColors = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(120, 210, 255), Color3.fromRGB(200, 120, 255), Color3.fromRGB(255, 140, 90) }
 	for index, offset in SLOT_SPOTS do
-		local base = center + offset
-		-- a few colorful ore chunks around each slot
-		for i = 1, 4 do
-			local angle = i * 1.57 + 0.4
+		local base = cf * CFrame.new(offset)
+		-- a few colorful ore chunks beside each slot
+		for i, ore in { Vector3.new(-3.6, 0.5, 2.6), Vector3.new(3.6, 0.6, 2.4) } do
 			part(model, {
 				Name = "Ore",
 				Shape = Enum.PartType.Ball,
-				Size = Vector3.one * (1 + (i % 2) * 0.5),
-				Position = base + Vector3.new(math.cos(angle) * 4.6, 0.6, math.sin(angle) * 4.6),
-				Color = ({ Color3.fromRGB(255, 205, 60), Color3.fromRGB(120, 210, 255), Color3.fromRGB(200, 120, 255), Color3.fromRGB(255, 140, 90) })[i],
+				Size = Vector3.one * (1 + i * 0.3),
+				CFrame = base * CFrame.new(ore),
+				Color = oreColors[(index + i) % #oreColors + 1],
 				Material = Enum.Material.Neon,
 				CanCollide = false,
 			})
 		end
-		local pedestal = part(model, { Name = "MineSlot" .. index, Size = Vector3.new(6, 2.4, 6), Position = base + Vector3.new(0, 1.7, 0), Color = Color3.fromRGB(170, 160, 150), Material = Enum.Material.Cobblestone })
-		local label = surfaceText(pedestal, Enum.NormalId.Left)
+		local pedestal = part(model, { Name = "MineSlot" .. index, Size = Vector3.new(6, 2.4, 6), CFrame = base * CFrame.new(0, 1.7, 0), Color = Color3.fromRGB(170, 160, 150), Material = Enum.Material.Cobblestone })
+		local label = surfaceText(pedestal, Enum.NormalId.Front)
 		local prompt = makePrompt(pedestal, "Mine Slot " .. index)
 		local slot = { pedestal = pedestal, label = label, prompt = prompt, rock = nil }
 		plot.slots[index] = slot
@@ -373,22 +380,22 @@ local function buildPlot(spot)
 		end)
 	end
 
-	-- Drill Speed upgrade board
-	local board = part(model, { Name = "UpgradeBoard", Size = Vector3.new(0.5, 5, 9), Position = center + Vector3.new(-12, 3.5, -16), Color = Color3.fromRGB(60, 55, 90) })
-	plot.board = surfaceText(board, Enum.NormalId.Left)
+	-- Drill Speed upgrade board (left of the entrance)
+	local board = part(model, { Name = "UpgradeBoard", Size = Vector3.new(9, 5, 0.5), CFrame = cf * CFrame.new(-15, 3.5, -10), Color = Color3.fromRGB(60, 55, 90) })
+	plot.board = surfaceText(board, Enum.NormalId.Front)
 	plot.upgradePrompt = makePrompt(board, "Drill Speed")
 	plot.upgradePrompt.Triggered:Connect(function(player)
 		onUpgradePrompt(plot, player)
 	end)
 
-	-- Collect pad
-	local pad = part(model, { Name = "CollectPad", Size = Vector3.new(9, 0.4, 9), Position = center + Vector3.new(-12, 0.7, 16), Color = Color3.fromRGB(255, 205, 60), Material = Enum.Material.Neon, CanCollide = false })
+	-- Collect pad (right of the entrance), with a sign behind it
+	local pad = part(model, { Name = "CollectPad", Size = Vector3.new(9, 0.4, 9), CFrame = cf * CFrame.new(15, 0.7, -13), Color = Color3.fromRGB(255, 205, 60), Material = Enum.Material.Neon, CanCollide = false })
 	local padLight = Instance.new("PointLight")
 	padLight.Color = Color3.fromRGB(255, 205, 60)
 	padLight.Range = 12
 	padLight.Parent = pad
-	local padSign = part(model, { Name = "CollectSign", Size = Vector3.new(0.4, 4, 9), Position = center + Vector3.new(-17, 2.5, 16), Color = Color3.fromRGB(60, 55, 90) })
-	plot.storedLabel = surfaceText(padSign, Enum.NormalId.Left)
+	local padSign = part(model, { Name = "CollectSign", Size = Vector3.new(9, 4, 0.4), CFrame = cf * CFrame.new(15, 2.5, -7.5), Color = Color3.fromRGB(60, 55, 90) })
+	plot.storedLabel = surfaceText(padSign, Enum.NormalId.Front)
 	plot.storedLabel.TextColor3 = Color3.fromRGB(255, 215, 90)
 
 	local lastCollect = {}
@@ -435,7 +442,7 @@ function Plots.Build()
 				if plotData then
 					for _, key in plotData.Slots do
 						if key ~= "" then
-							plotData.Stored += mineRate(plot.owner, key, plotData)
+							plotData.Stored += mineRate(plot.owner, key)
 						end
 					end
 					refreshStored(plot)
@@ -443,6 +450,18 @@ function Plots.Build()
 			end
 		end
 	end)
+end
+
+-- Puts the player's character at their plot's entrance, looking toward the middle
+local function sendHome(player)
+	local plot = plotOf[player]
+	local character = player.Character
+	if not plot or not character or not character:FindFirstChild("HumanoidRootPart") then
+		return
+	end
+	local entrance = plot.model:GetAttribute("Entrance")
+	local lookAt = Vector3.new(Plots.Hub.X, entrance.Y, Plots.Hub.Z)
+	character:PivotTo(CFrame.lookAt(entrance, lookAt))
 end
 
 -- Gives a player a free plot (call after their data has loaded)
@@ -455,7 +474,16 @@ function Plots.Assign(player)
 			plot.owner = player
 			plotOf[player] = plot
 			refreshAll(plot)
-			Remotes.Toast:FireClient(player, "Your plot is ready! Press Plot to go there.", Color3.fromRGB(140, 255, 150))
+			Remotes.Toast:FireClient(player, "Welcome to your plot! Put a rock in a mine slot to start earning.", Color3.fromRGB(140, 255, 150))
+			-- you always spawn at your own plot
+			sendHome(player)
+			player.CharacterAdded:Connect(function(character)
+				character:WaitForChild("HumanoidRootPart", 10)
+				task.wait(0.1)
+				if plotOf[player] == plot and not workspace:GetAttribute("RaceActive") then
+					sendHome(player)
+				end
+			end)
 			-- the "x2" from Double Coins changes the mining numbers
 			player:GetAttributeChangedSignal("DoubleCoins"):Connect(function()
 				if plotOf[player] == plot then

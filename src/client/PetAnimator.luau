@@ -197,6 +197,22 @@ function PetAnimator.Start()
 				pebble.CFrame = CFrame.new(position.X, baseY + math.sin(t * 2.5 + wobble) * 0.4, position.Z) * CFrame.Angles(0, t * 1.5 + wobble, 0) -- no tilt, so its light beam stays straight up
 			end
 		end
+		-- Mutation Station: floating crystals bob and spin, orbs circle the cauldron
+		for _, crystal in CollectionService:GetTagged("SpinCrystal") do
+			local baseY = crystal:GetAttribute("BaseY")
+			if baseY then
+				local position = crystal.Position
+				crystal.CFrame = CFrame.new(position.X, baseY + math.sin(t * 2 + position.X) * 0.5, position.Z) * CFrame.Angles(0, t * 1.5, math.rad(45))
+			end
+		end
+		for _, orb in CollectionService:GetTagged("OrbitOrb") do
+			local center = orb:GetAttribute("OrbitCenter")
+			local startAngle = orb:GetAttribute("OrbitAngle")
+			if center and startAngle then
+				local angle = startAngle + t * 1.2
+				orb.CFrame = CFrame.new(center + Vector3.new(math.cos(angle) * 6, math.sin(t * 2 + startAngle) * 1.2, math.sin(angle) * 6))
+			end
+		end
 		for _, rock in CollectionService:GetTagged("DisplayRock") do
 			local center = rock:GetAttribute("OrbitCenter")
 			local startAngle = rock:GetAttribute("OrbitAngle")

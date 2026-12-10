@@ -44,14 +44,6 @@ Players.PlayerRemoving:Connect(Plots.Release)
 Players.PlayerRemoving:Connect(PlayerData.SaveAndRelease)
 game:BindToClose(PlayerData.SaveAll)
 
--- Rocks earn coins every second
-task.spawn(function()
-	while true do
-		task.wait(1)
-		PlayerData.PayIncome()
-	end
-end)
-
 -- Save everyone every 2 minutes, in case the server crashes
 task.spawn(function()
 	while true do

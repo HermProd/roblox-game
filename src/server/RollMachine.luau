@@ -15,7 +15,7 @@ local Weather = require(script.Parent.Weather)
 local RollMachine = {}
 
 -- Rollers stand in a row in front of spawn, cheapest on the left
-local ROW_Z = -40
+local ROW_Z = -6 -- the Mutation Station is right behind the middle of this row
 local SPACING = 24
 
 local rng = Random.new()
