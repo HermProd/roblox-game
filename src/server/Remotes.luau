@@ -26,6 +26,7 @@ local Remotes = {
 	PlotPlace = make("RemoteFunction", "PlotPlace"), -- player -> server: put this rock in that mine slot
 	OpenSell = make("RemoteEvent", "OpenSell"), -- server -> player: open the Sell Station screen
 	SellRock = make("RemoteFunction", "SellRock"), -- player -> server: sell some of this rock
+	SellAll = make("RemoteFunction", "SellAll"), -- player -> server: sell every rock (not the ones mining)
 	Toast = make("RemoteEvent", "Toast"), -- server -> player: small message near the bottom (e.g. "+45 coins")
 }
 

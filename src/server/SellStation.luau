@@ -1,5 +1,6 @@
 -- The Sell Station on the plaza: a market stall where you sell rocks you don't want anymore.
--- Each rock sells for half of what its roller costs per roll (Config.SellFraction).
+-- Each rock sells for half of what its roller costs per roll (Config.SellFraction),
+-- or 3/4 if it's mutated (Config.MutatedSellFraction). Rocks mining on your plot can't be sold.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,9 +14,10 @@ local SellStation = {}
 
 -- How many coins one of this rock sells for
 function SellStation.Price(key)
-	local rock = RockData.Parse(key)
+	local rock, mutation = RockData.Parse(key)
 	local roller = rock and Config.Rollers[rock.Roller]
-	return roller and math.floor(roller.Cost * Config.SellFraction) or 0
+	local fraction = mutation and Config.MutatedSellFraction or Config.SellFraction
+	return roller and math.floor(roller.Cost * fraction) or 0
 end
 
 local function formatNumber(n)
@@ -202,6 +204,34 @@ Remotes.SellRock.OnServerInvoke = function(player, key, amount)
 	local coins = price * sold
 	PlayerData.AddCoins(player, coins)
 	Remotes.Toast:FireClient(player, "Sold " .. sold .. "x " .. RockData.GetDisplayName(key) .. " for " .. formatNumber(coins) .. " coins!", Color3.fromRGB(255, 215, 90))
+	return coins
+end
+
+-- player -> server: sell every rock in your inventory (rocks mining on your plot aren't in it).
+-- Returns how many coins they got.
+Remotes.SellAll.OnServerInvoke = function(player)
+	local data = PlayerData.Get(player)
+	if not data then
+		return 0
+	end
+	local coins, sold = 0, 0
+	for key, count in table.clone(data.Rocks) do
+		local price = SellStation.Price(key)
+		if price > 0 then
+			for _ = 1, count do
+				if not PlayerData.TakeRock(player, key) then
+					break
+				end
+				coins += price
+				sold += 1
+			end
+		end
+	end
+	if sold == 0 then
+		return 0
+	end
+	PlayerData.AddCoins(player, coins)
+	Remotes.Toast:FireClient(player, "Sold " .. sold .. " rocks for " .. formatNumber(coins) .. " coins!", Color3.fromRGB(255, 215, 90))
 	return coins
 end
 

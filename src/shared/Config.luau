@@ -11,6 +11,7 @@ return {
 
 	-- Sell Station: you get back this much of what the rock's roller costs per roll (0.5 = half)
 	SellFraction = 0.5,
+	MutatedSellFraction = 0.75, -- mutated rocks (Golden, weather mutations...) get back more
 
 	-- Rock Rollers, cheapest first. Weights are the % chance of each rarity (leave a rarity out for 0%).
 	Rollers = {
