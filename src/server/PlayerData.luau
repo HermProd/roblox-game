@@ -27,7 +27,7 @@ local warnedAboutSaving = false
 local offlineReports = {} -- [player] = { coins, seconds, capped } (what they earned while away)
 
 local function newData()
-	return { Coins = Config.StartingCoins, Wins = 0, Rocks = {}, Discovered = {} }
+	return { Coins = Config.StartingCoins, Wins = 0, Rocks = {}, Discovered = {}, TutorialDone = false }
 end
 
 -- The equipped pet's boost (% more coins), or 0
@@ -164,6 +164,7 @@ local function save(player)
 			EquippedPet = data.EquippedPet, -- Uid of the pet following you (0 = none)
 			NextPetUid = data.NextPetUid,
 			PetsSeen = data.PetsSeen, -- every pet you've ever rolled: [id] = true
+			TutorialDone = data.TutorialDone, -- finished or skipped the new-player tutorial
 		})
 	end)
 	if not ok then
@@ -267,6 +268,9 @@ function PlayerData.Load(player)
 	end
 	for key in data.Rocks do
 		data.Discovered[key] = true -- anything you own counts as discovered
+	end
+	if type(data.TutorialDone) ~= "boolean" then
+		data.TutorialDone = next(data.Discovered) ~= nil -- saves from before the tutorial existed: skip it if they've played
 	end
 	-- Plot: which rock is in each mine slot ("" = empty), unlocked slots, drill speed, unclaimed coins
 	if type(data.Plot) ~= "table" then
@@ -645,6 +649,19 @@ end
 function PlayerData.ScaledReward(player, coins, incomeSeconds)
 	local income = player:GetAttribute("Income") or 0
 	return math.max(coins or 0, math.floor(income * (incomeSeconds or 0)))
+end
+
+-- The new-player tutorial (client/Tutorial.luau): "Get" -> true if they should see it; "Done" when finished or skipped
+Remotes.Tutorial.OnServerInvoke = function(player, action)
+	local data = PlayerData.WaitFor(player)
+	if not data then
+		return false
+	end
+	if action == "Done" then
+		data.TutorialDone = true
+		return true
+	end
+	return not data.TutorialDone
 end
 
 Remotes.GetInventory.OnServerInvoke = function(player)
