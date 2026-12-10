@@ -522,9 +522,13 @@ local function buildLevelProps(plot, level)
 			place("Torch", cf * CFrame.new(side * 5, FLOOR_TOP, -half + 3))
 		end
 	end
-	if level >= 3 then -- lantern posts along the walkway
-		place("LanternPost", cf * CFrame.new(-5, FLOOR_TOP, -half + 13))
-		place("LanternPost", cf * CFrame.new(5, FLOOR_TOP, -half + 21) * CFrame.Angles(0, math.pi, 0))
+	if level >= 3 then -- party lights along the tops of the side beams (out of the way of everything)
+		for _, x in { -half + 0.6, half - 0.6 } do
+			for i = 0, 11 do
+				local z = -half + 4 + i * ((plot.half * 2 - 8) / 11)
+				part(folder, { Name = "PartyLight", Shape = Enum.PartType.Ball, Size = Vector3.one * 0.7, CFrame = cf * CFrame.new(x, 1.75, z), Color = Customize.Colors[i % 9 + 1], Material = Enum.Material.Neon, CanCollide = false, CanQuery = false })
+			end
+		end
 	end
 	if level >= 4 then -- crystals growing on top of the back wall
 		for _, x in { -22, 0, 18 } do
