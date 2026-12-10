@@ -15,6 +15,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Shop = require(script.Parent.Shop)
 local RockModel = require(script.Parent.RockModel)
 local PlotCustom = require(script.Parent.PlotCustom)
+local applyStuds = require(script.Parent.Studs)
 local Customize = require(ReplicatedStorage.Shared.Customize)
 
 local Plots = {}
@@ -612,8 +613,10 @@ local function buildPlot(spot)
 
 	-- Stone floor, the same as the plaza in the middle, with a cobblestone path in from the entrance
 	part(model, { Name = "FloorTrim", Size = Vector3.new(PLOT_SIZE + 2, 1, PLOT_SIZE + 2), CFrame = cf * CFrame.new(0, -0.05, 0), Color = Color3.fromRGB(255, 255, 255) })
-	part(model, { Name = "Floor", Size = Vector3.new(PLOT_SIZE, 1.1, PLOT_SIZE), CFrame = cf, Color = Color3.fromRGB(240, 220, 175), Material = Enum.Material.Plastic, TopSurface = Enum.SurfaceType.Studs })
-	part(model, { Name = "Walkway", Size = Vector3.new(8, 0.2, 26), CFrame = cf * CFrame.new(0, 0.6, -half + 13), Color = Color3.fromRGB(255, 150, 45), Material = Enum.Material.Plastic, TopSurface = Enum.SurfaceType.Studs })
+	local floor = part(model, { Name = "Floor", Size = Vector3.new(PLOT_SIZE, 1.1, PLOT_SIZE), CFrame = cf, Color = Color3.fromRGB(240, 220, 175), Material = Enum.Material.Plastic })
+	local walkway = part(model, { Name = "Walkway", Size = Vector3.new(8, 0.2, 26), CFrame = cf * CFrame.new(0, 0.6, -half + 13), Color = Color3.fromRGB(255, 150, 45), Material = Enum.Material.Plastic })
+	applyStuds(floor, 4)
+	applyStuds(walkway, 4)
 
 	-- Wooden beams around the edge (gap at the entrance), with a strip of the plot's color
 	for _, x in { -half + 0.6, half - 0.6 } do

@@ -2,6 +2,7 @@
 -- player plots, closed in by rocky mountains just behind the plots, and the race hill
 -- (far away from the main map, so it's only seen during races).
 local Lighting = game:GetService("Lighting")
+local applyStuds = require(script.Parent.Studs)
 
 local Map = {}
 
@@ -312,7 +313,8 @@ function Map.RandomSpot(ignore)
 		local distance = math.sqrt(spotRng:NextNumber(66 ^ 2, (BORDER - 8) ^ 2)) -- spread evenly over the area
 		local x, z = HUB.X + math.cos(angle) * distance, HUB.Z + math.sin(angle) * distance
 		local hit = workspace:Raycast(Vector3.new(x, 150, z), Vector3.new(0, -300, 0), params)
-		if hit and hit.Instance == Terrain and hit.Material ~= M.Water and hit.Position.Y < 30 then -- open ground only (not on plots)
+		local onGround = hit and (hit.Instance == Terrain or hit.Instance.Name == "GrassGround")
+		if onGround and hit.Material ~= M.Water and hit.Position.Y < 30 then -- open ground only (not on plots)
 			return hit.Position
 		end
 	end
@@ -331,6 +333,17 @@ function Map.Build(track)
 
 	-- Ground (top at y = 0)
 	Terrain:FillBlock(CFrame.new(HUB.X, -6, HUB.Z), Vector3.new(900, 12, 900), M.Grass)
+	-- a studded grass floor on top of it (terrain can't have studs); the canyon walls poke up through it
+	local grass = Instance.new("Part")
+	grass.Name = "GrassGround"
+	grass.Anchored = true
+	grass.Size = Vector3.new(900, 1, 900)
+	grass.CFrame = CFrame.new(HUB.X, -0.45, HUB.Z)
+	grass.Color = Color3.fromRGB(95, 225, 60)
+	grass.Material = Enum.Material.Plastic
+	grass.BottomSurface = Enum.SurfaceType.Smooth
+	applyStuds(grass, 4)
+	grass.Parent = workspace
 
 	-- Move the default spawn point (if there is one) out of the middle; players get sent
 	-- to their own plot when they spawn anyway (server/Plots.luau)

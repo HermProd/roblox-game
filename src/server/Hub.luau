@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RockModel = require(script.Parent.RockModel)
+local applyStuds = require(script.Parent.Studs)
 
 local Hub = {}
 
@@ -177,14 +178,13 @@ function Hub.Build()
 			local far = math.sqrt((math.abs(x) + TILE / 2) ^ 2 + (math.abs(z) + TILE / 2) ^ 2)
 			local near = math.sqrt(math.max(0, math.abs(x) - TILE / 2) ^ 2 + math.max(0, math.abs(z) - TILE / 2) ^ 2)
 			if far <= PLAZA_RADIUS - 0.5 and near >= 16.5 then
-				part(model, {
+				applyStuds(part(model, {
 					Name = "PlazaTile",
 					Size = Vector3.new(TILE, 0.2, TILE),
 					CFrame = CFrame.new(CENTER + Vector3.new(x, 0.62, z)),
 					Color = (ix + iz) % 2 == 0 and Color3.fromRGB(115, 225, 75) or Color3.fromRGB(90, 200, 60),
 					Material = Enum.Material.Plastic,
-					TopSurface = Enum.SurfaceType.Studs,
-				})
+				}), 3)
 			end
 		end
 	end
@@ -218,14 +218,13 @@ function Hub.Build()
 		local to = CENTER + direction * 114 -- the plots' entrances (server/Plots.luau: ring radius 150 - half a plot 38 + 2)
 		local middle = (from + to) / 2
 		workspace.Terrain:FillBlock(CFrame.lookAt(middle, to) * CFrame.new(0, -2, 0), Vector3.new(13, 4, (to - from).Magnitude + 4), Enum.Material.Cobblestone)
-		part(model, {
+		applyStuds(part(model, {
 			Name = "Walkway",
 			Size = Vector3.new(9, 0.4, (to - from).Magnitude),
 			CFrame = CFrame.lookAt(middle + Vector3.new(0, 0.2, 0), to + Vector3.new(0, 0.2, 0)),
 			Color = Color3.fromRGB(255, 150, 45), -- bright orange path with white edges
 			Material = Enum.Material.Plastic,
-			TopSurface = Enum.SurfaceType.Studs,
-		})
+		}), 4)
 		for _, side in { -1, 1 } do
 			part(model, {
 				Name = "WalkwayEdge",

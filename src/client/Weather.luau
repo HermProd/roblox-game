@@ -253,6 +253,12 @@ function WeatherClient.Start()
 	local groundParams = RaycastParams.new()
 	groundParams.FilterType = Enum.RaycastFilterType.Include
 	groundParams.FilterDescendantsInstances = { workspace.Terrain }
+	task.spawn(function()
+		local grass = workspace:WaitForChild("GrassGround", 30) -- the studded grass on top of the terrain
+		if grass then
+			groundParams.FilterDescendantsInstances = { workspace.Terrain, grass }
+		end
+	end)
 
 	-- Everything follows the camera; the clouds slowly drift with the wind
 	RunService.RenderStepped:Connect(function()
