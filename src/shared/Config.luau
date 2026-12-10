@@ -45,6 +45,7 @@ return {
 	-- Roll / mutation reveal animation
 	RevealShakeTime = 1.5, -- seconds of suspense before the rock is revealed
 	RevealLockTime = 3.5, -- seconds before you can roll or mutate again (about as long as the whole animation)
+	RevealExtraTime = { 0, 0.4, 0.8, 1.3 }, -- extra suspense for each roller (pricier = longer, fancier reveal)
 
 	-- Mutation Station: how many of the same rock you put in to get one back
 	-- (the mutation chances are in RockData.Mutations)

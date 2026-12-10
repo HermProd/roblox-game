@@ -1,7 +1,12 @@
 -- The big reveal animation for rolls and mutations:
 --   1. the screen dims and a mystery rock shakes harder and harder while flicking through rocks
 --   2. FLASH: the real rock pops out with spinning light rays in its rarity color
---   3. rare pulls (Legendary, Mythic, Rainbow) get a big title, confetti and a screen shake
+--   3. rare pulls (Legendary, Mythic, big mutations) get a big title, confetti and a screen shake
+-- Pricier rollers (tier 1-4) get fancier reveals:
+--   Shiny: colored backdrop, twinkling sparkles, a shockwave ring
+--   Crystal: + longer suspense, crystal shards flying in, shaking, 2 shockwaves
+--   Cosmic: + starfield, swirling galaxy, color flashes, 3 shockwaves and confetti every time
+-- "Roll x3" shows all three rocks at once (the best one in the middle).
 -- While a reveal is playing, the Rock Roller / Mutation Station prompts are switched off.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -43,6 +48,27 @@ local function build()
 	})
 
 	local dim = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Parent = gui })
+	-- colored backdrop for fancier rollers (a soft glow from the middle)
+	local backdrop = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, Parent = gui }, {
+		new("UIGradient", {
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 0.6) }),
+		}),
+	})
+	-- starfield (Cosmic Roller)
+	local stars = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = gui })
+	for _ = 1, 90 do
+		local size = math.random(2, 5)
+		new("Frame", {
+			Name = "Star",
+			Position = UDim2.fromScale(math.random(), math.random()),
+			Size = UDim2.fromOffset(size, size),
+			BackgroundColor3 = WHITE,
+			BorderSizePixel = 0,
+			Parent = stars,
+		}, { rounded(UDim.new(0.5, 0)) })
+	end
+	-- effects that fly around (sparkles, crystal shards, shockwaves)
+	local effects = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
 
 	-- everything in the middle sits in this frame, so we can shake it
 	local stage = new("Frame", {
@@ -79,6 +105,33 @@ local function build()
 		}, { new("UIGradient", { Rotation = 90, Transparency = rayFade }) })
 	end
 
+	-- swirling galaxy arms behind everything (Cosmic Roller)
+	local galaxy = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0, 200),
+		Size = UDim2.fromOffset(0, 0),
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = stage,
+	})
+	for i = 1, 6 do
+		new("Frame", {
+			Name = "Arm",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(70, 1100),
+			Rotation = (i / 6) * 180,
+			BackgroundColor3 = WHITE,
+			BorderSizePixel = 0,
+			Parent = galaxy,
+		}, {
+			new("UIGradient", {
+				Rotation = 90,
+				Color = ColorSequence.new(Color3.fromRGB(255, 120, 220), Color3.fromRGB(110, 140, 255)),
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(1, 1) }),
+			}),
+		})
+	end
+
 	local glow = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0, 200),
@@ -103,14 +156,38 @@ local function build()
 	local rarityLabel = text({ Position = UDim2.fromOffset(0, 346), Size = UDim2.new(1, 0, 0, 30), Text = "", Parent = stage })
 	local incomeLabel = text({ Position = UDim2.fromOffset(0, 378), Size = UDim2.new(1, 0, 0, 26), Text = "", TextColor3 = GOLD, Parent = stage })
 
+	-- the two extra rocks from a "Roll x3", left and right of the main one
+	local sides = {}
+	for _, x in { -0.3, 1.3 } do
+		local holder = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, 0, 140), Size = UDim2.fromOffset(170, 230), BackgroundTransparency = 1, Visible = false, Parent = stage })
+		local sideGlow = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.fromOffset(150, 150), BackgroundColor3 = WHITE, BackgroundTransparency = 1, Parent = holder }, { rounded(UDim.new(0.5, 0)) })
+		local sideFace = UIKit.rockFace(100, holder)
+		sideFace.AnchorPoint = Vector2.new(0.5, 0.5)
+		sideFace.Position = UDim2.new(0.5, 0, 0, 60)
+		local sideScale = new("UIScale", { Parent = sideFace })
+		local sideName = text({ Position = UDim2.fromOffset(0, 120), Size = UDim2.new(1, 0, 0, 30), Text = "", Parent = holder })
+		local sideRarity = text({ Position = UDim2.fromOffset(0, 150), Size = UDim2.new(1, 0, 0, 22), Text = "", Parent = holder })
+		local sideIncome = text({ Position = UDim2.fromOffset(0, 172), Size = UDim2.new(1, 0, 0, 20), Text = "", TextColor3 = GOLD, Parent = holder })
+		table.insert(sides, { holder = holder, glow = sideGlow, face = sideFace, scale = sideScale, name = sideName, rarity = sideRarity, income = sideIncome })
+	end
+
 	local confetti = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
 	local flash = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1, Parent = gui })
 
-	-- spin the rays slowly whenever they're showing
+	-- spin the rays slowly whenever they're showing; the galaxy swirls the other way; stars twinkle
 	RunService.RenderStepped:Connect(function(dt)
 		if rays.Visible then
 			for _, ray in rays:GetChildren() do
 				ray.Rotation += dt * 25
+			end
+		end
+		if galaxy.Visible then
+			galaxy.Rotation -= dt * 40
+		end
+		if stars.Visible then
+			local t = os.clock()
+			for i, star in stars:GetChildren() do
+				star.BackgroundTransparency = 0.3 + math.sin(t * 3 + i) * 0.3
 			end
 		end
 	end)
@@ -118,6 +195,11 @@ local function build()
 	return {
 		gui = gui,
 		dim = dim,
+		backdrop = backdrop,
+		stars = stars,
+		effects = effects,
+		galaxy = galaxy,
+		sides = sides,
 		stage = stage,
 		rays = rays,
 		glow = glow,
@@ -189,13 +271,74 @@ local function shakeStage(ui, seconds, strength)
 	ui.stage.Position = UDim2.fromScale(0.5, 0.48)
 end
 
+-- A twinkling sparkle somewhere on screen
+local function sparkle(ui, color)
+	local size = math.random(10, 22)
+	local dot = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.15 + math.random() * 0.7, 0.1 + math.random() * 0.75),
+		Size = UDim2.fromOffset(size, size),
+		Rotation = 45,
+		BackgroundColor3 = color,
+		BorderSizePixel = 0,
+		Parent = ui.effects,
+	})
+	local scale = new("UIScale", { Scale = 0, Parent = dot })
+	tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.delay(0.3, function()
+		tween(scale, 0.3, { Scale = 0 })
+		tween(dot, 0.3, { BackgroundTransparency = 1 })
+		task.wait(0.3)
+		dot:Destroy()
+	end)
+end
+
+-- A crystal shard that flies in from the edge of the screen toward the rock
+local function shard(ui, color)
+	local angle = math.random() * math.pi * 2
+	local piece = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5 + math.cos(angle) * 0.6, 0.45 + math.sin(angle) * 0.6),
+		Size = UDim2.fromOffset(14, 40),
+		Rotation = math.deg(angle) + 90,
+		BackgroundColor3 = color,
+		BackgroundTransparency = 0.1,
+		BorderSizePixel = 0,
+		Parent = ui.effects,
+	}, { new("UIStroke", { Thickness = 2, Color = WHITE, Transparency = 0.3 }) })
+	tween(piece, 0.45, { Position = UDim2.fromScale(0.5, 0.45), BackgroundTransparency = 0.8, Size = UDim2.fromOffset(6, 18) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.delay(0.45, function()
+		piece:Destroy()
+	end)
+end
+
+-- An expanding ring from the middle of the screen
+local function shockwave(ui, color, delay)
+	task.delay(delay or 0, function()
+		local ring = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.45),
+			Size = UDim2.fromOffset(80, 80),
+			BackgroundTransparency = 1,
+			Parent = ui.effects,
+		}, { rounded(UDim.new(0.5, 0)), new("UIStroke", { Name = "Stroke", Thickness = 10, Color = color }) })
+		tween(ring, 0.7, { Size = UDim2.fromOffset(1100, 1100) })
+		tween(ring.Stroke, 0.7, { Transparency = 1, Thickness = 2 })
+		task.delay(0.7, function()
+			ring:Destroy()
+		end)
+	end)
+end
+
 function Reveal.IsPlaying()
 	return playing
 end
 
 -- Plays the whole animation and returns when it's finished.
 -- `pool` is a list of rock keys to flick through during the suspense part.
-function Reveal.Play(spinTitle, pool, finalTitle, key)
+-- `keyOrKeys` is one rock key, or a list of them (Roll x3).
+-- `tier` is which roller it came from (1-4); fancier rollers get fancier reveals.
+function Reveal.Play(spinTitle, pool, finalTitle, keyOrKeys, tier)
 	while playing do
 		task.wait(0.1) -- one reveal at a time
 	end
@@ -204,6 +347,15 @@ function Reveal.Play(spinTitle, pool, finalTitle, key)
 
 	built = built or build()
 	local ui = built
+	tier = tier or 1
+	local keys = type(keyOrKeys) == "table" and table.clone(keyOrKeys) or { keyOrKeys }
+	table.sort(keys, function(a, b)
+		return RockData.GetIncome(a) > RockData.GetIncome(b)
+	end)
+	local key = keys[1] -- the best one goes in the middle
+	local extras = { keys[2], keys[3] }
+	local tierColor = Config.Rollers[tier] and Config.Rollers[tier].Color or WHITE
+	local shakeTime = SHAKE_TIME + (Config.RevealExtraTime[tier] or 0)
 	local _, mutation = RockData.Parse(key)
 	local rarity = RockData.GetRarity(key)
 	local color = colorFor(key)
@@ -221,6 +373,24 @@ function Reveal.Play(spinTitle, pool, finalTitle, key)
 	ui.faceScale.Scale = 0
 	ui.question.Visible = true
 	UIKit.paintFace(ui.face, pool[1])
+	for i, side in ui.sides do
+		side.holder.Visible = extras[i] ~= nil
+		side.name.Text, side.rarity.Text, side.income.Text = "", "", ""
+		side.glow.BackgroundTransparency = 1
+		side.scale.Scale = 0
+		if extras[i] then
+			tween(side.scale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
+	end
+
+	-- fancier rollers: colored backdrop, and for the Cosmic Roller a starfield and galaxy
+	ui.backdrop.BackgroundColor3 = tier >= 4 and Color3.fromRGB(25, 15, 60) or tierColor
+	ui.stars.Visible = tier >= 4
+	ui.galaxy.Visible = tier >= 4
+	ui.galaxy.Rotation = 0
+	if tier >= 2 then
+		tween(ui.backdrop, 0.4, { BackgroundTransparency = tier >= 4 and 0.05 or (tier == 3 and 0.45 or 0.6) })
+	end
 
 	tween(ui.dim, 0.25, { BackgroundTransparency = 0.45 })
 	tween(ui.faceScale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -229,9 +399,10 @@ function Reveal.Play(spinTitle, pool, finalTitle, key)
 	-- 1. Suspense: shake harder and flick faster as time goes on
 	local start = os.clock()
 	local lastSwap = 0
+	local lastEffect = 0
 	while true do
 		local now = os.clock()
-		local progress = (now - start) / SHAKE_TIME
+		local progress = (now - start) / shakeTime
 		if progress >= 1 then
 			break
 		end
@@ -244,9 +415,28 @@ function Reveal.Play(spinTitle, pool, finalTitle, key)
 			local shown = pool[math.random(#pool)]
 			UIKit.paintFace(ui.face, shown)
 			ui.glow.BackgroundColor3 = colorFor(shown)
+			for i, side in ui.sides do
+				if extras[i] then
+					UIKit.paintFace(side.face, pool[math.random(#pool)])
+					side.face.Rotation = math.sin(now * 40 + i) * 20 * intensity
+				end
+			end
+		end
+		-- tier effects during the suspense
+		if tier >= 2 and now - lastEffect > (tier >= 4 and 0.03 or 0.07) then
+			lastEffect = now
+			sparkle(ui, tier >= 4 and CONFETTI_COLORS[math.random(#CONFETTI_COLORS)] or tierColor:Lerp(WHITE, 0.4))
+			if tier >= 3 and math.random() < 0.6 then
+				shard(ui, tierColor)
+			end
+		end
+		if tier >= 3 then
+			local strength = math.floor(intensity * (tier >= 4 and 10 or 6))
+			ui.stage.Position = UDim2.new(0.5, math.random(-strength, strength), 0.48, math.random(-strength, strength))
 		end
 		RunService.RenderStepped:Wait()
 	end
+	ui.stage.Position = UDim2.fromScale(0.5, 0.48)
 
 	-- 2. Reveal!
 	local isBig = rarity.Order >= RockData.RarityByName.Legendary.Order or (mutation ~= nil and mutation.Multiplier >= 10)
@@ -260,8 +450,43 @@ function Reveal.Play(spinTitle, pool, finalTitle, key)
 	end
 	ui.rays.Visible = true
 
+	ui.flash.BackgroundColor3 = WHITE
 	ui.flash.BackgroundTransparency = 0
 	tween(ui.flash, 0.6, { BackgroundTransparency = 1 })
+	-- shockwave rings: 1 for Shiny, 2 for Crystal, 3 for Cosmic
+	for i = 1, tier - 1 do
+		shockwave(ui, i == 1 and color or tierColor, (i - 1) * 0.15)
+	end
+	if tier >= 4 then
+		-- color-cycling flashes
+		task.spawn(function()
+			for _, flashColor in { Color3.fromRGB(255, 120, 220), Color3.fromRGB(120, 150, 255), Color3.fromRGB(255, 220, 120) } do
+				task.wait(0.18)
+				ui.flash.BackgroundColor3 = flashColor
+				ui.flash.BackgroundTransparency = 0.45
+				tween(ui.flash, 0.25, { BackgroundTransparency = 1 })
+			end
+		end)
+	end
+	-- the extra rocks from Roll x3 pop out at the same time
+	for i, side in ui.sides do
+		local extra = extras[i]
+		if extra then
+			local extraRarity = RockData.GetRarity(extra)
+			local _, extraMutation = RockData.Parse(extra)
+			side.face.Rotation = 0
+			UIKit.paintFace(side.face, extra)
+			side.glow.BackgroundColor3 = colorFor(extra)
+			side.glow.BackgroundTransparency = 0.45
+			side.scale.Scale = 0.3
+			tween(side.scale, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
+			side.name.Text = RockData.GetDisplayName(extra)
+			side.name.TextColor3 = extraMutation and extraMutation.Color or WHITE
+			side.rarity.Text = extraRarity.Name:upper()
+			side.rarity.TextColor3 = extraRarity.Color
+			side.income.Text = "+" .. UIKit.formatNumber(RockData.GetIncome(extra)) .. "/s"
+		end
+	end
 	ui.faceScale.Scale = 0.3
 	tween(ui.faceScale, 0.5, { Scale = 1.1 }, Enum.EasingStyle.Back)
 
@@ -275,6 +500,10 @@ function Reveal.Play(spinTitle, pool, finalTitle, key)
 	ui.rarityLabel.TextColor3 = rarity.Color
 	ui.incomeLabel.Text = "+" .. UIKit.formatNumber(RockData.GetIncome(key)) .. " coins / sec"
 
+	if tier >= 4 and not isBig then
+		burstConfetti(ui) -- the Cosmic Roller always gets confetti
+		task.spawn(shakeStage, ui, 0.4, 10)
+	end
 	if isBig then
 		ui.bigTitle.Text = (mutation and mutation.Multiplier >= 10) and (mutation.Name:upper() .. "!!") or (rarity.Name:upper() .. "!!")
 		ui.bigTitle.TextColor3 = color
@@ -296,10 +525,19 @@ function Reveal.Play(spinTitle, pool, finalTitle, key)
 
 	-- 3. Fade away
 	tween(ui.dim, 0.25, { BackgroundTransparency = 1 })
+	tween(ui.backdrop, 0.25, { BackgroundTransparency = 1 })
 	tween(ui.faceScale, 0.25, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+	for _, side in ui.sides do
+		tween(side.scale, 0.25, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+	end
 	task.wait(0.25)
 	ui.gui.Enabled = false
 	ui.rays.Visible = false
+	ui.stars.Visible = false
+	ui.galaxy.Visible = false
+	for _, side in ui.sides do
+		side.holder.Visible = false
+	end
 
 	playing = false
 	setPrompts(true)

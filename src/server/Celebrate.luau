@@ -28,18 +28,30 @@ function Celebrate.MakeEmitter(part)
 end
 
 -- A burst of sparkles in the rock's color, timed with the reveal.
--- Rarer rocks make a bigger burst.
-function Celebrate.Burst(emitter, key)
+-- Rarer rocks make a bigger burst, and so do fancier rollers (`tier` 1-4).
+function Celebrate.Burst(emitter, key, delay, tier)
 	local _, mutation = RockData.Parse(key)
 	local rarity = RockData.GetRarity(key)
-	task.delay(Celebrate.RevealDelay, function()
+	tier = tier or 1
+	task.delay(delay or Celebrate.RevealDelay, function()
 		emitter.Color = ColorSequence.new(mutation and mutation.Color or rarity.Color)
-		emitter:Emit(10 + rarity.Order * 10 + (mutation and 30 or 0))
+		emitter:Emit(math.floor((10 + rarity.Order * 10 + (mutation and 30 or 0)) * (1 + (tier - 1) * 0.6)))
+		-- pricier rollers also flash with light
+		if tier >= 2 and emitter.Parent then
+			local light = Instance.new("PointLight")
+			light.Color = mutation and mutation.Color or rarity.Color
+			light.Range = 10 + tier * 8
+			light.Brightness = 2 + tier
+			light.Parent = emitter.Parent
+			task.delay(0.25 + tier * 0.1, function()
+				light:Destroy()
+			end)
+		end
 	end)
 end
 
 -- Tells everyone else about Legendary, Mythic and Rainbow pulls.
-function Celebrate.AnnounceBigPull(player, key, verb)
+function Celebrate.AnnounceBigPull(player, key, verb, delay)
 	local _, mutation = RockData.Parse(key)
 	local rarity = RockData.GetRarity(key)
 	local isBig = rarity.Order >= RockData.RarityByName.Legendary.Order or (mutation and mutation.Multiplier >= 10)
@@ -48,7 +60,7 @@ function Celebrate.AnnounceBigPull(player, key, verb)
 	end
 	local article = rarity.Name == "Uncommon" and "an" or "a"
 	local message = player.DisplayName .. " " .. verb .. " " .. article .. " " .. rarity.Name:upper() .. " " .. RockData.GetDisplayName(key) .. "!"
-	task.delay(Celebrate.RevealDelay, function()
+	task.delay(delay or Celebrate.RevealDelay, function()
 		for _, other in Players:GetPlayers() do
 			if other ~= player then
 				Remotes.Announce:FireClient(other, message, 4)

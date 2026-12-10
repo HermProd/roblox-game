@@ -262,12 +262,13 @@ end
 -- Only one roll or mutation at a time: returns false if the player's last reveal
 -- animation is still playing.
 local revealStarted = setmetatable({}, { __mode = "k" })
-function PlayerData.TryStartReveal(player)
+-- `extraTime` makes the lock longer for fancier (longer) reveals
+function PlayerData.TryStartReveal(player, extraTime)
 	local now = os.clock()
-	if revealStarted[player] and now - revealStarted[player] < Config.RevealLockTime then
+	if revealStarted[player] and now < revealStarted[player] then
 		return false
 	end
-	revealStarted[player] = now
+	revealStarted[player] = now + Config.RevealLockTime + (extraTime or 0) -- locked until then
 	return true
 end
 

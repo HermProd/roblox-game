@@ -38,44 +38,52 @@ end
 local emitters = {} -- [rollerIndex] = sparkle emitter in that roller's dome
 
 -- Picks a rock and gives it to the player, with the reveal, effects and quest progress.
-local function giveRoll(player, roller, emitter)
-	local rock = RockData.RollRandom(rng, roller.Weights, table.find(Config.Rollers, roller))
-	local key = Weather.MaybeMutate(rock.Id) -- during weather, rolls can get its mutation
-	PlayerData.AddRock(player, key, Celebrate.RevealDelay)
-	Remotes.RollResult:FireClient(player, key)
-	if emitter then
-		Celebrate.Burst(emitter, key)
-	end
-	Celebrate.AnnounceBigPull(player, key, "rolled")
+-- Rolls `count` rocks from roller number `index` and shows them all in one reveal.
+local function giveRolls(player, index, count)
+	local roller = Config.Rollers[index]
+	local delay = Celebrate.RevealDelay + (Config.RevealExtraTime[index] or 0)
+	local keys = {}
+	for _ = 1, count do
+		local rock = RockData.RollRandom(rng, roller.Weights, index)
+		local key = Weather.MaybeMutate(rock.Id) -- during weather, rolls can get its mutation
+		PlayerData.AddRock(player, key, delay)
+		table.insert(keys, key)
+		if emitters[index] then
+			Celebrate.Burst(emitters[index], key, delay, index)
+		end
+		Celebrate.AnnounceBigPull(player, key, "rolled", delay)
 
-	Quests.Increment(player, "Roll", 1)
-	if RockData.GetRarity(rock.Id).Order >= RockData.RarityByName.Rare.Order then
-		Quests.Increment(player, "RollRare", 1)
+		Quests.Increment(player, "Roll", 1)
+		if RockData.GetRarity(key).Order >= RockData.RarityByName.Rare.Order then
+			Quests.Increment(player, "RollRare", 1)
+		end
 	end
+	Remotes.RollResult:FireClient(player, keys, index)
 end
 
 -- A free roll from a reward (quests, gifts). Works even if a reveal is playing; it waits its turn.
 function RollMachine.FreeRoll(player, rollerIndex)
-	local roller = Config.Rollers[rollerIndex]
-	if not roller then
+	if not Config.Rollers[rollerIndex] then
 		return
 	end
-	PlayerData.TryStartReveal(player) -- restart the lock so they can't roll during this reveal
-	giveRoll(player, roller, emitters[rollerIndex])
+	PlayerData.TryStartReveal(player, Config.RevealExtraTime[rollerIndex]) -- restart the lock so they can't roll during this reveal
+	giveRolls(player, rollerIndex, 1)
 end
 
-local function roll(player, roller, emitter)
-	if not PlayerData.TryStartReveal(player) then
+local function roll(player, index, count)
+	local roller = Config.Rollers[index]
+	if not PlayerData.TryStartReveal(player, Config.RevealExtraTime[index]) then
 		return -- still watching the last roll
 	end
 
-	if not PlayerData.SpendCoins(player, roller.Cost) then
+	local cost = roller.Cost * count
+	if not PlayerData.SpendCoins(player, cost) then
 		PlayerData.CancelReveal(player)
-		Remotes.Announce:FireClient(player, "Not enough coins! The " .. roller.Name .. " costs " .. formatNumber(roller.Cost) .. ".", 2)
+		Remotes.Announce:FireClient(player, "Not enough coins! " .. (count > 1 and (count .. " rolls") or "The " .. roller.Name) .. " costs " .. formatNumber(cost) .. ".", 2)
 		return
 	end
 
-	giveRoll(player, roller, emitter)
+	giveRolls(player, index, count)
 end
 
 local function part(parent, props)
@@ -241,10 +249,25 @@ local function buildRoller(roller, origin, index)
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 	prompt.Parent = base
 	CollectionService:AddTag(prompt, "RollPrompt") -- players' screens hide it during a reveal
-	local emitter = Celebrate.MakeEmitter(dome)
-	emitters[index] = emitter
+	emitters[index] = Celebrate.MakeEmitter(dome)
 	prompt.Triggered:Connect(function(player)
-		roll(player, roller, emitter)
+		roll(player, index, 1)
+	end)
+
+	-- Roll 3 at once (R, or D-pad up on a controller)
+	local prompt3 = Instance.new("ProximityPrompt")
+	prompt3.ActionText = "Roll x3 (" .. formatNumber(roller.Cost * 3) .. " coins)"
+	prompt3.ObjectText = roller.Name
+	prompt3.HoldDuration = 0
+	prompt3.MaxActivationDistance = 10
+	prompt3.RequiresLineOfSight = false
+	prompt3.KeyboardKeyCode = Enum.KeyCode.R
+	prompt3.GamepadKeyCode = Enum.KeyCode.DPadUp
+	prompt3.UIOffset = Vector2.new(0, 80) -- sits just below the normal Roll prompt
+	prompt3.Parent = base
+	CollectionService:AddTag(prompt3, "RollPrompt")
+	prompt3.Triggered:Connect(function(player)
+		roll(player, index, 3)
 	end)
 
 	model.PrimaryPart = base

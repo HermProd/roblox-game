@@ -315,20 +315,29 @@ function Hud.Start()
 	for _, rock in RockData.Rocks do
 		table.insert(allRockIds, rock.Id)
 	end
-	remotes:WaitForChild("RollResult").OnClientEvent:Connect(function(key)
-		if RockData.Parse(key) then
-			local _, mutation = RockData.Parse(key)
-			local title = (mutation and mutation.Weather) and (mutation.Name:upper() .. " MUTATION!") or "You got..."
-			-- the shuffle only shows rocks from the roller you used
-			local rolled = RockData.Parse(key)
-			local pool = {}
-			for _, rock in RockData.Rocks do
-				if rock.Roller == rolled.Roller then
-					table.insert(pool, rock.Id)
-				end
-			end
-			Reveal.Play("Rolling...", #pool > 0 and pool or allRockIds, title, key)
+	remotes:WaitForChild("RollResult").OnClientEvent:Connect(function(keys, rollerIndex)
+		if type(keys) ~= "table" then
+			keys = { keys }
 		end
+		local first = keys[1] and RockData.Parse(keys[1])
+		if not first then
+			return
+		end
+		local title = #keys > 1 and ("You got " .. #keys .. " rocks!") or "You got..."
+		for _, key in keys do
+			local _, mutation = RockData.Parse(key)
+			if mutation and mutation.Weather then
+				title = mutation.Name:upper() .. " MUTATION!"
+			end
+		end
+		-- the shuffle only shows rocks from the roller you used
+		local pool = {}
+		for _, rock in RockData.Rocks do
+			if rock.Roller == (rollerIndex or first.Roller) then
+				table.insert(pool, rock.Id)
+			end
+		end
+		Reveal.Play(#keys > 1 and "Rolling x" .. #keys .. "..." or "Rolling...", #pool > 0 and pool or allRockIds, title, keys, rollerIndex or first.Roller)
 	end)
 
 	---------------------------------------------------------------- Mutation Station screen
