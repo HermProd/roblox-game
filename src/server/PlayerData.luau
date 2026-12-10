@@ -122,10 +122,14 @@ local function updateRocks(player, data)
 	Remotes.InventoryUpdate:FireClient(player, data.Rocks, data.Discovered)
 end
 
+-- Returns true if saved (or saving is off, like in a Studio test without API access)
 local function save(player)
 	local data = profiles[player]
-	if not data or not canSave[player] or not store then
-		return
+	if not data or not canSave[player] then
+		return false
+	end
+	if not store then
+		return true
 	end
 	local ok, err = pcall(function()
 		store:SetAsync("player_" .. player.UserId, {
@@ -137,11 +141,13 @@ local function save(player)
 			Plot = data.Plot,
 			LastOnline = os.time(), -- for offline earnings
 			StarterClaimed = data.StarterClaimed, -- got the Starter Bundle's coins and rolls
+			Receipts = data.Receipts, -- coin pack purchases already given (so none is given twice)
 		})
 	end)
 	if not ok then
 		warn("[Roll a Rock] Could not save " .. player.Name .. ": " .. tostring(err))
 	end
+	return ok
 end
 
 function PlayerData.Load(player)
@@ -171,6 +177,9 @@ function PlayerData.Load(player)
 	data.Wins = tonumber(data.Wins) or 0
 	if type(data.Rocks) ~= "table" then
 		data.Rocks = {}
+	end
+	if type(data.Receipts) ~= "table" then
+		data.Receipts = {}
 	end
 	if type(data.Discovered) ~= "table" then
 		data.Discovered = {}
@@ -395,6 +404,40 @@ function PlayerData.AddWin(player)
 end
 
 -- Called once a second: every rock earns its coins.
+
+-- Gives coins for a Robux purchase exactly once, and saves right away.
+-- Returns true when the purchase has been given (now or before), false to have Roblox try again later.
+function PlayerData.GrantPurchase(player, receiptId, coins)
+	local data = profiles[player]
+	if not data then
+		return false
+	end
+	if data.Receipts[receiptId] then
+		return true -- already given
+	end
+	data.Receipts[receiptId] = os.time()
+	-- keep only recent receipts so the save doesn't grow forever
+	local count, oldestId, oldestTime = 0, nil, math.huge
+	for id, time in data.Receipts do
+		count += 1
+		if time < oldestTime then
+			oldestId, oldestTime = id, time
+		end
+	end
+	if count > 50 and oldestId then
+		data.Receipts[oldestId] = nil
+	end
+	data.Coins += coins
+	updateStats(player, data)
+	if save(player) then
+		return true
+	end
+	-- couldn't save: undo, and Roblox will try again later
+	data.Coins -= coins
+	data.Receipts[receiptId] = nil
+	updateStats(player, data)
+	return false
+end
 
 function PlayerData.Save(player)
 	save(player)

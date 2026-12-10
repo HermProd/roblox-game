@@ -146,6 +146,18 @@ return {
 	ExtraSlotBonus = 1.25, -- Golden Mine Slot mines this much faster than a normal slot
 	StarterBundle = { Coins = 5000, FreeRolls = 3, Roller = 2 }, -- what the Starter Bundle gives (once)
 
+	-- Coin packs (Developer Products: can be bought again and again). Create each one on the Roblox website
+	-- (Creator Hub > your game > Monetization > Developer Products) and paste its ID here.
+	-- A pack gives Minutes worth of your current mining income, or Min coins if that's more,
+	-- so packs stay worth buying as you get richer.
+	CoinPacks = {
+		{ Id = 0, Name = "Pouch of Coins", Minutes = 10, Min = 1000 },
+		{ Id = 0, Name = "Bag of Coins", Minutes = 30, Min = 4000 },
+		{ Id = 0, Name = "Chest of Coins", Minutes = 90, Min = 15000 },
+		{ Id = 0, Name = "Minecart of Coins", Minutes = 240, Min = 50000 },
+		{ Id = 0, Name = "Vault of Coins", Minutes = 720, Min = 200000 },
+	},
+
 	-- Offline earnings: while you're away your rocks keep mining at this fraction of their normal speed,
 	-- for up to MaxHours. The coins wait in your minecart when you come back.
 	OfflineEarnings = { Rate = 0.5, MaxHours = 8 },
