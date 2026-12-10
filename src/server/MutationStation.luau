@@ -1,5 +1,5 @@
--- The Mutation Station: a bubbling cauldron on a glowing rune platform, right behind the
--- row of rollers (facing the other way). Press E (or X) to open the mutation screen.
+-- The Mutation Station: a bubbling cauldron on a glowing rune platform, in the circle of
+-- stations around the fountain in the middle. Press E (or X) to open the mutation screen.
 -- The actual mutating happens in PlayerData.Mutate; this file handles the request and effects.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,11 +9,12 @@ local Remotes = require(script.Parent.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local Celebrate = require(script.Parent.Celebrate)
 local Quests = require(script.Parent.Quests)
+local Hub = require(script.Parent.Hub)
 
 local MutationStation = {}
 
--- Behind the middle of the roller row, facing north (the rollers face south)
-local POSITION = CFrame.new(0, 0, -28)
+-- In the circle with the rollers around the fountain, facing out (see server/Hub.luau)
+local POSITION = Hub.StationCFrame()
 local GREEN = Color3.fromRGB(120, 255, 140)
 local PINK = Color3.fromRGB(255, 120, 220)
 local PURPLE = Color3.fromRGB(170, 110, 255)
@@ -173,7 +174,7 @@ function MutationStation.Build()
 		CollectionService:AddTag(orb, "OrbitOrb") -- players' screens make them circle
 	end
 
-	-- Arch with the station's name, on the side away from the rollers
+	-- Arch with the station's name, on the outside
 	local archSpot = POSITION * CFrame.new(0, 0, -13)
 	for _, side in { -1, 1 } do
 		part(model, { Name = "ArchPost", Size = Vector3.new(1.4, 14, 1.4), CFrame = archSpot * CFrame.new(side * 9, 7, 0), Color = Color3.fromRGB(95, 85, 125), Material = Enum.Material.Slate })

@@ -91,6 +91,10 @@ local function apply(isNight, instant)
 end
 
 function DayNight.Start()
+	-- short grass (this setting lives on each player's screen; the server tries too)
+	pcall(function()
+		workspace.Terrain.GrassLength = 0.1
+	end)
 	workspace:GetAttributeChangedSignal("Night"):Connect(function()
 		apply(workspace:GetAttribute("Night") == true, false)
 	end)

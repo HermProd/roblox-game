@@ -1,7 +1,7 @@
--- Player plots: each player gets a plot with mine slots.
---  * Put a rock in a mine slot and it mines coins nonstop: its coins/sec x the Drill Speed.
---  * Coins pile up in the plot. Walk onto the glowing Collect pad to grab them.
---  * Unlock more slots and upgrade Drill Speed with coins.
+-- Player plots: each player gets a mineshaft plot with mine slots.
+--  * Put a rock in a mine slot and it mines coins nonstop: its coins/sec x the Mining Speed.
+--  * Coins pile up in the minecart. Walk into it to grab them.
+--  * Unlock more slots and upgrade Mining Speed with coins.
 -- Rocks ONLY earn coins while they're mining. You spawn at your own plot.
 -- Settings are in Config.Plots. The mining animation is on players' screens (client/PlotClient.luau).
 local CollectionService = game:GetService("CollectionService")
@@ -22,7 +22,7 @@ local PLOT_SIZE = 56
 
 -- Where the plots are: a ring around the rollers and Mutation Station in the middle,
 -- each plot's entrance facing the middle.
-Plots.Hub = Vector3.new(0, 0, -20)
+Plots.Hub = Config.HubCenter
 local RING_RADIUS = 118
 local PLOT_SPOTS = {}
 for i = 1, 8 do
@@ -47,6 +47,7 @@ local PLOT_COLORS = {
 
 local plots = {} -- list of { model, number, center, owner, slots = { {pedestal, label, prompt, rock} }, ... }
 local plotOf = {} -- [player] = plot
+local addPickaxe -- defined further down
 
 local function formatNumber(n)
 	n = math.floor(n)
@@ -111,7 +112,7 @@ local function makePrompt(parent, objectText)
 	return prompt
 end
 
--- How much faster mining is at a Drill Speed level (level 1 = x1)
+-- How much faster mining is at a Mining Speed level (level 1 = x1)
 function Plots.SpeedMultiplier(level)
 	return 1 + (level - 1) * settings.SpeedPerLevel
 end
@@ -123,6 +124,60 @@ end
 -- Coins per second one rock makes in a mine slot (speed, Rock Index bonus and Double Coins included)
 local function mineRate(player, key)
 	return PlayerData.MineRate(player, key)
+end
+
+-- Gives a mining rock a pickaxe to swing (players' screens do the swinging, in client/PlotClient.luau)
+addPickaxe = function(rock)
+	local function stick(p)
+		p.Anchored = false
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		local weld = Instance.new("Weld")
+		weld.Part0 = rock
+		weld.Part1 = p
+		weld.C0 = rock.CFrame:ToObjectSpace(p.CFrame)
+		weld.Parent = p
+		p.Parent = rock
+	end
+	local radius = rock.Size.X / 2
+	-- held at the right side, tipped forward so the head is out in front, ready to strike
+	local handleCFrame = rock.CFrame * CFrame.new(radius * 1.1, radius * 0.35, -radius * 0.25) * CFrame.Angles(-0.8, 0, 0)
+	local handle = Instance.new("Part")
+	handle.Name = "PickaxeHandle"
+	handle.Size = Vector3.new(0.3, radius * 2, 0.3)
+	handle.Color = Color3.fromRGB(140, 95, 55)
+	handle.Material = Enum.Material.Wood
+	handle.CFrame = handleCFrame
+	stick(handle)
+	local headCFrame = handleCFrame * CFrame.new(0, radius, 0)
+	for _, side in { -1, 1 } do
+		local half = Instance.new("Part")
+		half.Name = "PickaxeHead"
+		half.Size = Vector3.new(0.32, 0.32, radius * 0.95)
+		half.Color = Color3.fromRGB(165, 170, 180)
+		half.Material = Enum.Material.Metal
+		half.CFrame = headCFrame * CFrame.new(0, -0.08, side * radius * 0.42) * CFrame.Angles(side * 0.28, 0, 0) -- slightly curved
+		stick(half)
+	end
+	-- sparks fly from the tip of the pick when it hits
+	local tip = Instance.new("Attachment")
+	tip.Name = "PickTip"
+	tip.CFrame = rock.CFrame:ToObjectSpace(headCFrame * CFrame.new(0, 0, -radius * 0.9))
+	tip.Parent = rock
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Name = "Sparks"
+	sparks.Rate = 0
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 230, 120), Color3.fromRGB(255, 150, 60))
+	sparks.Size = NumberSequence.new(0.5, 0)
+	sparks.Lifetime = NumberRange.new(0.25, 0.5)
+	sparks.Speed = NumberRange.new(6, 12)
+	sparks.SpreadAngle = Vector2.new(80, 80)
+	sparks.Acceleration = Vector3.new(0, -30, 0)
+	sparks.LightEmission = 1
+	sparks.Parent = tip
 end
 
 ---------------------------------------------------------------- Showing a plot's state
@@ -168,21 +223,9 @@ local function refreshSlot(plot, index)
 		rock.CanQuery = false
 		local top = slot.pedestal.Position + Vector3.new(0, slot.pedestal.Size.Y / 2 + 1.4, 0)
 		rock.CFrame = CFrame.lookAt(top, top + plot.cframe.LookVector) -- facing the plot's entrance
-		rock:SetAttribute("BaseY", top.Y)
-		rock:SetAttribute("CycleTime", 1.6 / Plots.SpeedMultiplier(plotData.SpeedLevel))
-		-- dust puff when it hits the ground (players' screens make it hop and puff)
-		local dust = Instance.new("ParticleEmitter")
-		dust.Name = "Dust"
-		dust.Rate = 0
-		dust.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		dust.Color = ColorSequence.new(Color3.fromRGB(255, 215, 90))
-		dust.Size = NumberSequence.new(0.6, 0)
-		dust.Lifetime = NumberRange.new(0.4, 0.7)
-		dust.Speed = NumberRange.new(4, 8)
-		dust.SpreadAngle = Vector2.new(70, 70)
-		dust.EmissionDirection = Enum.NormalId.Top
-		dust.LightEmission = 0.6
-		dust.Parent = rock
+		rock:SetAttribute("BaseCFrame", rock.CFrame)
+		rock:SetAttribute("CycleTime", 1.4 / Plots.SpeedMultiplier(plotData.SpeedLevel))
+		addPickaxe(rock)
 		CollectionService:AddTag(rock, "MinerRock")
 		rock.Parent = plot.model
 		slot.rock = rock
@@ -198,7 +241,7 @@ local function refreshBoard(plot)
 		return
 	end
 	local level = plotData.SpeedLevel
-	local lines = { "DRILL SPEED", "Level " .. level .. "  (x" .. string.format("%.2f", Plots.SpeedMultiplier(level)):gsub("%.?0+$", "") .. ")" }
+	local lines = { "MINING SPEED", "Level " .. level .. "  (x" .. string.format("%.2f", Plots.SpeedMultiplier(level)):gsub("%.?0+$", "") .. ")" }
 	if level >= settings.MaxSpeedLevel then
 		table.insert(lines, "MAX LEVEL!")
 		plot.upgradePrompt.ActionText = "Max level"
@@ -213,6 +256,7 @@ local function refreshStored(plot)
 	local plotData = plot.owner and PlayerData.GetPlot(plot.owner)
 	if not plotData then
 		plot.storedLabel.Text = ""
+		plot.gold.Transparency = 1
 		return
 	end
 	local total = 0
@@ -222,6 +266,11 @@ local function refreshStored(plot)
 		end
 	end
 	plot.storedLabel.Text = "COLLECT\n" .. formatNumber(plotData.Stored) .. " coins\n+" .. formatNumber(total) .. "/sec"
+	-- the minecart fills up with gold as coins pile up
+	local fill = math.clamp(math.log10(plotData.Stored + 1) / 6, 0, 1)
+	plot.gold.Transparency = plotData.Stored >= 1 and 0 or 1
+	plot.gold.Size = Vector3.new(5.6, 0.6 + fill * 2.2, 3.6)
+	plot.gold.CFrame = plot.cartCFrame * CFrame.new(0, 1.2 + plot.gold.Size.Y / 2, 0)
 end
 
 local function refreshAll(plot)
@@ -296,7 +345,7 @@ local function onUpgradePrompt(plot, player)
 	end
 	plotData.SpeedLevel += 1
 	PlayerData.RefreshIncome(player)
-	Remotes.Toast:FireClient(player, "Drill Speed is now level " .. plotData.SpeedLevel .. "!", Color3.fromRGB(255, 210, 70))
+	Remotes.Toast:FireClient(player, "Mining Speed is now level " .. plotData.SpeedLevel .. "!", Color3.fromRGB(255, 210, 70))
 	refreshAll(plot)
 end
 
@@ -323,6 +372,39 @@ end
 
 ---------------------------------------------------------------- Building
 
+local WOOD = Color3.fromRGB(140, 95, 60)
+local DARK_WOOD = Color3.fromRGB(100, 68, 45)
+local ROCK = Color3.fromRGB(95, 85, 80)
+local ORE_COLORS = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(120, 210, 255), Color3.fromRGB(200, 120, 255), Color3.fromRGB(255, 140, 90) }
+
+-- A rail track from a to b (relative to the plot), with wooden ties
+local function railTrack(model, cf, a, b)
+	local length = (b - a).Magnitude
+	local track = cf * CFrame.lookAt((a + b) / 2, b)
+	for _, x in { -1.2, 1.2 } do
+		part(model, { Name = "Rail", Size = Vector3.new(0.3, 0.3, length), CFrame = track * CFrame.new(x, 0.8, 0), Color = Color3.fromRGB(120, 120, 130), Material = Enum.Material.Metal })
+	end
+	for z = -length / 2 + 1, length / 2 - 1, 2.5 do
+		part(model, { Name = "RailTie", Size = Vector3.new(3.6, 0.25, 0.7), CFrame = track * CFrame.new(0, 0.6, z), Color = DARK_WOOD, Material = Enum.Material.Wood })
+	end
+end
+
+-- A wooden mine frame: two posts and a beam across the top
+local function mineFrame(model, cf, width, height, thickness)
+	for _, side in { -1, 1 } do
+		part(model, { Name = "Timber", Size = Vector3.new(thickness, height, thickness), CFrame = cf * CFrame.new(side * width / 2, height / 2, 0), Color = WOOD, Material = Enum.Material.Wood })
+		-- little corner braces
+		part(model, {
+			Name = "Brace",
+			Size = Vector3.new(thickness * 0.6, 3, thickness * 0.6),
+			CFrame = cf * CFrame.new(side * (width / 2 - 1.2), height - 1.6, 0) * CFrame.Angles(0, 0, side * math.rad(45)),
+			Color = DARK_WOOD,
+			Material = Enum.Material.Wood,
+		})
+	end
+	part(model, { Name = "Beam", Size = Vector3.new(width + thickness * 2, thickness, thickness * 1.2), CFrame = cf * CFrame.new(0, height, 0), Color = WOOD, Material = Enum.Material.Wood })
+end
+
 local function buildPlot(spot)
 	local cf = spot.cframe -- -Z = entrance (toward the middle)
 	local color = PLOT_COLORS[spot.number]
@@ -335,42 +417,87 @@ local function buildPlot(spot)
 	model:SetAttribute("Hub", Plots.Hub)
 
 	local plot = { model = model, number = spot.number, cframe = cf, owner = nil, slots = {}, signLabels = {} }
+	local half = PLOT_SIZE / 2
 
-	part(model, { Name = "Floor", Size = Vector3.new(PLOT_SIZE, 1, PLOT_SIZE), CFrame = cf, Color = Color3.fromRGB(130, 205, 100) })
-	-- colored border lines on the floor
-	for _, z in { PLOT_SIZE / 2 - 0.5, -PLOT_SIZE / 2 + 0.5 } do
-		part(model, { Name = "Border", Size = Vector3.new(PLOT_SIZE, 0.2, 1), CFrame = cf * CFrame.new(0, 0.55, z), Color = color, Material = Enum.Material.Neon, CanCollide = false })
+	-- Dirt floor, with a plank walkway in from the entrance
+	part(model, { Name = "Floor", Size = Vector3.new(PLOT_SIZE, 1, PLOT_SIZE), CFrame = cf, Color = Color3.fromRGB(125, 98, 75), Material = Enum.Material.Slate })
+	part(model, { Name = "Walkway", Size = Vector3.new(8, 0.2, 26), CFrame = cf * CFrame.new(0, 0.6, -half + 13), Color = Color3.fromRGB(170, 125, 85), Material = Enum.Material.WoodPlanks })
+
+	-- Wooden beams around the edge (gap at the entrance), with a strip of the plot's color
+	for _, x in { -half + 0.6, half - 0.6 } do
+		part(model, { Name = "EdgeBeam", Size = Vector3.new(1.2, 1, PLOT_SIZE), CFrame = cf * CFrame.new(x, 0.9, 0), Color = WOOD, Material = Enum.Material.Wood })
 	end
-	for _, x in { PLOT_SIZE / 2 - 0.5, -PLOT_SIZE / 2 + 0.5 } do
-		part(model, { Name = "Border", Size = Vector3.new(1, 0.2, PLOT_SIZE), CFrame = cf * CFrame.new(x, 0.55, 0), Color = color, Material = Enum.Material.Neon, CanCollide = false })
+	for _, x in { -half / 2 - 4, half / 2 + 4 } do
+		part(model, { Name = "EdgeBeam", Size = Vector3.new(half - 8, 1, 1.2), CFrame = cf * CFrame.new(x, 0.9, -half + 0.6), Color = WOOD, Material = Enum.Material.Wood })
+		part(model, { Name = "ColorStrip", Size = Vector3.new(half - 8, 0.2, 0.6), CFrame = cf * CFrame.new(x, 1.45, -half + 0.6), Color = color, Material = Enum.Material.Neon, CanCollide = false })
 	end
 
-	-- Owner sign at the entrance, facing the middle
-	local signSpot = cf * CFrame.new(0, 0, -PLOT_SIZE / 2 + 1)
-	for _, side in { -1, 1 } do
-		part(model, { Name = "SignPost", Size = Vector3.new(0.6, 9, 0.6), CFrame = signSpot * CFrame.new(side * 6.5, 4.5, 0), Color = Color3.fromRGB(150, 105, 70) })
-	end
-	local sign = part(model, { Name = "Sign", Size = Vector3.new(13, 3, 0.4), CFrame = signSpot * CFrame.new(0, 8, 0), Color = color })
-	plot.signLabels[1] = surfaceText(sign, Enum.NormalId.Front)
-	plot.signLabels[2] = surfaceText(sign, Enum.NormalId.Back)
-
-	-- Mine slots
-	local oreColors = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(120, 210, 255), Color3.fromRGB(200, 120, 255), Color3.fromRGB(255, 140, 90) }
-	for index, offset in SLOT_SPOTS do
-		local base = cf * CFrame.new(offset)
-		-- a few colorful ore chunks beside each slot
-		for i, ore in { Vector3.new(-3.6, 0.5, 2.6), Vector3.new(3.6, 0.6, 2.4) } do
+	-- Rocky cliff along the back and the back corners, with glowing ore in it
+	local cliff = Random.new(spot.number * 7)
+	for x = -half + 2, half - 2, 5 do
+		local height = cliff:NextNumber(9, 15)
+		part(model, {
+			Name = "Cliff",
+			Size = Vector3.new(cliff:NextNumber(6, 8), height, cliff:NextNumber(5, 7)),
+			CFrame = cf * CFrame.new(x, height / 2 + 0.5, half - 2.5) * CFrame.Angles(0, cliff:NextNumber(-0.3, 0.3), cliff:NextNumber(-0.08, 0.08)),
+			Color = ROCK:Lerp(Color3.fromRGB(70, 62, 58), cliff:NextNumber()),
+			Material = Enum.Material.Slate,
+		})
+		if cliff:NextNumber() < 0.6 then
 			part(model, {
-				Name = "Ore",
-				Shape = Enum.PartType.Ball,
-				Size = Vector3.one * (1 + i * 0.3),
-				CFrame = base * CFrame.new(ore),
-				Color = oreColors[(index + i) % #oreColors + 1],
+				Name = "WallOre",
+				Size = Vector3.new(1, 1.6, 1),
+				CFrame = cf * CFrame.new(x + cliff:NextNumber(-2, 2), cliff:NextNumber(2, height - 2), half - 5.6) * CFrame.Angles(cliff:NextNumber(-0.6, 0.6), 0, cliff:NextNumber(-0.6, 0.6)),
+				Color = ORE_COLORS[cliff:NextInteger(1, #ORE_COLORS)],
 				Material = Enum.Material.Neon,
 				CanCollide = false,
 			})
 		end
-		local pedestal = part(model, { Name = "MineSlot" .. index, Size = Vector3.new(6, 2.4, 6), CFrame = base * CFrame.new(0, 1.7, 0), Color = Color3.fromRGB(170, 160, 150), Material = Enum.Material.Cobblestone })
+	end
+	for _, x in { -half + 1.8 } do -- (the right side has the rails)
+		for z = 4, half - 6, 6 do
+			local height = cliff:NextNumber(4, 8)
+			part(model, {
+				Name = "Cliff",
+				Size = Vector3.new(cliff:NextNumber(2.5, 3.5), height, cliff:NextNumber(5, 7)),
+				CFrame = cf * CFrame.new(x, height / 2 + 0.5, z) * CFrame.Angles(0, cliff:NextNumber(-0.3, 0.3), 0),
+				Color = ROCK:Lerp(Color3.fromRGB(70, 62, 58), cliff:NextNumber()),
+				Material = Enum.Material.Slate,
+			})
+		end
+	end
+
+	-- A mine tunnel in the back wall, with rails coming out of it to the minecart
+	local tunnel = cf * CFrame.new(24.5, 0.5, half - 5.4)
+	part(model, { Name = "TunnelDark", Size = Vector3.new(5, 7, 0.4), CFrame = tunnel * CFrame.new(0, 4, 0.6), Color = Color3.fromRGB(15, 12, 12), CanCollide = false })
+	mineFrame(model, tunnel, 6, 8, 1)
+	railTrack(model, cf, Vector3.new(24.5, 0, half - 6), Vector3.new(24.5, 0, -half + 9))
+
+	-- Entrance: a big timber mine frame with the owner's sign hanging from it
+	local entrance = cf * CFrame.new(0, 0.5, -half + 0.6)
+	mineFrame(model, entrance, 13, 11, 1.4)
+	for _, side in { -1, 1 } do
+		part(model, { Name = "Chain", Size = Vector3.new(0.15, 1.4, 0.15), CFrame = entrance * CFrame.new(side * 4.5, 9.9, 0), Color = Color3.fromRGB(90, 90, 95), Material = Enum.Material.Metal })
+	end
+	local sign = part(model, { Name = "Sign", Size = Vector3.new(11, 2.6, 0.3), CFrame = entrance * CFrame.new(0, 8, 0), Color = Color3.fromRGB(170, 125, 85), Material = Enum.Material.WoodPlanks })
+	part(model, { Name = "SignTrim", Size = Vector3.new(11.6, 0.3, 0.4), CFrame = entrance * CFrame.new(0, 6.6, 0), Color = color, Material = Enum.Material.Neon, CanCollide = false })
+	plot.signLabels[1] = surfaceText(sign, Enum.NormalId.Front)
+	plot.signLabels[2] = surfaceText(sign, Enum.NormalId.Back)
+
+	-- Mine slots: rocky ore deposits with glowing crystals poking out
+	for index, offset in SLOT_SPOTS do
+		local base = cf * CFrame.new(offset)
+		local pedestal = part(model, { Name = "MineSlot" .. index, Size = Vector3.new(6, 2.4, 6), CFrame = base * CFrame.new(0, 1.7, 0), Color = Color3.fromRGB(150, 140, 135), Material = Enum.Material.Slate })
+		for i, crystal in { { -2.3, 2.2, 0.5 }, { 2.4, 2.1, 0.9 }, { 2.1, -2.3, -0.4 } } do
+			part(model, {
+				Name = "Ore",
+				Size = Vector3.new(0.8, 1.6, 0.8),
+				CFrame = base * CFrame.new(crystal[1], 3, crystal[2]) * CFrame.Angles(crystal[3], 0, -crystal[3]),
+				Color = ORE_COLORS[(index + i) % #ORE_COLORS + 1],
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+			})
+		end
 		local label = surfaceText(pedestal, Enum.NormalId.Front)
 		local prompt = makePrompt(pedestal, "Mine Slot " .. index)
 		local slot = { pedestal = pedestal, label = label, prompt = prompt, rock = nil }
@@ -380,26 +507,59 @@ local function buildPlot(spot)
 		end)
 	end
 
-	-- Drill Speed upgrade board (left of the entrance)
-	local board = part(model, { Name = "UpgradeBoard", Size = Vector3.new(9, 5, 0.5), CFrame = cf * CFrame.new(-15, 3.5, -10), Color = Color3.fromRGB(60, 55, 90) })
+	-- Mining Speed board (left of the entrance): a wooden sign on posts
+	local boardSpot = cf * CFrame.new(-15, 0.5, -11)
+	for _, side in { -1, 1 } do
+		part(model, { Name = "BoardPost", Size = Vector3.new(0.6, 6.5, 0.6), CFrame = boardSpot * CFrame.new(side * 4.2, 3.25, 0.3), Color = DARK_WOOD, Material = Enum.Material.Wood })
+	end
+	local board = part(model, { Name = "UpgradeBoard", Size = Vector3.new(9, 4.6, 0.4), CFrame = boardSpot * CFrame.new(0, 4, 0), Color = Color3.fromRGB(160, 115, 75), Material = Enum.Material.WoodPlanks })
 	plot.board = surfaceText(board, Enum.NormalId.Front)
-	plot.upgradePrompt = makePrompt(board, "Drill Speed")
+	plot.upgradePrompt = makePrompt(board, "Mining Speed")
 	plot.upgradePrompt.Triggered:Connect(function(player)
 		onUpgradePrompt(plot, player)
 	end)
 
-	-- Collect pad (right of the entrance), with a sign behind it
-	local pad = part(model, { Name = "CollectPad", Size = Vector3.new(9, 0.4, 9), CFrame = cf * CFrame.new(15, 0.7, -13), Color = Color3.fromRGB(255, 205, 60), Material = Enum.Material.Neon, CanCollide = false })
-	local padLight = Instance.new("PointLight")
-	padLight.Color = Color3.fromRGB(255, 205, 60)
-	padLight.Range = 12
-	padLight.Parent = pad
-	local padSign = part(model, { Name = "CollectSign", Size = Vector3.new(9, 4, 0.4), CFrame = cf * CFrame.new(15, 2.5, -7.5), Color = Color3.fromRGB(60, 55, 90) })
+	-- Minecart at the end of the rails: walk into it to collect your coins
+	local cartCFrame = cf * CFrame.new(24.5, 0.5, -half + 11)
+	plot.cartCFrame = cartCFrame
+	model:SetAttribute("CartPosition", (cartCFrame * CFrame.new(0, 3, 0)).Position)
+	local metal = Color3.fromRGB(85, 80, 90)
+	part(model, { Name = "CartBottom", Size = Vector3.new(6.4, 0.4, 4.4), CFrame = cartCFrame * CFrame.new(0, 1.2, 0), Color = metal, Material = Enum.Material.Metal })
+	for _, x in { -3, 3 } do
+		part(model, { Name = "CartSide", Size = Vector3.new(0.4, 2.6, 4.4), CFrame = cartCFrame * CFrame.new(x, 2.3, 0), Color = metal, Material = Enum.Material.Metal })
+	end
+	for _, z in { -2, 2 } do
+		part(model, { Name = "CartSide", Size = Vector3.new(6.4, 2.6, 0.4), CFrame = cartCFrame * CFrame.new(0, 2.3, z), Color = metal, Material = Enum.Material.Metal })
+		part(model, { Name = "CartTrim", Size = Vector3.new(6.6, 0.35, 0.5), CFrame = cartCFrame * CFrame.new(0, 3.6, z), Color = color, Material = Enum.Material.Neon, CanCollide = false })
+	end
+	for _, x in { -2.2, 2.2 } do
+		for _, z in { -1.2, 1.2 } do
+			part(model, {
+				Name = "CartWheel",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(0.4, 1.3, 1.3),
+				CFrame = cartCFrame * CFrame.new(x, 0.9, z) * CFrame.Angles(0, math.rad(90), 0),
+				Color = Color3.fromRGB(35, 35, 40),
+				Material = Enum.Material.Metal,
+			})
+		end
+	end
+	plot.gold = part(model, { Name = "CartGold", Size = Vector3.new(5.6, 1, 3.6), CFrame = cartCFrame * CFrame.new(0, 1.9, 0), Color = Color3.fromRGB(255, 200, 50), Material = Enum.Material.Neon, CanCollide = false, Transparency = 1 })
+	local goldLight = Instance.new("PointLight")
+	goldLight.Color = Color3.fromRGB(255, 205, 60)
+	goldLight.Range = 12
+	goldLight.Parent = plot.gold
+	local hitbox = part(model, { Name = "CollectZone", Size = Vector3.new(8, 6, 7), CFrame = cartCFrame * CFrame.new(0, 3, 0), Transparency = 1, CanCollide = false })
+	-- sign above the cart
+	local padSign = part(model, { Name = "CollectSign", Size = Vector3.new(8, 3.6, 0.4), CFrame = cartCFrame * CFrame.new(0, 6.8, 2.4), Color = Color3.fromRGB(160, 115, 75), Material = Enum.Material.WoodPlanks })
+	for _, side in { -1, 1 } do
+		part(model, { Name = "SignPost", Size = Vector3.new(0.5, 8.6, 0.5), CFrame = cartCFrame * CFrame.new(side * 3.6, 4.3, 2.7), Color = DARK_WOOD, Material = Enum.Material.Wood })
+	end
 	plot.storedLabel = surfaceText(padSign, Enum.NormalId.Front)
-	plot.storedLabel.TextColor3 = Color3.fromRGB(255, 215, 90)
+	plot.storedLabel.TextColor3 = Color3.fromRGB(255, 225, 120)
 
 	local lastCollect = {}
-	pad.Touched:Connect(function(hit)
+	hitbox.Touched:Connect(function(hit)
 		local character = hit:FindFirstAncestorOfClass("Model")
 		local player = character and Players:GetPlayerFromCharacter(character)
 		if not player or player ~= plot.owner then
@@ -416,7 +576,7 @@ local function buildPlot(spot)
 		end
 		plotData.Stored -= amount
 		PlayerData.AddCoins(player, amount)
-		Remotes.Toast:FireClient(player, "+" .. formatNumber(amount) .. " coins from your mines!", Color3.fromRGB(255, 215, 90))
+		Remotes.Toast:FireClient(player, "+" .. formatNumber(amount) .. " coins from your mine!", Color3.fromRGB(255, 215, 90))
 		refreshStored(plot)
 	end)
 

@@ -12,13 +12,13 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
 
 ## How the game works
 
-- **Rock Rollers** (in a row in the middle of the map): press **E** (or **X** on a controller) to roll, or **R** (D-pad up) to **roll 3 at once**. Pricier rollers have longer, fancier reveal animations. **Each roller has its own rocks** (none are shared), and its odds are on the sign beside it. A rock earns its rarity's coins times its roller's multiplier, so even the Commons get better with each roller:
+- **Rock Rollers** (in a circle around the fountain plaza in the middle of the map, with the Mutation Station on the opposite side): press **E** (or **X** on a controller) to roll, or **R** (D-pad up) to **roll 3 at once**. Pricier rollers have longer, fancier reveal animations. **Each roller has its own rocks** (none are shared), and its odds are on the sign beside it. A rock earns its rarity's coins times its roller's multiplier, so even the Commons get better with each roller:
   - Rock Roller: 50 coins, x1 (Common to Epic)
   - Shiny Roller: 2,000 coins, x5 (Common to Epic)
   - Crystal Roller: 40,000 coins, x25 (Common to Legendary)
   - Cosmic Roller: 500,000 coins, x125 (Common to Mythic)
 - **Rocks only earn coins while mining on your plot.** Rarer and mutated rocks mine more.
-- **Your own plot**: the 8 plots form a ring around the rollers and Mutation Station in the middle, and you spawn at yours (**My Plot** / **Go to Rollers** button on the left). Up to 10 mine slots: the first is free, each one after costs more. Put a rock in a slot and it mines its coins/sec nonstop into your plot; walk onto the gold **Collect** pad to grab the coins. Upgrade **Drill Speed** (+25% per level, up to level 30) at the board on your plot. The Rock Index bonus and Double Coins boost mining. Set the game's **Max Players to 8** (Creator Hub > your game > Places > Configure Place).
+- **Your own plot**: the 8 plots form a ring around the rollers and Mutation Station in the middle, and you spawn at yours (**My Plot** / **Go to Rollers** button on the left). Up to 10 mine slots: the first is free, each one after costs more. Plots look like little mineshafts. Put a rock in a slot and it swings a pickaxe, mining its coins/sec nonstop; the gold piles up in your **minecart**, so walk into the cart to grab the coins. Upgrade **Mining Speed** (+25% per level, up to level 30) at the board on your plot. The Rock Index bonus and Double Coins boost mining. Set the game's **Max Players to 8** (Creator Hub > your game > Places > Configure Place).
 - **Mutation Station** (the glowing cauldron right behind the rollers): put in 5 of the same rock, get 1 back. 35% Golden (3x coins), 10% Rainbow (10x coins), 55% no mutation.
 - **Your 3 best rocks follow you around** as pets, each with a personality (Bouncy, Sleepy, Zoomy, Curious, Shy or Show-off).
 - **24 rocks** to collect, 5 to 7 per roller.
@@ -54,7 +54,8 @@ Rough pacing: Shiny Roller after about 5-10 minutes, Crystal after about 15-35 m
 | `src/client/Reveal.luau` | The roll / mutation reveal animation |
 | `src/client/Music.luau` | Background music and the music button |
 | `src/server/Race.luau` | The hill and the race |
-| `src/server/Plots.luau` | Player plots, mine slots, Drill Speed, collecting |
+| `src/server/Hub.luau` | The plaza in the middle: fountain, golden statue, walkways, where the rollers and Mutation Station go |
+| `src/server/Plots.luau` | Mineshaft plots, mine slots, pickaxes, Mining Speed, the minecart |
 | `src/client/PlotClient.luau` | Rock picker, mining animation, My Plot button |
 | `src/server/Weather.luau` | Picks the weather and its roll mutation |
 | `src/client/Weather.luau` | Rain, snow, lightning and starfall on screen |

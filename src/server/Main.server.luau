@@ -14,10 +14,12 @@ local Pebbles = require(Server.Pebbles)
 local Shop = require(Server.Shop)
 local Weather = require(Server.Weather)
 local Plots = require(Server.Plots)
+local Hub = require(Server.Hub)
 
 if Config.BuildMap then
 	Map.Build(Race.Track)
 end
+Hub.Build()
 RollMachine.Build()
 MutationStation.Build()
 Plots.Build()

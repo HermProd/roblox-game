@@ -17,7 +17,7 @@ local LAKE_SIZE = Vector3.new(120, 0, 160)
 
 -- The middle of the map: rollers and Mutation Station, with the player plots in a ring around it
 -- (plots are built by server/Plots.luau; this must match Plots.Hub)
-local HUB = Vector3.new(0, 0, -20)
+local HUB = Vector3.new(0, 0, -20) -- must match Config.HubCenter (server/Hub.luau builds the plaza)
 local PLOT_RING_OUTER = 170 -- keep trees and scenery inside this distance clear
 
 local rng = Random.new(7) -- same map every time
@@ -310,7 +310,7 @@ local function setupTerrainColors()
 	Terrain:SetMaterialColor(M.Grass, Color3.fromRGB(105, 205, 80))
 	Terrain:SetMaterialColor(M.Ground, Color3.fromRGB(220, 170, 110))
 	Terrain:SetMaterialColor(M.Cobblestone, Color3.fromRGB(230, 220, 205))
-	Terrain:SetMaterialColor(M.Sand, Color3.fromRGB(255, 230, 165))
+	Terrain:SetMaterialColor(M.Mud, Color3.fromRGB(70, 60, 50)) -- dark lake and river beds
 	Terrain:SetMaterialColor(M.Rock, Color3.fromRGB(170, 160, 180))
 	Terrain:SetMaterialColor(M.Slate, Color3.fromRGB(150, 145, 165))
 	Terrain:SetMaterialColor(M.Snow, Color3.fromRGB(250, 252, 255))
@@ -323,7 +323,7 @@ local function setupTerrainColors()
 		Terrain.Decoration = true -- little grass blades (only works on some settings)
 	end)
 	pcall(function()
-		Terrain.GrassLength = 0.35 -- shorter grass blades (Roblox's default is 0.7)
+		Terrain.GrassLength = 0.1 -- short grass blades (Roblox's default is 0.7). Players' screens set this too.
 	end)
 end
 
@@ -449,7 +449,7 @@ end
 -- A little island in the lake, plus lily pads on the water
 local function buildLakeDetails(parent)
 	local island = Vector3.new(LAKE_CENTER.X + 15, 0, LAKE_CENTER.Z + 10)
-	Terrain:FillCylinder(CFrame.new(island.X, -3, island.Z), 6, 16, M.Sand)
+	Terrain:FillCylinder(CFrame.new(island.X, -3, island.Z), 6, 16, M.Rock)
 	Terrain:FillCylinder(CFrame.new(island.X, -0.5, island.Z), 2, 12, M.Grass)
 
 	for _ = 1, 24 do
@@ -481,7 +481,7 @@ local function buildRiver(parent)
 		local middle = (a + b) / 2
 		local along = CFrame.lookAt(middle, b)
 		Terrain:FillBlock(along * CFrame.new(0, -1, 0), Vector3.new(RIVER_WIDTH, 6, length + 6), M.Air)
-		Terrain:FillBlock(along * CFrame.new(0, -6, 0), Vector3.new(RIVER_WIDTH, 4, length + 6), M.Sand)
+		Terrain:FillBlock(along * CFrame.new(0, -6, 0), Vector3.new(RIVER_WIDTH, 4, length + 6), M.Mud)
 		Terrain:FillBlock(along * CFrame.new(0, -2.5, 0), Vector3.new(RIVER_WIDTH, 4, length + 6), M.Water)
 	end
 	-- round off the bends
@@ -633,7 +633,6 @@ function Map.Build(track)
 	Terrain:FillBlock(CFrame.new(0, -6, 30), Vector3.new(900, 12, 1050), M.Grass)
 
 	-- Spawn plaza
-	Terrain:FillCylinder(CFrame.new(HUB.X, -1, HUB.Z), 2, 58, M.Cobblestone)
 
 	-- Move the default spawn point (if there is one) out of the middle; players get sent
 	-- to their own plot when they spawn anyway (server/Plots.luau)
@@ -646,7 +645,9 @@ function Map.Build(track)
 	-- Lake with a sandy beach
 	-- (a long rounded oval, built from circles, so there are no square corners)
 	for dz = -LAKE_HALF_LENGTH, LAKE_HALF_LENGTH, 4 do
-		Terrain:FillCylinder(CFrame.new(LAKE_CENTER.X, -5, LAKE_CENTER.Z + dz), 10, LAKE_RADIUS + 12, M.Sand)
+		-- dig out the lake and give it a dark muddy bottom (no sand, grass right up to the water)
+		Terrain:FillCylinder(CFrame.new(LAKE_CENTER.X, -5, LAKE_CENTER.Z + dz), 10, LAKE_RADIUS, M.Air)
+		Terrain:FillCylinder(CFrame.new(LAKE_CENTER.X, -10, LAKE_CENTER.Z + dz), 3, LAKE_RADIUS, M.Mud)
 	end
 	for dz = -LAKE_HALF_LENGTH, LAKE_HALF_LENGTH, 4 do
 		Terrain:FillCylinder(CFrame.new(LAKE_CENTER.X, -4.5, LAKE_CENTER.Z + dz), 8, LAKE_RADIUS, M.Water)
@@ -780,11 +781,13 @@ function Map.Build(track)
 	-- Clouds
 	buildClouds(scenery)
 
-	-- Bushes around the edge of the spawn plaza, with gaps to walk through
-	for i = 0, 23 do
-		if i % 3 ~= 0 then -- every third spot is left open
-			local angle = (i / 24) * math.pi * 2
-			buildBush(scenery, HUB + Vector3.new(math.cos(angle) * 63, 0, math.sin(angle) * 63))
+	-- Bushes around the edge of the plaza, leaving room for the walkways out to the plots
+	for i = 0, 35 do
+		local degrees = i * 10
+		local nearWalkway = math.abs(((degrees - 22.5) % 45 + 45) % 45 - 22.5) > 13 -- walkways are at 22.5 + 45n
+		if not nearWalkway then
+			local angle = math.rad(degrees)
+			buildBush(scenery, HUB + Vector3.new(math.cos(angle) * 69, 0, math.sin(angle) * 69))
 		end
 	end
 

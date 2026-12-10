@@ -5,6 +5,10 @@ return {
 	-- Coins
 	StartingCoins = 100, -- enough for 2 rolls at the Rock Roller
 
+	-- The middle of the map: a plaza with the rollers and Mutation Station in a circle around a
+	-- fountain, and the player plots in a ring around that.
+	HubCenter = Vector3.new(0, 0, -20),
+
 	-- Rock Rollers, cheapest first. Weights are the % chance of each rarity (leave a rarity out for 0%).
 	Rollers = {
 		-- Each roller has its own rocks (see RockData.Rocks). Weights are the % chance of each rarity.

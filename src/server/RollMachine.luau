@@ -11,12 +11,11 @@ local RockModel = require(script.Parent.RockModel)
 local Celebrate = require(script.Parent.Celebrate)
 local Quests = require(script.Parent.Quests)
 local Weather = require(script.Parent.Weather)
+local Hub = require(script.Parent.Hub)
 
 local RollMachine = {}
 
 -- Rollers stand in a row in front of spawn, cheapest on the left
-local ROW_Z = -6 -- the Mutation Station is right behind the middle of this row
-local SPACING = 24
 
 local rng = Random.new()
 
@@ -275,10 +274,9 @@ local function buildRoller(roller, origin, index)
 end
 
 function RollMachine.Build()
-	local count = #Config.Rollers
+	-- in a circle around the fountain in the middle (see server/Hub.luau)
 	for i, roller in Config.Rollers do
-		local x = (i - (count + 1) / 2) * SPACING
-		buildRoller(roller, CFrame.new(x, 0, ROW_Z), i)
+		buildRoller(roller, Hub.RollerCFrame(i), i)
 	end
 end
 

@@ -205,6 +205,13 @@ function PetAnimator.Start()
 				crystal.CFrame = CFrame.new(position.X, baseY + math.sin(t * 2 + position.X) * 0.5, position.Z) * CFrame.Angles(0, t * 1.5, math.rad(45))
 			end
 		end
+		-- the golden statue on the fountain in the middle slowly turns
+		for _, statue in CollectionService:GetTagged("SlowSpin") do
+			local base = statue:GetAttribute("BaseCFrame")
+			if base then
+				statue.CFrame = base * CFrame.new(0, math.sin(t * 1.2) * 0.4, 0) * CFrame.Angles(0, t * 0.4, 0)
+			end
+		end
 		for _, orb in CollectionService:GetTagged("OrbitOrb") do
 			local center = orb:GetAttribute("OrbitCenter")
 			local startAngle = orb:GetAttribute("OrbitAngle")

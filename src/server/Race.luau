@@ -140,8 +140,8 @@ function Race.BuildTrack()
 		Name = "FinishFloor",
 		Size = Vector3.new(WIDTH + 20, 2, floorLength),
 		CFrame = CFrame.new(BOTTOM.X, floorTop - 1, BOTTOM.Z + floorLength / 2),
-		Color = Color3.fromRGB(255, 230, 165),
-		Material = Enum.Material.Sand,
+		Color = Color3.fromRGB(120, 200, 95),
+		Material = Enum.Material.Grass,
 	})
 	for _, side in { -1, 1 } do
 		part(hill, {

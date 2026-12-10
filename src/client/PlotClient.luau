@@ -1,7 +1,8 @@
 -- Your plot, on your screen:
 --  * Only the prompts on YOUR plot show up (so you don't see buttons on other people's plots).
 --  * The rock picker that opens when you use an empty mine slot.
---  * Rocks in mine slots hop up and slam down, puffing gold dust (faster with more Drill Speed).
+--  * Rocks in mine slots swing their pickaxes: sparks fly, and gold nuggets hop into the minecart
+--    (faster with more Mining Speed).
 --  * The "My Plot" button teleports you to your plot, and "Go to Rollers" back to the middle.
 local CollectionService = game:GetService("CollectionService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -12,6 +13,8 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local RockData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RockData"))
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local ROLLERS = Config.HubCenter + Vector3.new(0, 5, 48) -- the south edge of the plaza in the middle
 local UIKit = require(script.Parent.UIKit)
 local new, rounded, outline, text = UIKit.new, UIKit.rounded, UIKit.outline, UIKit.text
 local FONT, WHITE, GOLD = UIKit.FONT, UIKit.WHITE, UIKit.GOLD
@@ -19,7 +22,7 @@ local FONT, WHITE, GOLD = UIKit.FONT, UIKit.WHITE, UIKit.GOLD
 local PlotClient = {}
 
 local player = Players.LocalPlayer
-local ROLLERS = Vector3.new(0, 5, 14) -- in front of the rollers, in the middle of the map
+
 
 local function findMyPlot()
 	local folder = workspace:FindFirstChild("Plots")
@@ -209,30 +212,81 @@ function PlotClient.Start()
 	end)
 
 	---------------------------------------------------------------- Mining animation
+	-- A little gold nugget that flies in an arc from a rock into its plot's minecart (only on your screen)
+	local function flyNugget(from, to)
+		local nugget = Instance.new("Part")
+		nugget.Name = "Nugget"
+		nugget.Shape = Enum.PartType.Ball
+		nugget.Size = Vector3.new(0.7, 0.7, 0.7)
+		nugget.Color = Color3.fromRGB(255, 205, 60)
+		nugget.Material = Enum.Material.Neon
+		nugget.Anchored = true
+		nugget.CanCollide = false
+		nugget.CanQuery = false
+		nugget.CanTouch = false
+		nugget.CastShadow = false
+		nugget.Position = from
+		nugget.Parent = workspace
+		local start = os.clock()
+		local duration = 0.7
+		local peak = math.max(from.Y, to.Y) + 5
+		local connection
+		connection = RunService.RenderStepped:Connect(function()
+			local a = math.min((os.clock() - start) / duration, 1)
+			local flat = from:Lerp(to, a)
+			-- up and over: a simple curve through the peak
+			local y = (1 - a) * (1 - a) * from.Y + 2 * (1 - a) * a * peak + a * a * to.Y
+			nugget.Position = Vector3.new(flat.X, y, flat.Z)
+			if a >= 1 then
+				connection:Disconnect()
+				nugget:Destroy()
+			end
+		end)
+	end
+
 	local lastPhase = {}
+	local strikes = {}
 	RunService.RenderStepped:Connect(function()
 		local t = os.clock()
 		for _, rock in CollectionService:GetTagged("MinerRock") do
-			local baseY = rock:GetAttribute("BaseY")
+			local base = rock:GetAttribute("BaseCFrame")
 			local cycle = rock:GetAttribute("CycleTime")
-			if baseY and cycle then
-				local progress = ((t + rock.Position.X * 0.13 + rock.Position.Z * 0.07) / cycle) % 1
-				-- quick hop up, then slam down
-				local height = progress < 0.75 and math.sin(progress / 0.75 * math.pi) * 1.6 or 0
-				local squish = progress >= 0.75 and (1 - (progress - 0.75) / 0.25) * 0.25 or 0
-				local position = rock.Position
-				local facing = rock.CFrame - position
-				rock.CFrame = CFrame.new(position.X, baseY + height - squish, position.Z) * facing
-				local phase = progress >= 0.75
+			if base and cycle then
+				local offset = base.Position.X * 0.13 + base.Position.Z * 0.07 -- so they don't all swing in sync
+				local progress = ((t + offset) / cycle) % 1
+				-- lean back slowly (wind up), then chop forward fast, then recover
+				local pitch
+				if progress < 0.6 then
+					pitch = math.sin(progress / 0.6 * math.pi / 2) * 0.35
+				elseif progress < 0.72 then
+					pitch = 0.35 - (progress - 0.6) / 0.12 * 0.85
+				else
+					pitch = -0.5 + (progress - 0.72) / 0.28 * 0.5
+				end
+				local hop = progress < 0.6 and math.sin(progress / 0.6 * math.pi) * 0.3 or 0
+				rock.CFrame = base * CFrame.new(0, hop, 0) * CFrame.Angles(pitch, 0, 0)
+				local phase = progress >= 0.72
 				if phase and not lastPhase[rock] then
-					local dust = rock:FindFirstChild("Dust")
-					if dust then
-						dust:Emit(6) -- thump! gold dust
+					-- CLINK! the pickaxe hits the ore
+					local tip = rock:FindFirstChild("PickTip")
+					local sparks = tip and tip:FindFirstChild("Sparks")
+					if sparks then
+						sparks:Emit(10)
+					end
+					strikes[rock] = (strikes[rock] or 0) + 1
+					local plot = rock.Parent
+					local cart = plot and plot:GetAttribute("CartPosition")
+					if cart and tip and strikes[rock] % 3 == 0 then
+						flyNugget(tip.WorldPosition, cart)
 					end
 				end
 				lastPhase[rock] = phase
 			end
 		end
+	end)
+	CollectionService:GetInstanceRemovedSignal("MinerRock"):Connect(function(rock)
+		lastPhase[rock] = nil
+		strikes[rock] = nil
 	end)
 
 	---------------------------------------------------------------- Plot / Spawn button
@@ -272,7 +326,7 @@ function PlotClient.Start()
 			return
 		end
 		if nearMyPlot() then
-			character:PivotTo(CFrame.lookAt(ROLLERS, ROLLERS + Vector3.new(0, 0, -1)))
+			character:PivotTo(CFrame.lookAt(ROLLERS, Vector3.new(Config.HubCenter.X, ROLLERS.Y, Config.HubCenter.Z)))
 			return
 		end
 		local plot = findMyPlot()
