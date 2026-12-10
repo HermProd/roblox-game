@@ -240,7 +240,7 @@ end
 local function groundAt(x, z)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { Terrain }
+	params.FilterDescendantsInstances = { Terrain, workspace:FindFirstChild("GrassGround") }
 	local hit = workspace:Raycast(Vector3.new(x, 300, z), Vector3.new(0, -400, 0), params)
 	return hit and hit.Position.Y or 0
 end
@@ -331,14 +331,17 @@ function Map.Build(track)
 	setupLighting()
 	setupTerrainColors()
 
-	-- Ground (top at y = 0)
-	Terrain:FillBlock(CFrame.new(HUB.X, -6, HUB.Z), Vector3.new(900, 12, 900), M.Grass)
-	-- a studded grass floor on top of it (terrain can't have studs); the canyon walls poke up through it
+	-- Wipe any old terrain saved in the place from earlier versions of the map (it could cover the
+	-- new ground). Everything below rebuilds what's needed.
+	Terrain:Clear()
+
+	-- Ground (top at y = 0): one big studded grass block (terrain can't have studs); the canyon
+	-- walls stand on it
 	local grass = Instance.new("Part")
 	grass.Name = "GrassGround"
 	grass.Anchored = true
-	grass.Size = Vector3.new(900, 1, 900)
-	grass.CFrame = CFrame.new(HUB.X, -0.35, HUB.Z) -- top just above the terrain so the grass terrain never pokes through
+	grass.Size = Vector3.new(900, 12, 900)
+	grass.CFrame = CFrame.new(HUB.X, -6, HUB.Z)
 	grass.Color = Color3.fromRGB(95, 225, 60)
 	grass.Material = Enum.Material.Plastic
 	grass.BottomSurface = Enum.SurfaceType.Smooth

@@ -160,8 +160,6 @@ function Hub.Build()
 	model.Name = "Hub"
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
-	-- No grass poking through the plaza: swap the grass under it for stone
-	workspace.Terrain:FillCylinder(CFrame.new(CENTER + Vector3.new(0, -2, 0)), 4, PLAZA_RADIUS + 4, Enum.Material.Cobblestone)
 
 	-- Plaza floor: light stone with darker rings
 	disc(model, "PlazaTrim", PLAZA_RADIUS + 1.5, 1, 0, Color3.fromRGB(255, 255, 255), Enum.Material.SmoothPlastic) -- white edge
@@ -217,7 +215,6 @@ function Hub.Build()
 		local from = CENTER + direction * (PLAZA_RADIUS - 1)
 		local to = CENTER + direction * 114 -- the plots' entrances (server/Plots.luau: ring radius 150 - half a plot 38 + 2)
 		local middle = (from + to) / 2
-		workspace.Terrain:FillBlock(CFrame.lookAt(middle, to) * CFrame.new(0, -2, 0), Vector3.new(13, 4, (to - from).Magnitude + 4), Enum.Material.Cobblestone)
 		applyStuds(part(model, {
 			Name = "Walkway",
 			Size = Vector3.new(9, 0.4, (to - from).Magnitude),

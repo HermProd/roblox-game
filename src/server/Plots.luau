@@ -608,9 +608,6 @@ local function buildPlot(spot)
 	local plot = { model = model, number = spot.number, cframe = cf, owner = nil, slots = {}, signLabels = {}, color = color, half = PLOT_SIZE / 2 }
 	local half = PLOT_SIZE / 2
 
-	-- No grass poking through: swap the grass under the plot for stone
-	workspace.Terrain:FillBlock(cf * CFrame.new(0, -2, 0), Vector3.new(PLOT_SIZE + 6, 4, PLOT_SIZE + 6), Enum.Material.Cobblestone)
-
 	-- Stone floor, the same as the plaza in the middle, with a cobblestone path in from the entrance
 	part(model, { Name = "FloorTrim", Size = Vector3.new(PLOT_SIZE + 2, 1, PLOT_SIZE + 2), CFrame = cf * CFrame.new(0, -0.05, 0), Color = Color3.fromRGB(255, 255, 255) })
 	local floor = part(model, { Name = "Floor", Size = Vector3.new(PLOT_SIZE, 1.1, PLOT_SIZE), CFrame = cf, Color = Color3.fromRGB(240, 220, 175), Material = Enum.Material.Plastic })
