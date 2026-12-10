@@ -16,4 +16,22 @@ require(Client.CustomizeUI).Start()
 require(Client.VisitUI).Start()
 require(Client.Music).Start()
 
+-- The game's UI style on every screen, and thick outlined text on the signs in the world
+local UIKit = require(Client.UIKit)
+local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+local function isOurs(screen)
+	return screen:IsA("ScreenGui") and screen.Name ~= "TouchGui" and screen.Name ~= "Freecam" -- leave Roblox's own controls alone
+end
+for _, screen in playerGui:GetChildren() do
+	if isOurs(screen) then
+		UIKit.autoPolish(screen)
+	end
+end
+playerGui.ChildAdded:Connect(function(screen)
+	if isOurs(screen) then
+		UIKit.autoPolish(screen)
+	end
+end)
+UIKit.polishWorld()
+
 print("Roll a Rock: client started")

@@ -49,7 +49,7 @@ function GiftsUI.Start(button)
 		Visible = false,
 		Parent = gui,
 	}, { rounded(UDim.new(0, 16)), outline(4) })
-	text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "Playtime Gifts", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
+	local windowTitle = text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "Playtime Gifts", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	text({ Position = UDim2.fromOffset(16, 42), Size = UDim2.new(1, -80, 0, 18), Text = "Keep playing to unlock gifts!", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	local close = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 0),
@@ -62,6 +62,7 @@ function GiftsUI.Start(button)
 		TextScaled = true,
 		Parent = panel,
 	}, { rounded(), outline(2) })
+	UIKit.skinPanel(panel, { title = windowTitle, close = close, color = Color3.fromRGB(200, 100, 230), icon = "🎁" })
 	local list = new("Frame", {
 		Position = UDim2.fromOffset(12, 70),
 		Size = UDim2.new(1, -24, 1, -82),

@@ -30,7 +30,7 @@ local function rounded(radius)
 end
 
 local function outline(thickness)
-	return new("UIStroke", { Thickness = thickness or 3, Color = DARK, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+	return new("UIStroke", { Thickness = thickness or 3.5, Color = DARK, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 end
 
 local function text(props)
@@ -38,7 +38,7 @@ local function text(props)
 	props.Font = FONT
 	props.TextColor3 = props.TextColor3 or WHITE
 	props.TextScaled = true
-	return new("TextLabel", props, { new("UIStroke", { Thickness = 2, Color = DARK }) })
+	return new("TextLabel", props, { new("UIStroke", { Thickness = 2.5, Color = DARK }) })
 end
 
 local function formatNumber(n)
@@ -130,6 +130,299 @@ function UIKit.MenuOpened(name)
 		end
 	end
 end
+
+---------------------------------------------------------------- The game's UI style
+-- Chunky simulator style: thick dark outlines, glossy gradients, colored title bars on dark panels,
+-- square icon buttons with a label on the left of the screen.
+
+local BODY = Color3.fromRGB(38, 40, 54) -- panel insides
+local function shade(color, amount) -- amount < 0 darker, > 0 lighter
+	if amount < 0 then
+		return color:Lerp(Color3.new(0, 0, 0), -amount)
+	end
+	return color:Lerp(Color3.new(1, 1, 1), amount)
+end
+
+-- Glossy look for a colored button or tile: lighter on top, darker at the bottom
+local gloss
+gloss = function(target, color)
+	local old = target:FindFirstChild("Gloss")
+	if old then
+		old:Destroy()
+	end
+	color = color or target.BackgroundColor3
+	target.BackgroundColor3 = WHITE
+	if not target:GetAttribute("Glossy") then
+		-- if the code changes its color later, keep the glossy look in the new color
+		target:SetAttribute("Glossy", true)
+		target:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+			if target.BackgroundColor3 ~= WHITE then
+				gloss(target, target.BackgroundColor3)
+			end
+		end)
+	end
+	new("UIGradient", {
+		Name = "Gloss",
+		Rotation = 90,
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, shade(color, 0.25)),
+			ColorSequenceKeypoint.new(0.5, color),
+			ColorSequenceKeypoint.new(1, shade(color, -0.25)),
+		}),
+		Parent = target,
+	})
+end
+
+-- Changes a glossy button's color (use this instead of setting BackgroundColor3)
+local function setColor(target, color)
+	gloss(target, color)
+end
+
+-- Bold white text with a thick dark outline (on buttons the outline goes around the button,
+-- so the text gets Roblox's own text outline instead)
+local function strokeText(label, thickness)
+	label.Font = FONT
+	if label:IsA("TextButton") then
+		label.TextStrokeColor3 = DARK
+		label.TextStrokeTransparency = 0
+		return
+	end
+	local stroke = label:FindFirstChildOfClass("UIStroke")
+	if not stroke then
+		stroke = new("UIStroke", { Color = DARK, Parent = label })
+	end
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	stroke.Thickness = thickness or 2.5
+	stroke.Color = DARK
+	label.TextStrokeTransparency = 1
+end
+
+-- A red "!" (or a number) bubble on the corner of a button
+local function badge(parent, label)
+	local bubble = new("Frame", {
+		Name = "Badge",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -6, 0, 6),
+		Size = UDim2.fromOffset(26, 26),
+		BackgroundColor3 = Color3.fromRGB(235, 45, 45),
+		Visible = false,
+		ZIndex = 5,
+		Parent = parent,
+	}, { rounded(UDim.new(0.5, 0)), new("UIStroke", { Thickness = 2.5, Color = WHITE }) })
+	local textLabel = text({ Name = "Text", Size = UDim2.fromScale(1, 1), Text = label or "!", ZIndex = 6, Parent = bubble })
+	return bubble, textLabel
+end
+
+-- A slanted ribbon tag on a corner, like "FREE" or "NEW"
+local function ribbon(parent, label, color)
+	local tag = new("Frame", {
+		Name = "Ribbon",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.78, 0, 0, 4),
+		Size = UDim2.fromOffset(58, 22),
+		Rotation = 12,
+		ZIndex = 5,
+		Parent = parent,
+	}, { rounded(UDim.new(0, 8)), new("UIStroke", { Thickness = 2.5, Color = DARK }) })
+	gloss(tag, color or Color3.fromRGB(110, 220, 70))
+	text({ Size = UDim2.fromScale(1, 1), Text = label, ZIndex = 6, Parent = tag })
+	return tag
+end
+
+-- The column of square buttons on the left side of the screen
+local dock = nil
+local function getDock()
+	if dock then
+		return dock
+	end
+	local Players = game:GetService("Players")
+	local gui = new("ScreenGui", { Name = "Dock", ResetOnSpawn = false, DisplayOrder = 1, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
+	dock = new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 10, 0.5, 10),
+		Size = UDim2.fromOffset(172, 480),
+		BackgroundTransparency = 1,
+		Parent = gui,
+	}, {
+		new("UIGridLayout", { CellSize = UDim2.fromOffset(80, 80), CellPadding = UDim2.fromOffset(10, 12), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
+	})
+	-- shrink it on small screens (phones)
+	local scale = new("UIScale", { Parent = dock })
+	local function fit()
+		local camera = workspace.CurrentCamera
+		local height = camera and camera.ViewportSize.Y or 800
+		scale.Scale = math.clamp((height - 150) / 500, 0.55, 1)
+	end
+	fit()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	end
+	return dock
+end
+
+-- A square icon button on the left: big icon, label at the bottom. Set its label with button:SetAttribute("Label", ...)
+local function dockButton(label, icon, color, order, parent)
+	local button = new("TextButton", {
+		Name = label,
+		LayoutOrder = order or 0,
+		Size = UDim2.fromOffset(80, 80),
+		Text = "",
+		AutoButtonColor = true,
+		Parent = parent or getDock(),
+	}, { rounded(UDim.new(0, 16)), new("UIStroke", { Thickness = 3.5, Color = DARK, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
+	gloss(button, color)
+	-- a light inner border for a shiny edge
+	new("Frame", { Name = "Shine", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0.42, 0), BackgroundColor3 = WHITE, BackgroundTransparency = 0.78, Parent = button }, { rounded(UDim.new(0, 12)) })
+	text({ Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.new(0.82, 0, 0.62, 0), Text = icon, Rotation = -6, Parent = button })
+	local name = text({ Name = "Label", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 6), Size = UDim2.new(1.1, 0, 0.36, 0), Text = label, ZIndex = 2, Parent = button })
+	strokeText(name, 3)
+	button:SetAttribute("Label", label)
+	button:GetAttributeChangedSignal("Label"):Connect(function()
+		name.Text = button:GetAttribute("Label")
+	end)
+	return button
+end
+
+-- Turns a plain menu frame into the game's window style: dark body, a glossy colored title bar
+-- with the title (and an icon), and a red X close button. Things under the title move down a little.
+--   opts = { title = TextLabel, close = TextButton, color = Color3, icon = "📖" }
+local HEADER = 58
+local function skinPanel(panel, opts)
+	panel.BackgroundColor3 = BODY
+	panel.ClipsDescendants = false
+	for _, child in panel:GetChildren() do
+		if child:IsA("UIGradient") then
+			child:Destroy()
+		elseif child:IsA("UIStroke") then
+			child.Thickness = 4
+			child.Color = DARK
+		elseif child:IsA("UICorner") then
+			child.CornerRadius = UDim.new(0, 18)
+		end
+	end
+	-- push the rest of the window down below the title bar (also things added to it later)
+	local shift = 16
+	local function moveDown(child)
+		if child:IsA("GuiObject") and child ~= opts.title and child ~= opts.close and not child:GetAttribute("MovedDown") and child.Position.Y.Scale == 0 and child.Position.Y.Offset >= 30 then
+			child:SetAttribute("MovedDown", true)
+			child.Position += UDim2.fromOffset(0, shift)
+			if child.Size.Y.Scale > 0 then
+				child.Size -= UDim2.fromOffset(0, shift)
+			end
+		end
+	end
+	for _, child in panel:GetChildren() do
+		moveDown(child)
+	end
+	panel.ChildAdded:Connect(function(child)
+		task.defer(moveDown, child)
+	end)
+	local color = opts.color or Color3.fromRGB(255, 160, 50)
+	local header = new("Frame", { Name = "Header", Size = UDim2.new(1, 0, 0, HEADER), ZIndex = 0, Parent = panel }, { rounded(UDim.new(0, 18)) })
+	gloss(header, color)
+	-- squares off the bottom of the title bar
+	new("Frame", { Name = "HeaderBottom", Position = UDim2.new(0, 0, 1, -18), Size = UDim2.new(1, 0, 0, 18), BackgroundColor3 = shade(color, -0.25), BorderSizePixel = 0, ZIndex = 0, Parent = header })
+	new("Frame", { Name = "HeaderLine", Position = UDim2.fromOffset(0, HEADER), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = DARK, BorderSizePixel = 0, ZIndex = 0, Parent = panel })
+	if opts.icon then
+		text({ Name = "WindowIcon", Position = UDim2.fromOffset(-18, -22), Size = UDim2.fromOffset(70, 70), Text = opts.icon, Rotation = -10, ZIndex = 4, Parent = panel })
+	end
+	if opts.title then
+		local title = opts.title
+		title.AnchorPoint = Vector2.zero
+		title.Position = UDim2.fromOffset(opts.icon and 56 or 18, 8)
+		title.Size = UDim2.new(1, -(opts.icon and 56 or 18) - 70, 0, HEADER - 14)
+		title.TextColor3 = WHITE
+		title.TextXAlignment = Enum.TextXAlignment.Left
+		title.ZIndex = 2
+		strokeText(title, 3.5)
+	end
+	if opts.close then
+		local close = opts.close
+		close.AnchorPoint = Vector2.new(1, 0)
+		close.Position = UDim2.new(1, -9, 0, 8)
+		close.Size = UDim2.fromOffset(42, 42)
+		close.Text = "✕"
+		close.TextColor3 = WHITE
+		close.ZIndex = 3
+		for _, child in close:GetChildren() do
+			if child:IsA("UIStroke") then
+				child.Thickness = 3
+			elseif child:IsA("UICorner") then
+				child.CornerRadius = UDim.new(0, 10)
+			end
+		end
+		gloss(close, Color3.fromRGB(230, 55, 55))
+		strokeText(close)
+	end
+	return header
+end
+
+-- Pill-shaped tab buttons: the picked one is bright blue, the rest dark grey
+local function setTab(button, selected)
+	gloss(button, selected and Color3.fromRGB(60, 170, 255) or Color3.fromRGB(70, 72, 88))
+end
+
+-- Makes every button in a screen look glossy, now and whenever new ones show up
+local function polish(target)
+	if target:IsA("TextButton") and target.BackgroundTransparency < 0.9 and not target:FindFirstChild("Gloss") and target.BackgroundColor3 ~= WHITE then
+		gloss(target, target.BackgroundColor3)
+		strokeText(target)
+		local stroke = target:FindFirstChildOfClass("UIStroke")
+		if stroke and stroke.Thickness < 3 then
+			stroke.Thickness = 3
+		end
+	elseif target:IsA("TextLabel") and target.BackgroundTransparency >= 0.99 then
+		local stroke = target:FindFirstChildOfClass("UIStroke")
+		if stroke and stroke.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual and stroke.Thickness < 2.5 then
+			stroke.Thickness = 2.5
+		end
+	end
+end
+local function autoPolish(gui)
+	for _, child in gui:GetDescendants() do
+		polish(child)
+	end
+	gui.DescendantAdded:Connect(function(child)
+		task.defer(polish, child) -- after its properties are set
+	end)
+end
+
+-- The signs and name tags in the world (rollers, plots, stations) get the same thick outlined text
+local function polishWorldLabel(label)
+	if not label:IsA("TextLabel") then
+		return
+	end
+	local container = label:FindFirstAncestorWhichIsA("SurfaceGui") or label:FindFirstAncestorWhichIsA("BillboardGui")
+	if not container or label:FindFirstChild("WorldStroke") then
+		return
+	end
+	label.Font = FONT
+	label.TextStrokeTransparency = 1
+	new("UIStroke", { Name = "WorldStroke", Color = DARK, Thickness = container:IsA("SurfaceGui") and 4 or 2.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual, Parent = label })
+end
+local function polishWorld()
+	for _, child in workspace:GetDescendants() do
+		polishWorldLabel(child)
+	end
+	workspace.DescendantAdded:Connect(function(child)
+		if child:IsA("TextLabel") then
+			task.defer(polishWorldLabel, child)
+		end
+	end)
+end
+
+UIKit.BODY = BODY
+UIKit.shade = shade
+UIKit.gloss = gloss
+UIKit.setColor = setColor
+UIKit.strokeText = strokeText
+UIKit.badge = badge
+UIKit.ribbon = ribbon
+UIKit.dockButton = dockButton
+UIKit.skinPanel = skinPanel
+UIKit.setTab = setTab
+UIKit.autoPolish = autoPolish
+UIKit.polishWorld = polishWorld
 
 UIKit.FONT = FONT
 UIKit.DARK = DARK

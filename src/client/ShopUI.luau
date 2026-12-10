@@ -52,7 +52,7 @@ function ShopUI.Start(button)
 	})
 
 	-- Header
-	text({ Position = UDim2.fromOffset(18, 8), Size = UDim2.new(0, 160, 0, 44), Text = "SHOP", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
+	local windowTitle = text({ Position = UDim2.fromOffset(18, 8), Size = UDim2.new(0, 160, 0, 44), Text = "SHOP", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	local close = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 12),
@@ -64,6 +64,7 @@ function ShopUI.Start(button)
 		TextScaled = true,
 		Parent = panel,
 	}, { rounded(), outline(2) })
+	UIKit.skinPanel(panel, { title = windowTitle, close = close, color = Color3.fromRGB(255, 150, 40), icon = "🛒" })
 
 	-- Tabs
 	local tabs = {}
@@ -99,7 +100,7 @@ function ShopUI.Start(button)
 	local function showTab(name)
 		for tabName, tab in tabs do
 			local active = tabName == name
-			tab.BackgroundColor3 = active and Color3.fromRGB(255, 190, 50) or GRAY
+			UIKit.setTab(tab, active)
 			pages[tabName].Visible = active
 		end
 	end

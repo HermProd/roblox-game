@@ -89,17 +89,7 @@ function CustomizeUI.Start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local gui = new("ScreenGui", { Name = "Customize", ResetOnSpawn = false, Parent = player:WaitForChild("PlayerGui") })
 
-	local openButton = new("TextButton", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 170, 0.42, 280),
-		Size = UDim2.fromOffset(150, 44),
-		BackgroundColor3 = rgb(150, 110, 255),
-		Font = FONT,
-		Text = "Customize",
-		TextColor3 = WHITE,
-		TextScaled = true,
-		Parent = gui,
-	}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }) })
+	local openButton = UIKit.dockButton("Customize", "🔨", Color3.fromRGB(150, 110, 255), 6)
 
 	local panel = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -114,9 +104,13 @@ function CustomizeUI.Start()
 		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(120, 85, 200), rgb(60, 40, 110)) }),
 		new("UISizeConstraint", { MaxSize = Vector2.new(720, 470) }),
 	})
-	text({ Position = UDim2.fromOffset(18, 8), Size = UDim2.new(1, -200, 0, 38), Text = "CUSTOMIZE YOUR PLOT", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
+	local windowTitle = text({ Position = UDim2.fromOffset(18, 8), Size = UDim2.new(1, -200, 0, 38), Text = "CUSTOMIZE YOUR PLOT", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	local coinsLabel = text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -64, 0, 14), Size = UDim2.fromOffset(150, 26), Text = "", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right, Parent = panel })
 	local close = button({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(42, 42), Parent = panel }, "X", RED)
+	UIKit.skinPanel(panel, { title = windowTitle, close = close, color = Color3.fromRGB(150, 110, 255), icon = "🔨" })
+	windowTitle.Size = UDim2.new(1, -290, 0, 44)
+	coinsLabel.Position = UDim2.new(1, -60, 0, 16)
+	UIKit.strokeText(coinsLabel, 3)
 
 	local tabBar = new("Frame", { Position = UDim2.fromOffset(14, 52), Size = UDim2.new(1, -28, 0, 38), BackgroundTransparency = 1, Parent = panel }, {
 		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -365,7 +359,7 @@ function CustomizeUI.Start()
 	render = function()
 		clear()
 		for name, b in tabButtons do
-			b.BackgroundColor3 = name == currentTab and rgb(255, 170, 60) or BLUE
+			UIKit.setTab(b, name == currentTab)
 		end
 		local stats = player:FindFirstChild("leaderstats")
 		coinsLabel.Text = stats and (UIKit.formatNumber(stats.Coins.Value) .. " coins") or ""

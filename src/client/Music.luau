@@ -1,6 +1,5 @@
 -- Calm background music. The track list is Config.MusicIds.
 -- A small button on the left, under My Rocks and Index, turns it on and off.
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
@@ -34,33 +33,12 @@ function Music.Start()
 	sound.Ended:Connect(playNext)
 
 	-- On/off button
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "MusicButton"
-	gui.ResetOnSpawn = false
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	local button = Instance.new("TextButton")
-	button.AnchorPoint = Vector2.new(0, 0.5)
-	button.Position = UDim2.new(0, 12, 0.42, 176)
-	button.Size = UDim2.fromOffset(130, 40)
-	button.BackgroundColor3 = Color3.fromRGB(120, 110, 200)
-	button.Font = Enum.Font.FredokaOne
-	button.TextColor3 = Color3.new(1, 1, 1)
-	button.TextScaled = true
-	Instance.new("UICorner", button).CornerRadius = UDim.new(0, 12)
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 3
-	stroke.Color = Color3.fromRGB(30, 30, 45)
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Parent = button
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 8)
-	padding.PaddingBottom = UDim.new(0, 8)
-	padding.Parent = button
-	button.Parent = gui
+	local UIKit = require(script.Parent.UIKit)
+	local button = UIKit.dockButton("Music", "🎵", Color3.fromRGB(110, 200, 140), 9)
 
 	local function refresh()
-		button.Text = enabled and "Music: On" or "Music: Off"
+		button:SetAttribute("Label", enabled and "Music: On" or "Music: Off")
 	end
 	button.Activated:Connect(function()
 		enabled = not enabled

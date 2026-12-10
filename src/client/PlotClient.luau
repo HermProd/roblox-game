@@ -99,6 +99,7 @@ function PlotClient.Start()
 		TextScaled = true,
 		Parent = panel,
 	}, { rounded(), outline(2) })
+	UIKit.skinPanel(panel, { title = title, close = close, color = Color3.fromRGB(240, 160, 60), icon = "⛏️" })
 	local list = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(12, 72),
 		Size = UDim2.new(1, -24, 1, -84),
@@ -334,17 +335,7 @@ function PlotClient.Start()
 	end)
 
 	---------------------------------------------------------------- Plot / Spawn button
-	local button = new("TextButton", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 12, 0.42, 228),
-		Size = UDim2.fromOffset(210, 44),
-		BackgroundColor3 = Color3.fromRGB(205, 140, 70),
-		Font = FONT,
-		Text = "My Plot",
-		TextColor3 = WHITE,
-		TextScaled = true,
-		Parent = gui,
-	}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }) })
+	local button = UIKit.dockButton("My Plot", "🏠", Color3.fromRGB(240, 160, 60), 8)
 
 	local function nearMyPlot()
 		local plot = findMyPlot()
@@ -376,7 +367,7 @@ function PlotClient.Start()
 			for _, nameTag in CollectionService:GetTagged("RollerName") do
 				nameTag.Enabled = not hideNames
 			end
-			button.Text = nearMyPlot() and "Go to Rollers" or "My Plot"
+			button:SetAttribute("Label", nearMyPlot() and "Rollers" or "My Plot")
 			task.wait(0.5)
 		end
 	end)

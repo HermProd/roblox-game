@@ -36,17 +36,10 @@ function Sidebar.Start()
 	local gui = new("ScreenGui", { Name = "Sidebar", ResetOnSpawn = false, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
 
 	-- The tab you click to open it
-	local toggle = new("TextButton", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -10, 0.5, 0),
-		Size = UDim2.fromOffset(130, 48),
-		BackgroundColor3 = Color3.fromRGB(255, 150, 60),
-		Font = FONT,
-		Text = "Quests",
-		TextColor3 = WHITE,
-		TextScaled = true,
-		Parent = gui,
-	}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }) })
+	local toggle = UIKit.dockButton("Quests", "📜", Color3.fromRGB(255, 160, 50), 0, gui)
+	toggle.AnchorPoint = Vector2.new(1, 0.5)
+	toggle.Position = UDim2.new(1, -14, 0.5, 0)
+	toggle.Size = UDim2.fromOffset(84, 84)
 	local badge = new("TextLabel", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0, 0),
@@ -68,7 +61,7 @@ function Sidebar.Start()
 		Visible = false,
 		Parent = gui,
 	}, { rounded(UDim.new(0, 16)), outline(4), new("UISizeConstraint", { MaxSize = Vector2.new(320, 560) }) })
-	text({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -70, 0, 32), Text = "Quests", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
+	local windowTitle = text({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -70, 0, 32), Text = "Quests", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	local close = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -8, 0, 8),
@@ -80,6 +73,7 @@ function Sidebar.Start()
 		TextScaled = true,
 		Parent = panel,
 	}, { rounded(), outline(2) })
+	UIKit.skinPanel(panel, { title = windowTitle, close = close, color = Color3.fromRGB(255, 160, 50), icon = "📜" })
 	local list = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(10, 50),
 		Size = UDim2.new(1, -20, 1, -60),
@@ -290,7 +284,7 @@ function Sidebar.Start()
 	end, false, Enum.KeyCode.ButtonB)
 
 	local function refreshHint()
-		toggle.Text = UserInputService.GamepadEnabled and "Quests (LB)" or "Quests (F)"
+		toggle:SetAttribute("Label", UserInputService.GamepadEnabled and "Quests (LB)" or "Quests (F)")
 	end
 	UserInputService.GamepadConnected:Connect(refreshHint)
 	UserInputService.GamepadDisconnected:Connect(refreshHint)

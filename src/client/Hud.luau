@@ -32,27 +32,42 @@ function Hud.Start()
 		Parent = player:WaitForChild("PlayerGui"),
 	})
 
-	---------------------------------------------------------------- Coins
+	---------------------------------------------------------------- Coins (bottom left; top left on phones, out of the way of the thumbstick)
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local coinPanel = new("Frame", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 12, 0.42, 0),
-		Size = UDim2.fromOffset(210, 78),
-		BackgroundColor3 = Color3.fromRGB(255, 190, 50),
+		AnchorPoint = touch and Vector2.new(0, 0) or Vector2.new(0, 1),
+		Position = touch and UDim2.new(0, 12, 0, 6) or UDim2.new(0, 14, 1, -12),
+		Size = UDim2.fromOffset(300, 108),
+		BackgroundTransparency = 1,
 		Parent = gui,
-	}, { rounded(), outline() })
-	local coinLabel = text({ Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 40), Text = "0 coins", Parent = coinPanel })
+	})
+	text({ Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(46, 46), Text = "🪙", Rotation = -8, Parent = coinPanel })
+	local coinLabel = text({ Position = UDim2.fromOffset(52, 0), Size = UDim2.new(1, -52, 0, 46), Text = "0", TextColor3 = Color3.fromRGB(255, 225, 90), TextXAlignment = Enum.TextXAlignment.Left, Parent = coinPanel })
+	UIKit.strokeText(coinLabel, 3.5)
+	text({ Position = UDim2.fromOffset(6, 50), Size = UDim2.fromOffset(32, 30), Text = "⛏️", Parent = coinPanel })
 	local incomeLabel = text({
-		Position = UDim2.fromOffset(10, 46),
-		Size = UDim2.new(1, -20, 0, 24),
+		Position = UDim2.fromOffset(44, 50),
+		Size = UDim2.new(1, -44, 0, 30),
 		Text = "+0 / sec",
-		TextColor3 = Color3.fromRGB(255, 250, 220),
+		TextColor3 = Color3.fromRGB(140, 255, 150),
+		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = coinPanel,
 	})
+	UIKit.strokeText(incomeLabel, 3)
+	local boostLabel = text({ Position = UDim2.fromOffset(6, 84), Size = UDim2.new(1, -6, 0, 22), Text = "", TextXAlignment = Enum.TextXAlignment.Left, Parent = coinPanel })
+	local function refreshBoost()
+		local friends = player:GetAttribute("FriendCount") or 0
+		local boost = math.min(friends * Config.FriendBoost.PerFriend, Config.FriendBoost.Max)
+		boostLabel.Text = "🤝 Friend Boost +" .. boost .. "%" .. (player:GetAttribute("DoubleCoins") and "   ·   x2 Coins" or "")
+	end
+	refreshBoost()
+	player:GetAttributeChangedSignal("FriendCount"):Connect(refreshBoost)
+	player:GetAttributeChangedSignal("DoubleCoins"):Connect(refreshBoost)
 
 	local function refreshCoins()
 		local stats = player:FindFirstChild("leaderstats")
 		local coins = stats and stats:FindFirstChild("Coins")
-		coinLabel.Text = formatNumber(coins and coins.Value or 0) .. " coins"
+		coinLabel.Text = formatNumber(coins and coins.Value or 0)
 		incomeLabel.Text = "+" .. formatNumber(player:GetAttribute("Income") or 0) .. " / sec"
 	end
 	task.spawn(function()
@@ -62,49 +77,13 @@ function Hud.Start()
 	end)
 	player:GetAttributeChangedSignal("Income"):Connect(refreshCoins)
 
-	---------------------------------------------------------------- Rock collection
-	local rocksButton = new("TextButton", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 12, 0.42, 72),
-		Size = UDim2.fromOffset(210, 48),
-		BackgroundColor3 = Color3.fromRGB(120, 110, 200),
-		Font = FONT,
-		Text = "My Rocks",
-		TextColor3 = WHITE,
-		TextScaled = true,
-		Parent = gui,
-	}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }) })
-
-	-- Above the coins: Index and Gifts, half size each
-	local function smallButton(label, color, x)
-		return new("TextButton", {
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, x, 0.42, -67),
-			Size = UDim2.fromOffset(102, 44),
-			BackgroundColor3 = color,
-			Font = FONT,
-			Text = label,
-			TextColor3 = WHITE,
-			TextScaled = true,
-			Parent = gui,
-		}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) }) })
-	end
-	local indexButton = smallButton("Index", Color3.fromRGB(70, 160, 200), 12)
-	local giftsButton = smallButton("Gifts", Color3.fromRGB(200, 100, 200), 120)
+	---------------------------------------------------------------- Menu buttons (the column on the left)
+	local shopButton = UIKit.dockButton("Shop", "🛒", Color3.fromRGB(240, 70, 110), 1)
+	UIKit.ribbon(shopButton, "DEALS", Color3.fromRGB(110, 220, 70))
+	local giftsButton = UIKit.dockButton("Gifts", "🎁", Color3.fromRGB(200, 100, 230), 2)
 	GiftsUI.Start(giftsButton)
-
-	-- Under My Rocks: the Shop
-	local shopButton = new("TextButton", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 12, 0.42, 124),
-		Size = UDim2.fromOffset(210, 44),
-		BackgroundColor3 = Color3.fromRGB(70, 185, 110),
-		Font = FONT,
-		Text = "Shop",
-		TextColor3 = WHITE,
-		TextScaled = true,
-		Parent = gui,
-	}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }) })
+	local indexButton = UIKit.dockButton("Index", "📖", Color3.fromRGB(60, 150, 255), 3)
+	local rocksButton = UIKit.dockButton("My Rocks", "🪨", Color3.fromRGB(140, 120, 220), 4)
 	ShopUI.Start(shopButton)
 
 	IndexUI.Start(indexButton)
@@ -117,7 +96,7 @@ function Hud.Start()
 		Visible = false,
 		Parent = gui,
 	}, { rounded(UDim.new(0, 16)), outline(4), new("UISizeConstraint", { MaxSize = Vector2.new(440, 420) }) })
-	text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "My Rocks", TextXAlignment = Enum.TextXAlignment.Left, Parent = collection })
+	local collectionTitle = text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "My Rocks", TextXAlignment = Enum.TextXAlignment.Left, Parent = collection })
 	text({
 		Position = UDim2.fromOffset(16, 42),
 		Size = UDim2.new(1, -80, 0, 18),
@@ -147,6 +126,7 @@ function Hud.Start()
 		CanvasSize = UDim2.new(),
 		Parent = collection,
 	}, { new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	UIKit.skinPanel(collection, { title = collectionTitle, close = closeButton, color = Color3.fromRGB(140, 110, 230), icon = "🪨" })
 
 	local hint = text({
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -213,7 +193,7 @@ function Hud.Start()
 	-- Show the right button hint for keyboard or controller
 	local function refreshButtonHints()
 		local gamepad = UserInputService.GamepadEnabled
-		rocksButton.Text = gamepad and "My Rocks (Y)" or "My Rocks (Q)"
+		rocksButton:SetAttribute("Label", gamepad and "Rocks (Y)" or "Rocks (Q)")
 		hint.Text = gamepad and "Walk to a Rock Roller and press X to roll your first rock!"
 			or "Walk to a Rock Roller and press E to roll your first rock!"
 	end
@@ -349,7 +329,7 @@ function Hud.Start()
 		Visible = false,
 		Parent = gui,
 	}, { rounded(UDim.new(0, 16)), outline(4), new("UISizeConstraint", { MaxSize = Vector2.new(460, 440) }) })
-	text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "Mutation Station", TextColor3 = Color3.fromRGB(150, 255, 170), TextXAlignment = Enum.TextXAlignment.Left, Parent = mutatePanel })
+	local mutateTitle = text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "Mutation Station", TextXAlignment = Enum.TextXAlignment.Left, Parent = mutatePanel })
 
 	local chanceParts = {}
 	local noMutation = 100
@@ -388,6 +368,7 @@ function Hud.Start()
 		CanvasSize = UDim2.new(),
 		Parent = mutatePanel,
 	}, { new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
+	UIKit.skinPanel(mutatePanel, { title = mutateTitle, close = mutateClose, color = Color3.fromRGB(60, 200, 120), icon = "🧪" })
 
 	local mutating = false
 	local mutateWithGamepad = false
@@ -526,28 +507,29 @@ function Hud.Start()
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.ButtonB)
 
-	---------------------------------------------------------------- Race timer
-	local timerLabel = text({
+	---------------------------------------------------------------- Timers at the top (race, night, weather): glossy pill banners
+	local timerStack = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 8),
-		Size = UDim2.fromOffset(360, 34),
-		Text = "",
+		Position = UDim2.new(0.5, 0, 0, 6),
+		Size = UDim2.fromOffset(460, 120),
+		BackgroundTransparency = 1,
 		Parent = gui,
-	})
-	local nightLabel = text({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 40),
-		Size = UDim2.fromOffset(360, 26),
-		Text = "",
-		Parent = gui,
-	})
-	local weatherLabel = text({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 66),
-		Size = UDim2.fromOffset(420, 26),
-		Text = "",
-		Parent = gui,
-	})
+	}, { new("UIListLayout", { Padding = UDim.new(0, 5), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }) })
+	local function pill(order, width, height, color, icon)
+		local frame = new("Frame", { LayoutOrder = order, Size = UDim2.fromOffset(width, height), Parent = timerStack }, { rounded(UDim.new(0.5, 0)), new("UIStroke", { Thickness = 3, Color = UIKit.DARK }) })
+		UIKit.gloss(frame, color)
+		text({ AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -10, 0.5, 0), Size = UDim2.fromOffset(height + 10, height + 10), Text = icon, Rotation = -10, ZIndex = 2, Parent = frame })
+		local label = text({ Position = UDim2.fromOffset(height, 3), Size = UDim2.new(1, -height - 14, 1, -6), Text = "", Parent = frame })
+		UIKit.strokeText(label, 2.5)
+		label:GetPropertyChangedSignal("Text"):Connect(function()
+			frame.Visible = label.Text ~= ""
+		end)
+		frame.Visible = false
+		return label
+	end
+	local timerLabel = pill(1, 420, 40, Color3.fromRGB(215, 60, 70), "🏁")
+	local nightLabel = pill(2, 360, 30, Color3.fromRGB(70, 80, 170), "🌙")
+	local weatherLabel = pill(3, 400, 30, Color3.fromRGB(60, 140, 200), "🌦️")
 	local function updateWeatherLabel()
 		local now = workspace:GetServerTimeNow()
 		local weather = workspace:GetAttribute("Weather") or ""
@@ -621,7 +603,7 @@ function Hud.Start()
 		ZIndex = 10,
 		Parent = gui,
 	})
-	banner:FindFirstChildOfClass("UIStroke").Thickness = 3
+	banner:FindFirstChildOfClass("UIStroke").Thickness = 5
 	local bannerScale = new("UIScale", { Parent = banner })
 	local bannerToken = 0
 	remotes:WaitForChild("Announce").OnClientEvent:Connect(function(message, duration)

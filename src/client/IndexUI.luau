@@ -39,7 +39,7 @@ function IndexUI.Start(button)
 		Visible = false,
 		Parent = gui,
 	}, { rounded(UDim.new(0, 16)), outline(4), new("UISizeConstraint", { MaxSize = Vector2.new(540, 560) }) })
-	text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "Rock Index", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
+	local windowTitle = text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "Rock Index", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	local bonusLabel = text({ Position = UDim2.fromOffset(16, 42), Size = UDim2.new(1, -80, 0, 20), Text = "", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	local close = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 0),
@@ -52,6 +52,7 @@ function IndexUI.Start(button)
 		TextScaled = true,
 		Parent = panel,
 	}, { rounded(), outline(2) })
+	UIKit.skinPanel(panel, { title = windowTitle, close = close, color = Color3.fromRGB(60, 150, 255), icon = "📖" })
 
 	-- Tabs
 	local tabs = {}
@@ -198,7 +199,7 @@ function IndexUI.Start(button)
 	end, false, Enum.KeyCode.ButtonB)
 
 	local function refreshHint()
-		button.Text = UserInputService.GamepadEnabled and "Index (RB)" or "Index (G)"
+		button:SetAttribute("Label", UserInputService.GamepadEnabled and "Index (RB)" or "Index (G)")
 	end
 	UserInputService.GamepadConnected:Connect(refreshHint)
 	UserInputService.GamepadDisconnected:Connect(refreshHint)

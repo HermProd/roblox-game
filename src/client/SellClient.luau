@@ -35,7 +35,7 @@ function SellClient.Start()
 		Visible = false,
 		Parent = gui,
 	}, { rounded(UDim.new(0, 16)), outline(4), new("UISizeConstraint", { MaxSize = Vector2.new(520, 520) }) })
-	text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "Sell Station", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
+	local windowTitle = text({ Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -80, 0, 34), Text = "Sell Station", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	text({
 		Position = UDim2.fromOffset(16, 44),
 		Size = UDim2.new(1, -32, 0, 20),
@@ -55,6 +55,7 @@ function SellClient.Start()
 		TextScaled = true,
 		Parent = panel,
 	}, { rounded(), outline(2) })
+	UIKit.skinPanel(panel, { title = windowTitle, close = close, color = Color3.fromRGB(70, 200, 90), icon = "💰" })
 	local list = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(12, 72),
 		Size = UDim2.new(1, -24, 1, -146),

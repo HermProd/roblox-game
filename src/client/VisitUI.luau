@@ -31,17 +31,7 @@ function VisitUI.Start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local gui = new("ScreenGui", { Name = "Visit", ResetOnSpawn = false, Parent = player:WaitForChild("PlayerGui") })
 
-	local openButton = new("TextButton", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 230, 0.42, 228),
-		Size = UDim2.fromOffset(90, 44),
-		BackgroundColor3 = rgb(80, 170, 255),
-		Font = FONT,
-		Text = "Visit",
-		TextColor3 = WHITE,
-		TextScaled = true,
-		Parent = gui,
-	}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }) })
+	local openButton = UIKit.dockButton("Visit", "👀", Color3.fromRGB(70, 190, 255), 7)
 
 	local panel = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -56,7 +46,7 @@ function VisitUI.Start()
 		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(rgb(70, 150, 230), rgb(35, 70, 130)) }),
 		new("UISizeConstraint", { MaxSize = Vector2.new(520, 440) }),
 	})
-	text({ Position = UDim2.fromOffset(18, 8), Size = UDim2.new(1, -90, 0, 38), Text = "VISIT PLOTS", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
+	local windowTitle = text({ Position = UDim2.fromOffset(18, 8), Size = UDim2.new(1, -90, 0, 38), Text = "VISIT PLOTS", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	text({ Position = UDim2.fromOffset(18, 46), Size = UDim2.new(1, -36, 0, 20), Text = "Check out other plots and like your favorites (once a day each)!", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	local close = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 0),
@@ -69,6 +59,7 @@ function VisitUI.Start()
 		TextScaled = true,
 		Parent = panel,
 	}, { rounded(), outline(2) })
+	UIKit.skinPanel(panel, { title = windowTitle, close = close, color = Color3.fromRGB(70, 170, 255), icon = "👀" })
 	local list = new("ScrollingFrame", {
 		Position = UDim2.fromOffset(12, 74),
 		Size = UDim2.new(1, -24, 1, -86),

@@ -18,21 +18,11 @@ function DailyClient.Start()
 	local gui = new("ScreenGui", { Name = "Daily", ResetOnSpawn = false, Parent = player:WaitForChild("PlayerGui") })
 
 	-- Button on the left (under My Plot)
-	local openButton = new("TextButton", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 12, 0.42, 280),
-		Size = UDim2.fromOffset(150, 44),
-		BackgroundColor3 = Color3.fromRGB(255, 120, 170),
-		Font = FONT,
-		Text = "Daily Reward",
-		TextColor3 = WHITE,
-		TextScaled = true,
-		Parent = gui,
-	}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }) })
+	local openButton = UIKit.dockButton("Daily", "📅", Color3.fromRGB(255, 110, 170), 5)
 	local dot = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(1, -2, 0, 4),
-		Size = UDim2.fromOffset(22, 22),
+		Position = UDim2.new(1, -6, 0, 6),
+		Size = UDim2.fromOffset(26, 26),
 		BackgroundColor3 = Color3.fromRGB(240, 50, 50),
 		Visible = false,
 		ZIndex = 3,
@@ -53,7 +43,7 @@ function DailyClient.Start()
 		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 130, 175), Color3.fromRGB(150, 60, 140)) }),
 		new("UISizeConstraint", { MaxSize = Vector2.new(600, 360) }),
 	})
-	text({ Position = UDim2.fromOffset(18, 10), Size = UDim2.new(1, -90, 0, 42), Text = "DAILY REWARDS", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
+	local windowTitle = text({ Position = UDim2.fromOffset(18, 10), Size = UDim2.new(1, -90, 0, 42), Text = "DAILY REWARDS", TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	local subtitle = text({ Position = UDim2.fromOffset(18, 54), Size = UDim2.new(1, -36, 0, 22), Text = "", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	local close = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 0),
@@ -66,6 +56,7 @@ function DailyClient.Start()
 		TextScaled = true,
 		Parent = panel,
 	}, { rounded(), outline(2) })
+	UIKit.skinPanel(panel, { title = windowTitle, close = close, color = Color3.fromRGB(255, 100, 160), icon = "📅" })
 
 	-- 7 day boxes in a row
 	local row = new("Frame", {
