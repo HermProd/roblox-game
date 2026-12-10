@@ -6,6 +6,8 @@
 --   /reset <player>                   wipes ALL their progress (coins, rocks, pets, plot) and kicks them
 --   /adminhelp                         lists the commands
 -- <player> can be part of a username or display name, "me" or "all".
+-- Admins also get an "Admin" button (client/AdminUI.luau) with all of these, since typing
+-- commands in chat doesn't always work on Xbox.
 -- The game's creator can always use them; add more people's UserIds to Config.Admins.
 local Players = game:GetService("Players")
 local TextChatService = game:GetService("TextChatService")
@@ -214,22 +216,42 @@ commands.adminhelp = function(caller)
 	tell(caller, "/coins <player> <amount>  |  /roll <player> <1-4> [count]  |  /rock <player> <rock> [mutation]  |  /pet <player> <pet>  |  /reset <player>")
 end
 
-local function run(player, text)
-	if not player or not isAdmin(player) then
-		return
+local function run(player, text, fromMenu)
+	if not player or not isAdmin(player) or type(text) ~= "string" then
+		return false
 	end
+	text = string.gsub(text, "^%s+", "") -- the Xbox keyboard can add a space at the start
 	local name = string.match(string.lower(text), "^[/!](%a+)")
 	local command = name and commands[name]
-	if command then
-		local ok, err = pcall(command, player, split(text))
-		if not ok then
-			warn("Admin command failed:", err)
-			tell(player, "That command didn't work", RED)
+	if not command then
+		if fromMenu then -- (in chat, normal messages also come through here)
+			tell(player, "Unknown command. Try /adminhelp", RED)
 		end
+		return false
 	end
+	local ok, err = pcall(command, player, split(text))
+	if not ok then
+		warn("Admin command failed:", err)
+		tell(player, "That command didn't work", RED)
+	end
+	return ok
 end
 
 function Admin.Start()
+	-- Admins see the Admin button (client/AdminUI.luau), which sends commands here
+	local function markAdmin(player)
+		if isAdmin(player) then
+			player:SetAttribute("IsAdmin", true)
+		end
+	end
+	Players.PlayerAdded:Connect(markAdmin)
+	for _, p in Players:GetPlayers() do
+		task.spawn(markAdmin, p)
+	end
+	Remotes.AdminCommand.OnServerInvoke = function(player, text)
+		return run(player, text, true)
+	end
+
 	if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
 		-- Slash commands: only the server sees them, they don't show up in chat
 		local folder = Instance.new("Folder")

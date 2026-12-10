@@ -17,6 +17,7 @@ require(Client.CustomizeUI).Start()
 require(Client.VisitUI).Start()
 require(Client.Music).Start()
 require(Client.Tutorial).Start()
+require(Client.AdminUI).Start()
 
 -- The game's UI style on every screen, and thick outlined text on the signs in the world
 local UIKit = require(Client.UIKit)

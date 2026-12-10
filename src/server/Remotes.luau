@@ -33,6 +33,7 @@ local Remotes = {
 	PetResult = make("RemoteEvent", "PetResult"), -- server -> player: you got this pet
 	Pets = make("RemoteFunction", "Pets"), -- player -> server: my pets / equip / sell
 	Tutorial = make("RemoteFunction", "Tutorial"), -- player -> server: should I see the tutorial? / I finished it
+	AdminCommand = make("RemoteFunction", "AdminCommand"), -- admin -> server: run this admin command (the Admin menu)
 	Toast = make("RemoteEvent", "Toast"), -- server -> player: small message near the bottom (e.g. "+45 coins")
 }
 
