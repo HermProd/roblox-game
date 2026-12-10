@@ -151,11 +151,11 @@ return {
 	-- A pack gives Minutes worth of your current mining income, or Min coins if that's more,
 	-- so packs stay worth buying as you get richer.
 	CoinPacks = {
-		{ Id = 0, Name = "Pouch of Coins", Minutes = 10, Min = 1000 },
-		{ Id = 0, Name = "Bag of Coins", Minutes = 30, Min = 4000 },
-		{ Id = 0, Name = "Chest of Coins", Minutes = 90, Min = 15000 },
-		{ Id = 0, Name = "Minecart of Coins", Minutes = 240, Min = 50000 },
-		{ Id = 0, Name = "Vault of Coins", Minutes = 720, Min = 200000 },
+		{ Id = 3742305333, Name = "Pouch of Coins", Minutes = 10, Min = 1000 },
+		{ Id = 3742413778, Name = "Bag of Coins", Minutes = 30, Min = 4000 },
+		{ Id = 3742413970, Name = "Chest of Coins", Minutes = 90, Min = 15000 },
+		{ Id = 3742414320, Name = "Minecart of Coins", Minutes = 240, Min = 50000 },
+		{ Id = 3742414534, Name = "Vault of Coins", Minutes = 720, Min = 200000 },
 	},
 
 	-- Offline earnings: while you're away your rocks keep mining at this fraction of their normal speed,
