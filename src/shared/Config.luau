@@ -103,8 +103,8 @@ return {
 
 	-- Shiny pebble hunt (pebbles only appear at night, and fade away at sunrise)
 	Pebbles = {
-		MaxOnMap = 45,
-		SpawnEvery = 1, -- seconds
+		MaxOnMap = 15,
+		SpawnEvery = 4, -- seconds
 		Lifetime = 120, -- seconds before an uncollected pebble vanishes
 		Kinds = {
 			{ Name = "Shiny Pebble", Chance = 80, Coins = 15, IncomeSeconds = 4, Color = Color3.fromRGB(120, 220, 255), Size = 2 },
