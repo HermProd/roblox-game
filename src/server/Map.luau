@@ -11,7 +11,7 @@ local M = Enum.Material
 -- The middle of the map: rollers and Mutation Station, with the player plots in a ring around it
 -- (plots are built by server/Plots.luau; this must match Plots.Hub)
 local HUB = Vector3.new(0, 0, -20) -- must match Config.HubCenter (server/Hub.luau builds the plaza)
-local BORDER = 166 -- the edge of the map: just behind the plots (their back corners are ~158 from the middle)
+local BORDER = 208 -- the edge of the map: just behind the plots (their back corners are ~192 from the middle)
 
 local rng = Random.new(7) -- same map every time
 
@@ -332,7 +332,7 @@ function Map.Build(track)
 	setupTerrainColors()
 
 	-- Ground (top at y = 0)
-	Terrain:FillBlock(CFrame.new(HUB.X, -6, HUB.Z), Vector3.new(700, 12, 700), M.Grass)
+	Terrain:FillBlock(CFrame.new(HUB.X, -6, HUB.Z), Vector3.new(900, 12, 900), M.Grass)
 
 	-- Move the default spawn point (if there is one) out of the middle; players get sent
 	-- to their own plot when they spawn anyway (server/Plots.luau)
@@ -395,17 +395,17 @@ function Map.Build(track)
 			local p = HUB + out * distance + side * sideways
 			return Vector3.new(p.X, groundAt(p.X, p.Z), p.Z)
 		end
-		buildTree(scenery, spot(128, rng:NextNumber(-3, 3)))
-		buildTree(scenery, spot(150, rng:NextNumber(-4, 4)))
-		buildFlowerPatch(scenery, spot(100, rng:NextNumber(-4, 4)))
+		buildTree(scenery, spot(163, rng:NextNumber(-3, 3)))
+		buildTree(scenery, spot(191, rng:NextNumber(-4, 4)))
+		buildFlowerPatch(scenery, spot(127, rng:NextNumber(-4, 4)))
 		if i % 2 == 0 then
-			buildMushroom(scenery, spot(112, 6) - Vector3.new(0, 0.3, 0), rng:NextNumber(3.5, 5))
+			buildMushroom(scenery, spot(142, 6) - Vector3.new(0, 0.3, 0), rng:NextNumber(3.5, 5))
 		else
 			for _ = 1, rng:NextInteger(3, 5) do
-				buildMushroom(scenery, spot(112 + rng:NextNumber(-3, 3), rng:NextNumber(-5, 5)) - Vector3.new(0, 0.1, 0), rng:NextNumber(0.7, 1.3))
+				buildMushroom(scenery, spot(142 + rng:NextNumber(-3, 3), rng:NextNumber(-5, 5)) - Vector3.new(0, 0.1, 0), rng:NextNumber(0.7, 1.3))
 			end
 		end
-		buildFlowerPatch(scenery, spot(140, rng:NextNumber(-6, 6)))
+		buildFlowerPatch(scenery, spot(177, rng:NextNumber(-6, 6)))
 	end
 
 	-- Clouds

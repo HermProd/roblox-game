@@ -37,6 +37,14 @@ end
 
 -- Where the Sell Station stands: on the plaza between the first roller and the Mutation Station,
 -- with its front (-Z, the counter) facing the fountain.
+-- Where the Top Plots leaderboard stands: across from the Sell Station, facing the fountain
+function Hub.LeaderboardCFrame()
+	local angle = math.rad(-126)
+	local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
+	local position = CENTER + direction * 50
+	return CFrame.lookAt(position, position - direction)
+end
+
 function Hub.SellCFrame()
 	local angle = math.rad(-54)
 	local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
@@ -187,7 +195,7 @@ function Hub.Build()
 		local angle = math.rad(22.5 + i * 45)
 		local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		local from = CENTER + direction * (PLAZA_RADIUS - 1)
-		local to = CENTER + direction * 92
+		local to = CENTER + direction * 114 -- the plots' entrances (server/Plots.luau: ring radius 150 - half a plot 38 + 2)
 		local middle = (from + to) / 2
 		workspace.Terrain:FillBlock(CFrame.lookAt(middle, to) * CFrame.new(0, -2, 0), Vector3.new(13, 4, (to - from).Magnitude + 4), Enum.Material.Cobblestone)
 		part(model, {

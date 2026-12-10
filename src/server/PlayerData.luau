@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RockData = require(ReplicatedStorage.Shared.RockData)
+local Customize = require(ReplicatedStorage.Shared.Customize)
 local Remotes = require(script.Parent.Remotes)
 
 local PlayerData = {}
@@ -28,13 +29,14 @@ local function newData()
 	return { Coins = Config.StartingCoins, Wins = 0, Rocks = {}, Discovered = {} }
 end
 
--- How much more everything mines: Rock Index bonus, friends in the server, and x2 with Double Coins
+-- How much more everything mines: Rock Index bonus, friends in the server, plot level, and x2 with Double Coins
 local function getMultiplier(player, data)
+	local plotLevel = Customize.GetLevel(data.Custom and data.Custom.Level).Bonus
 	local bonus = RockData.GetIndexBonus(data.Discovered, Config.IndexBonusPerRow)
 	local doubled = player:GetAttribute("DoubleCoins") and 2 or 1
 	local friends = player:GetAttribute("FriendCount") or 0
 	local friendBonus = math.min(friends * Config.FriendBoost.PerFriend, Config.FriendBoost.Max)
-	return (1 + bonus / 100) * (1 + friendBonus / 100) * doubled
+	return (1 + bonus / 100) * (1 + friendBonus / 100) * (1 + plotLevel / 100) * doubled
 end
 
 -- The Golden Mine Slot (Extra Slot game pass) comes after all the normal slots
@@ -144,6 +146,7 @@ local function save(player)
 			StarterClaimed = data.StarterClaimed, -- got the Starter Bundle's coins and rolls
 			Receipts = data.Receipts, -- coin pack purchases already given (so none is given twice)
 			Daily = data.Daily, -- daily reward streak
+			Custom = data.Custom, -- plot customization: theme, skins, decorations, level, likes
 		})
 	end)
 	if not ok then
@@ -183,6 +186,40 @@ function PlayerData.Load(player)
 	if type(data.Daily) ~= "table" then
 		data.Daily = { Streak = 0, LastDay = -1 } -- LastDay = the day number they last claimed on
 	end
+	-- Plot customization (see shared/Customize.luau)
+	if type(data.Custom) ~= "table" then
+		data.Custom = {}
+	end
+	local custom = data.Custom
+	custom.Level = math.clamp(tonumber(custom.Level) or 1, 1, #Customize.Levels)
+	for kind, list in Customize.Kinds do
+		if not list[custom[kind]] then
+			custom[kind] = nil -- nil = the free default
+		end
+	end
+	custom.Color = math.clamp(math.floor(tonumber(custom.Color) or 0), 0, #Customize.Colors) -- 0 = the plot's normal color
+	custom.Icon = math.clamp(math.floor(tonumber(custom.Icon) or 1), 1, #Customize.Icons)
+	custom.Lantern = math.clamp(math.floor(tonumber(custom.Lantern) or 1), 1, #Customize.LanternColors)
+	if type(custom.Owned) ~= "table" then
+		custom.Owned = {} -- ["Theme:Crystal"] = true
+	end
+	if type(custom.Inv) ~= "table" then
+		custom.Inv = {} -- decorations bought but not placed: [id] = count
+	end
+	if type(custom.Decor) ~= "table" then
+		custom.Decor = {} -- placed: { Id, X, Z, R } (plot-local position, R = turns of 45 degrees)
+	end
+	for i = #custom.Decor, 1, -1 do
+		local d = custom.Decor[i]
+		if type(d) ~= "table" or not Customize.DecorById[d.Id] or type(d.X) ~= "number" or type(d.Z) ~= "number" then
+			table.remove(custom.Decor, i)
+		end
+	end
+	custom.Likes = math.max(0, math.floor(tonumber(custom.Likes) or 0))
+	if type(custom.Liked) ~= "table" or type(custom.Liked.Ids) ~= "table" then
+		custom.Liked = { Day = -1, Ids = {} } -- who you liked today (one like per plot per day)
+	end
+
 	if type(data.Receipts) ~= "table" then
 		data.Receipts = {}
 	end

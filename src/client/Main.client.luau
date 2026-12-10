@@ -12,6 +12,8 @@ require(Client.RaceClient).Start()
 require(Client.PlotClient).Start()
 require(Client.SellClient).Start()
 require(Client.DailyClient).Start()
+require(Client.CustomizeUI).Start()
+require(Client.VisitUI).Start()
 require(Client.Music).Start()
 
 print("Roll a Rock: client started")

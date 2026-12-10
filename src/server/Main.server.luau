@@ -19,6 +19,7 @@ local Friends = require(Server.Friends)
 local Products = require(Server.Products)
 local Daily = require(Server.Daily)
 local Admin = require(Server.Admin)
+local PlotCustom = require(Server.PlotCustom)
 
 if Config.BuildMap then
 	Map.Build(Race.Track)
@@ -38,6 +39,7 @@ Weather.Start()
 Friends.Start()
 Products.Start()
 Admin.Start()
+PlotCustom.Start()
 
 local function onPlayerAdded(player)
 	PlayerData.Load(player)

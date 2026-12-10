@@ -14,18 +14,20 @@ local Remotes = require(script.Parent.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local Shop = require(script.Parent.Shop)
 local RockModel = require(script.Parent.RockModel)
+local PlotCustom = require(script.Parent.PlotCustom)
+local Customize = require(ReplicatedStorage.Shared.Customize)
 
 local Plots = {}
 
 local settings = Config.Plots
 local SLOT_COUNT = #settings.SlotUnlockCosts
 local GOLDEN_SLOT = SLOT_COUNT + 1 -- the Golden Mine Slot (Extra Slot game pass), by the entrance
-local PLOT_SIZE = 56
+local PLOT_SIZE = Customize.PlotSize -- (change it in shared/Customize.luau)
 
 -- Where the plots are: a ring around the rollers and Mutation Station in the middle,
 -- each plot's entrance facing the middle.
 Plots.Hub = Config.HubCenter
-local RING_RADIUS = 118
+local RING_RADIUS = 150 -- (server/Map.luau and server/Hub.luau are built to match this)
 local PLOT_SPOTS = {}
 for i = 1, 8 do
 	local angle = math.rad(22.5 + (i - 1) * 45)
@@ -139,7 +141,7 @@ local function isUnlocked(player, plotData, index)
 end
 
 -- Gives a mining rock a pickaxe to swing (players' screens do the swinging, in client/PlotClient.luau)
-addPickaxe = function(rock)
+addPickaxe = function(rock, skin)
 	local function stick(p)
 		p.Anchored = false
 		p.CanCollide = false
@@ -168,8 +170,8 @@ addPickaxe = function(rock)
 		local half = Instance.new("Part")
 		half.Name = "PickaxeHead"
 		half.Size = Vector3.new(0.32, 0.32, radius * 0.95)
-		half.Color = Color3.fromRGB(165, 170, 180)
-		half.Material = Enum.Material.Metal
+		half.Color = skin and skin.Color or Color3.fromRGB(165, 170, 180)
+		half.Material = skin and skin.Material or Enum.Material.Metal
 		half.CFrame = headCFrame * CFrame.new(0, -0.08, side * radius * 0.42) * CFrame.Angles(side * 0.28, 0, 0) -- slightly curved
 		stick(half)
 	end
@@ -190,6 +192,12 @@ addPickaxe = function(rock)
 	sparks.Acceleration = Vector3.new(0, -30, 0)
 	sparks.LightEmission = 1
 	sparks.Parent = tip
+	if skin and skin.Glow then
+		local glow = Instance.new("PointLight")
+		glow.Color = skin.Color
+		glow.Range = 6
+		glow.Parent = rock:FindFirstChild("PickaxeHead") or rock
+	end
 end
 
 ---------------------------------------------------------------- Showing a plot's state
@@ -246,7 +254,7 @@ local function refreshSlot(plot, index)
 		rock.CFrame = CFrame.lookAt(top, top + plot.cframe.LookVector) -- facing the plot's entrance
 		rock:SetAttribute("BaseCFrame", rock.CFrame)
 		rock:SetAttribute("CycleTime", 1.4 / Plots.SpeedMultiplier(plotData.SpeedLevel))
-		addPickaxe(rock)
+		addPickaxe(rock, PlotCustom.GetSkin(player, "Pickaxe"))
 		CollectionService:AddTag(rock, "MinerRock")
 		rock.Parent = plot.model
 		slot.rock = rock
@@ -301,13 +309,14 @@ local function refreshAll(plot)
 	refreshBoard(plot)
 	refreshStored(plot)
 	if plot.owner then
-		plot.signLabels[1].Text = plot.owner.DisplayName .. "'s Plot"
+		plot.signLabels[1].Text = PlotCustom.SignText(plot)
 	else
 		plot.signLabels[1].Text = "Free Plot"
 	end
 	plot.signLabels[2].Text = plot.signLabels[1].Text
 	plot.model:SetAttribute("OwnerUserId", plot.owner and plot.owner.UserId or 0)
 end
+Plots.Refresh = refreshAll
 
 ---------------------------------------------------------------- Actions
 
@@ -462,13 +471,13 @@ decorate = function(model, cf, half, color)
 	end
 
 	-- Front-left corner: a stack of crates and some barrels
-	crate(CFrame.new(-23, 2, -23.5), 3)
-	crate(CFrame.new(-19.6, 1.8, -24), 2.6)
-	crate(CFrame.new(-21.8, 4.6, -23.6) * CFrame.Angles(0, 0.3, 0), 2.4)
-	barrel(CFrame.new(-15, 0.5, -24.5))
-	barrel(CFrame.new(-12.2, 0.5, -24.8))
+	crate(CFrame.new(-half + 5, 2, -half + 4.5), 3)
+	crate(CFrame.new(-half + 8.4, 1.8, -half + 4), 2.6)
+	crate(CFrame.new(-half + 6.2, 4.6, -half + 4.4) * CFrame.Angles(0, 0.3, 0), 2.4)
+	barrel(CFrame.new(-half + 13, 0.5, -half + 3.5))
+	barrel(CFrame.new(-half + 15.8, 0.5, -half + 3.2))
 	-- a TNT crate (careful!)
-	local tnt = cf * CFrame.new(-13.5, 1.6, -21) * CFrame.Angles(0, 0.4, 0)
+	local tnt = cf * CFrame.new(-half + 14.5, 1.6, -half + 7) * CFrame.Angles(0, 0.4, 0)
 	part(model, { Name = "TNT", Size = Vector3.new(2.6, 2.2, 2), CFrame = tnt, Color = Color3.fromRGB(205, 50, 45) })
 	part(model, { Name = "TNTBand", Size = Vector3.new(2.7, 0.6, 2.1), CFrame = tnt, Color = Color3.fromRGB(240, 230, 210), CanCollide = false })
 	for _, x in { -0.8, 0, 0.8 } do
@@ -485,8 +494,8 @@ decorate = function(model, cf, half, color)
 			part(model, { Name = "ToolHead", Size = Vector3.new(0.15, 1.6, 1.2), CFrame = tool * CFrame.new(0, -0.2, 0), Color = Color3.fromRGB(165, 170, 180), Material = Enum.Material.Metal, CanCollide = false })
 		end
 	end
-	leaningTool(CFrame.new(-26.2, 0.5, -1), true)
-	leaningTool(CFrame.new(-26.2, 0.5, 1.2), false)
+	leaningTool(CFrame.new(-half + 1.8, 0.5, -1), true)
+	leaningTool(CFrame.new(-half + 1.8, 0.5, 1.2), false)
 
 	-- Timber supports holding up the back wall, with lanterns hanging off them
 	for _, x in { -15, -5, 5 } do
@@ -506,19 +515,19 @@ decorate = function(model, cf, half, color)
 		part(model, {
 			Name = "OrePile",
 			Size = Vector3.one * size,
-			CFrame = cf * CFrame.new(18.5 + pile:NextNumber(-1.6, 1.6), 0.5 + size / 2 + (i > 6 and 0.9 or 0), -18.5 + pile:NextNumber(-1.6, 1.6)) * CFrame.Angles(pile:NextNumber(0, 3), pile:NextNumber(0, 3), 0),
+			CFrame = cf * CFrame.new(half - 9.5 + pile:NextNumber(-1.6, 1.6), 0.5 + size / 2 + (i > 6 and 0.9 or 0), -18.5 + pile:NextNumber(-1.6, 1.6)) * CFrame.Angles(pile:NextNumber(0, 3), pile:NextNumber(0, 3), 0),
 			Color = i % 3 == 0 and ORE_COLORS[pile:NextInteger(1, #ORE_COLORS)] or Color3.fromRGB(110, 100, 95),
 			Material = i % 3 == 0 and Enum.Material.Neon or Enum.Material.Slate,
 			CanCollide = false,
 		})
 	end
 	for _, x in { -1.4, 1.4 } do
-		part(model, { Name = "BufferPost", Size = Vector3.new(0.6, 2.2, 0.6), CFrame = cf * CFrame.new(24.5 + x, 1.6, -16), Color = DARK_WOOD, Material = wood })
+		part(model, { Name = "BufferPost", Size = Vector3.new(0.6, 2.2, 0.6), CFrame = cf * CFrame.new(half - 3.5 + x, 1.6, -16), Color = DARK_WOOD, Material = wood })
 	end
-	part(model, { Name = "Buffer", Size = Vector3.new(3.8, 0.8, 0.8), CFrame = cf * CFrame.new(24.5, 2.4, -16), Color = Color3.fromRGB(205, 50, 45) })
+	part(model, { Name = "Buffer", Size = Vector3.new(3.8, 0.8, 0.8), CFrame = cf * CFrame.new(half - 3.5, 2.4, -16), Color = Color3.fromRGB(205, 50, 45) })
 
 	-- Front-right corner: a mine shaft going straight down, with a wooden winch over it
-	local shaft = cf * CFrame.new(19.5, 0.5, -22.5)
+	local shaft = cf * CFrame.new(half - 8.5, 0.5, -half + 5.5)
 	part(model, { Name = "ShaftRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 6, 6), CFrame = shaft * CFrame.new(0, 0.4, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(120, 110, 105), Material = Enum.Material.Cobblestone })
 	part(model, { Name = "ShaftHole", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.82, 4.4, 4.4), CFrame = shaft * CFrame.new(0, 0.41, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(10, 8, 8) })
 	for _, side in { -1, 1 } do
@@ -554,13 +563,13 @@ decorate = function(model, cf, half, color)
 	end
 
 	-- Sacks of ore by the crates
-	for i, at in { Vector3.new(-23, 0, -19.5), Vector3.new(-20.8, 0, -20) } do
+	for i, at in { Vector3.new(-half + 5, 0, -half + 8.5), Vector3.new(-half + 7.2, 0, -half + 8) } do
 		part(model, { Name = "Sack", Shape = Enum.PartType.Ball, Size = Vector3.new(2.2, 2.2, 2.2), CFrame = cf * CFrame.new(at + Vector3.new(0, 1.5, 0)), Color = Color3.fromRGB(190, 165, 120), Material = Enum.Material.Fabric })
 		part(model, { Name = "SackTie", Size = Vector3.new(0.7, 0.5, 0.7), CFrame = cf * CFrame.new(at + Vector3.new(0, 2.7, 0)) * CFrame.Angles(0, i, 0), Color = Color3.fromRGB(140, 115, 80), Material = Enum.Material.Fabric, CanCollide = false })
 	end
 
 	-- A "careful" sign by the tunnel
-	local warnSpot = cf * CFrame.new(19.5, 0.5, half - 7) * CFrame.Angles(0, math.pi, 0)
+	local warnSpot = cf * CFrame.new(half - 8.5, 0.5, half - 7) * CFrame.Angles(0, math.pi, 0)
 	part(model, { Name = "WarnPost", Size = Vector3.new(0.4, 3.6, 0.4), CFrame = warnSpot * CFrame.new(0, 1.8, 0), Color = DARK_WOOD, Material = wood })
 	part(model, { Name = "WarnSign", Size = Vector3.new(2.2, 2.2, 0.2), CFrame = warnSpot * CFrame.new(0, 3.6, -0.25) * CFrame.Angles(0, 0, math.rad(45)), Color = Color3.fromRGB(255, 200, 40) })
 	part(model, { Name = "WarnMark", Size = Vector3.new(0.35, 1, 0.22), CFrame = warnSpot * CFrame.new(0, 3.75, -0.3), Color = Color3.fromRGB(30, 30, 30), CanCollide = false })
@@ -591,8 +600,11 @@ local function buildPlot(spot)
 	model:SetAttribute("OwnerUserId", 0)
 	model:SetAttribute("Entrance", (cf * CFrame.new(0, 4, -PLOT_SIZE / 2 + 5)).Position)
 	model:SetAttribute("Hub", Plots.Hub)
+	model:SetAttribute("PlotCFrame", cf) -- players' screens use this to place decorations
+	model:SetAttribute("Likes", 0)
+	model:SetAttribute("PlotLevel", 1)
 
-	local plot = { model = model, number = spot.number, cframe = cf, owner = nil, slots = {}, signLabels = {} }
+	local plot = { model = model, number = spot.number, cframe = cf, owner = nil, slots = {}, signLabels = {}, color = color, half = PLOT_SIZE / 2 }
 	local half = PLOT_SIZE / 2
 
 	-- No grass poking through: swap the grass under the plot for stone
@@ -622,7 +634,7 @@ local function buildPlot(spot)
 			CFrame = cf * CFrame.new(x, height / 2 + 0.5, half - 2.5) * CFrame.Angles(0, cliff:NextNumber(-0.3, 0.3), cliff:NextNumber(-0.08, 0.08)),
 			Color = ROCK:Lerp(Color3.fromRGB(70, 62, 58), cliff:NextNumber()),
 			Material = Enum.Material.Slate,
-		})
+		}):SetAttribute("Shade", cliff:NextNumber())
 		if cliff:NextNumber() < 0.6 then
 			part(model, {
 				Name = "WallOre",
@@ -643,15 +655,15 @@ local function buildPlot(spot)
 				CFrame = cf * CFrame.new(x, height / 2 + 0.5, z) * CFrame.Angles(0, cliff:NextNumber(-0.3, 0.3), 0),
 				Color = ROCK:Lerp(Color3.fromRGB(70, 62, 58), cliff:NextNumber()),
 				Material = Enum.Material.Slate,
-			})
+			}):SetAttribute("Shade", cliff:NextNumber())
 		end
 	end
 
 	-- A mine tunnel in the back wall, with rails coming out of it to the minecart
-	local tunnel = cf * CFrame.new(24.5, 0.5, half - 5.4)
+	local tunnel = cf * CFrame.new(half - 3.5, 0.5, half - 5.4)
 	part(model, { Name = "TunnelDark", Size = Vector3.new(5, 7, 0.4), CFrame = tunnel * CFrame.new(0, 4, 0.6), Color = Color3.fromRGB(15, 12, 12), CanCollide = false })
 	mineFrame(model, tunnel, 6, 8, 1)
-	railTrack(model, cf, Vector3.new(24.5, 0, half - 6), Vector3.new(24.5, 0, -15))
+	railTrack(model, cf, Vector3.new(half - 3.5, 0, half - 6), Vector3.new(half - 3.5, 0, -15))
 
 	-- Entrance: a big timber mine frame with the owner's sign hanging from it
 	local entrance = cf * CFrame.new(0, 0.5, -half + 0.6)
@@ -663,6 +675,23 @@ local function buildPlot(spot)
 	part(model, { Name = "SignTrim", Size = Vector3.new(11.6, 0.3, 0.4), CFrame = entrance * CFrame.new(0, 6.6, 0), Color = color, Material = Enum.Material.Neon, CanCollide = false })
 	plot.signLabels[1] = surfaceText(sign, Enum.NormalId.Front)
 	plot.signLabels[2] = surfaceText(sign, Enum.NormalId.Back)
+	-- Visitors can like the plot (players' screens hide this on your own plot)
+	local likePrompt = Instance.new("ProximityPrompt")
+	likePrompt.ObjectText = "Plot"
+	likePrompt.ActionText = "Like"
+	likePrompt.HoldDuration = 0.3
+	likePrompt.MaxActivationDistance = 14
+	likePrompt.RequiresLineOfSight = false
+	likePrompt.KeyboardKeyCode = Enum.KeyCode.E
+	likePrompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+	likePrompt.Enabled = false
+	CollectionService:AddTag(likePrompt, "LikePrompt")
+	likePrompt.Parent = part(model, { Name = "LikeSpot", Size = Vector3.new(1, 1, 1), CFrame = entrance * CFrame.new(0, 3, -2), Transparency = 1, CanCollide = false, CanQuery = false })
+	likePrompt.Triggered:Connect(function(player)
+		if plot.owner and plot.owner ~= player then
+			PlotCustom.Like(player, plot.owner)
+		end
+	end)
 
 	-- Mine slots: rocky ore deposits with glowing crystals poking out
 	for index, offset in SLOT_SPOTS do
@@ -718,7 +747,7 @@ local function buildPlot(spot)
 
 	-- Minecart at the end of the rails, on the right side wall (opposite the Mining Speed board):
 	-- walk into it to collect your coins. Turned so it sits along the rails; its -Z faces into the plot.
-	local cartCFrame = cf * CFrame.new(24.5, 0.5, -11) * CFrame.Angles(0, math.pi / 2, 0)
+	local cartCFrame = cf * CFrame.new(half - 3.5, 0.5, -11) * CFrame.Angles(0, math.pi / 2, 0)
 	plot.cartCFrame = cartCFrame
 	model:SetAttribute("CartPosition", (cartCFrame * CFrame.new(0, 3, 0)).Position)
 	local metal = Color3.fromRGB(85, 80, 90)
@@ -782,6 +811,7 @@ local function buildPlot(spot)
 	end)
 
 	decorate(model, cf, half, color)
+	PlotCustom.Prepare(plot) -- remembers the normal look, so themes can change it and change it back
 
 	model.Parent = workspace:FindFirstChild("Plots")
 	table.insert(plots, plot)
@@ -789,6 +819,9 @@ local function buildPlot(spot)
 end
 
 function Plots.Build()
+	PlotCustom.Setup(function(player)
+		return plotOf[player]
+	end, refreshAll)
 	local folder = Instance.new("Folder")
 	folder.Name = "Plots"
 	folder.Parent = workspace
@@ -836,6 +869,7 @@ function Plots.Assign(player)
 		if not plot.owner then
 			plot.owner = player
 			plotOf[player] = plot
+			PlotCustom.Apply(plot)
 			refreshAll(plot)
 			local report = PlayerData.TakeOfflineReport(player)
 			if report then
@@ -883,6 +917,7 @@ function Plots.Release(player)
 	end
 	plotOf[player] = nil
 	plot.owner = nil
+	PlotCustom.Apply(plot)
 	refreshAll(plot)
 end
 

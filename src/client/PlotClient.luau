@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local RockData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RockData"))
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Customize = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Customize"))
 local ROLLERS = Config.HubCenter + Vector3.new(0, 5, 48) -- the south edge of the plaza in the middle
 local UIKit = require(script.Parent.UIKit)
 local new, rounded, outline, text = UIKit.new, UIKit.rounded, UIKit.outline, UIKit.text
@@ -58,6 +59,12 @@ function PlotClient.Start()
 			for _, prompt in CollectionService:GetTagged("PlotPrompt") do
 				local plot = plotOf(prompt)
 				prompt.Enabled = plot ~= nil and plot:GetAttribute("OwnerUserId") == player.UserId
+			end
+			-- the Like button only shows on other people's plots
+			for _, prompt in CollectionService:GetTagged("LikePrompt") do
+				local plot = plotOf(prompt)
+				local owner = plot and plot:GetAttribute("OwnerUserId") or 0
+				prompt.Enabled = owner ~= 0 and owner ~= player.UserId
 			end
 			task.wait(0.5)
 		end
@@ -212,14 +219,40 @@ function PlotClient.Start()
 	end)
 
 	---------------------------------------------------------------- Mining animation
-	-- A little gold nugget that flies in an arc from a rock into its plot's minecart (only on your screen)
-	local function flyNugget(from, to)
+	-- A little gold nugget that flies in an arc from a rock into its plot's minecart (only on your screen).
+	-- Its look depends on the plot's Nugget skin (shared/Customize.luau).
+	local GEM_COLORS = { Color3.fromRGB(120, 200, 255), Color3.fromRGB(255, 110, 200), Color3.fromRGB(170, 110, 255), Color3.fromRGB(110, 255, 160) }
+	local function flyNugget(from, to, style)
+		local skin = Customize.NuggetById[style or "Gold"] or Customize.Nuggets[1]
 		local nugget = Instance.new("Part")
 		nugget.Name = "Nugget"
 		nugget.Shape = Enum.PartType.Ball
 		nugget.Size = Vector3.new(0.7, 0.7, 0.7)
-		nugget.Color = Color3.fromRGB(255, 205, 60)
+		nugget.Color = skin.Color
 		nugget.Material = Enum.Material.Neon
+		local spin = 0
+		if skin.Shape == "Coin" then
+			nugget.Shape = Enum.PartType.Cylinder
+			nugget.Size = Vector3.new(0.15, 0.9, 0.9)
+			nugget.Material = Enum.Material.Foil
+			spin = 12
+		elseif skin.Shape == "Gem" then
+			nugget.Shape = Enum.PartType.Block
+			nugget.Size = Vector3.new(0.55, 0.55, 0.55)
+			nugget.Color = GEM_COLORS[math.random(1, #GEM_COLORS)]
+			spin = 6
+		elseif skin.Shape == "Star" then
+			nugget.Size = Vector3.new(0.5, 0.5, 0.5)
+			local sparkle = Instance.new("ParticleEmitter")
+			sparkle.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+			sparkle.Color = ColorSequence.new(skin.Color)
+			sparkle.Size = NumberSequence.new(0.5, 0)
+			sparkle.Lifetime = NumberRange.new(0.3, 0.5)
+			sparkle.Rate = 40
+			sparkle.Speed = NumberRange.new(0.5, 1)
+			sparkle.LightEmission = 1
+			sparkle.Parent = nugget
+		end
 		nugget.Anchored = true
 		nugget.CanCollide = false
 		nugget.CanQuery = false
@@ -236,7 +269,7 @@ function PlotClient.Start()
 			local flat = from:Lerp(to, a)
 			-- up and over: a simple curve through the peak
 			local y = (1 - a) * (1 - a) * from.Y + 2 * (1 - a) * a * peak + a * a * to.Y
-			nugget.Position = Vector3.new(flat.X, y, flat.Z)
+			nugget.CFrame = CFrame.new(flat.X, y, flat.Z) * CFrame.Angles(0, a * spin, a * spin * 0.5)
 			if a >= 1 then
 				connection:Disconnect()
 				nugget:Destroy()
@@ -277,13 +310,24 @@ function PlotClient.Start()
 					local plot = rock.Parent
 					local cart = plot and plot:GetAttribute("CartPosition")
 					if cart and tip and strikes[rock] % 3 == 0 then
-						flyNugget(tip.WorldPosition, cart)
+						flyNugget(tip.WorldPosition, cart, plot:GetAttribute("Nugget"))
 					end
 				end
 				lastPhase[rock] = phase
 			end
 		end
 	end)
+	-- Rainbow minecarts slowly cycle through every color
+	task.spawn(function()
+		while true do
+			local color = Color3.fromHSV((os.clock() * 0.15) % 1, 0.75, 1)
+			for _, p in CollectionService:GetTagged("RainbowPart") do
+				p.Color = color
+			end
+			task.wait(0.05)
+		end
+	end)
+
 	CollectionService:GetInstanceRemovedSignal("MinerRock"):Connect(function(rock)
 		lastPhase[rock] = nil
 		strikes[rock] = nil
@@ -306,8 +350,14 @@ function PlotClient.Start()
 		local plot = findMyPlot()
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		local entrance = plot and plot:GetAttribute("Entrance")
-		return root and entrance and (root.Position - entrance).Magnitude < 45
+		local plotCFrame = plot and plot:GetAttribute("PlotCFrame")
+		if not (root and plotCFrame) then
+			return false
+		end
+		-- standing on (or right next to) your plot
+		local offset = plotCFrame:PointToObjectSpace(root.Position)
+		local reach = Customize.PlotSize / 2 + 8
+		return math.abs(offset.X) < reach and math.abs(offset.Z) < reach
 	end
 
 	-- Roller names show through walls, so hide them while you're out at the plots
