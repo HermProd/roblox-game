@@ -193,7 +193,7 @@ function Tutorial.Start()
 		---------------------------------------------------------------- Steps
 		local function slotPosition(plot)
 			local cf = plot:GetAttribute("PlotCFrame")
-			return cf and (cf * CFrame.new(-20, 3, 6)).Position -- mine slot 1, front left
+			return cf and (cf * CFrame.new(0, 3, 6)).Position -- mine slot 1, middle of the front row
 		end
 		local function hasMiningRock(plot)
 			for _, rock in CollectionService:GetTagged("MinerRock") do

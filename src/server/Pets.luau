@@ -21,16 +21,7 @@ local rng = Random.new()
 local lastRoll = {} -- [player] = os.clock() of their last pet roll
 local lastRollTime = {} -- [player] = how long that roll's reveal lasts
 
-local function formatNumber(n)
-	local s = tostring(math.floor(n))
-	while true do
-		local replaced, count = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1,%2")
-		s = replaced
-		if count == 0 then
-			return s
-		end
-	end
-end
+local formatNumber = require(ReplicatedStorage.Shared.Format).Number -- 1.5K, 25M, 3.2B... (shared/Format.luau)
 
 ---------------------------------------------------------------- The pet that follows you
 

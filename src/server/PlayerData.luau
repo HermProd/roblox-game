@@ -53,7 +53,7 @@ local function getMultiplier(player, data)
 end
 
 -- The Golden Mine Slot (Extra Slot game pass) comes after all the normal slots
-local GOLDEN_SLOT = #Config.Plots.SlotUnlockCosts + 1
+local GOLDEN_SLOT = Config.Plots.SlotCount + 1
 
 -- Coins per second one rock makes in mine slot `index` (rocks only earn while mining)
 local function mineRate(player, data, key, index)
@@ -280,12 +280,22 @@ function PlayerData.Load(player)
 	if type(plot.Slots) ~= "table" then
 		plot.Slots = {}
 	end
-	for i = 1, #Config.Plots.SlotUnlockCosts + 1 do -- +1: the Golden Mine Slot
+	for i = 1, Config.Plots.SlotCount + 1 do -- +1: the Golden Mine Slot
 		if type(plot.Slots[i]) ~= "string" or (plot.Slots[i] ~= "" and not RockData.Parse(plot.Slots[i])) then
 			plot.Slots[i] = ""
 		end
 	end
-	plot.Unlocked = math.clamp(tonumber(plot.Unlocked) or 1, 1, #Config.Plots.SlotUnlockCosts)
+	-- Mine slots used to be bought one by one; now your plot level is how many you have.
+	-- Older saves get their plot level raised to match the slots they'd bought.
+	plot.Unlocked = math.clamp(tonumber(plot.Unlocked) or 1, 1, Config.Plots.SlotCount)
+	custom.Level = math.max(custom.Level, plot.Unlocked)
+	plot.Unlocked = custom.Level
+	for i = custom.Level + 1, Config.Plots.SlotCount do -- a rock in a slot you don't have goes back to your rocks
+		if plot.Slots[i] ~= "" then
+			data.Rocks[plot.Slots[i]] = (data.Rocks[plot.Slots[i]] or 0) + 1
+			plot.Slots[i] = ""
+		end
+	end
 	plot.SpeedLevel = math.clamp(tonumber(plot.SpeedLevel) or 1, 1, Config.Plots.MaxSpeedLevel)
 	plot.Stored = tonumber(plot.Stored) or 0
 

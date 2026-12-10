@@ -35,10 +35,7 @@ function PlotCustom.Setup(lookup, refresh)
 	refreshPlot = refresh
 end
 
-local function formatNumber(n)
-	local s = tostring(math.floor(n)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
-	return (s:gsub("^,", ""))
-end
+local formatNumber = require(ReplicatedStorage.Shared.Format).Number -- 1.5K, 25M, 3.2B... (shared/Format.luau)
 
 local function custom(player)
 	local data = player and PlayerData.Get(player)
@@ -409,6 +406,58 @@ local function buildRocks(plot, level, theme)
 	end
 end
 
+-- Hides the parts of the plot that are still buried under rock (mine slots, crates, the mine shaft...)
+-- and brings back the ones that have been dug out. The floor and the edge beams always show.
+local ALWAYS_SHOWN = { Floor = true, FloorTrim = true, Walkway = true, EdgeBeam = true, ColorStrip = true }
+local SKIP_FOLDERS = { DigRocks = true, Decor = true, LevelProps = true }
+local function setBuried(part, buried)
+	if (part:GetAttribute("DigHidden") == true) == buried then
+		return
+	end
+	if buried then
+		part:SetAttribute("DigHidden", true)
+		part:SetAttribute("DigTransparency", part.Transparency)
+		part:SetAttribute("DigCollide", part.CanCollide)
+		part.Transparency = 1
+		part.CanCollide = false
+	else
+		part:SetAttribute("DigHidden", nil)
+		part.Transparency = part:GetAttribute("DigTransparency") or 0
+		part.CanCollide = part:GetAttribute("DigCollide") ~= false
+	end
+	-- lights, sparkles and signs on it
+	for _, child in part:GetDescendants() do
+		if child:IsA("Light") or child:IsA("ParticleEmitter") or child:IsA("Sparkles") or child:IsA("Fire") or child:IsA("SurfaceGui") or child:IsA("BillboardGui") then
+			if buried then
+				child:SetAttribute("DigWasEnabled", child.Enabled)
+				child.Enabled = false
+			elseif child:GetAttribute("DigWasEnabled") ~= nil then
+				child.Enabled = child:GetAttribute("DigWasEnabled")
+				child:SetAttribute("DigWasEnabled", nil)
+			end
+		end
+	end
+end
+local function applyBuried(plot, level)
+	local inverse = plot.cframe:Inverse()
+	local function visit(container)
+		for _, child in container:GetChildren() do
+			if child:IsA("Folder") or child:IsA("Model") then
+				if not SKIP_FOLDERS[child.Name] then
+					visit(child)
+				end
+			elseif child:IsA("BasePart") then
+				if not ALWAYS_SHOWN[child.Name] then
+					local spot = inverse * child.Position
+					setBuried(child, not Customize.IsDug(spot.X, spot.Z, level))
+				end
+				visit(child) -- (parts inside parts)
+			end
+		end
+	end
+	visit(plot.model)
+end
+
 -- Level up: the next ring of rock blows apart (explosions, flying rubble, dust), then confetti
 local function excavate(plot, level, done)
 	local rocks = {}
@@ -722,6 +771,7 @@ function PlotCustom.Apply(plot)
 	-- rock still to dig out, decorations stuck in it go back to your inventory, and the level props
 	local level = c and c.Level or 1
 	buildRocks(plot, level, theme)
+	applyBuried(plot, level)
 	if c then
 		local moved = 0
 		for i = #c.Decor, 1, -1 do
@@ -1008,6 +1058,12 @@ actions.Like = function(player, _, _, userId)
 		PlotCustom.Like(player, owner)
 	end
 	return true
+end
+
+-- Level up from the prompt on the plot's Mining Speed board (server/Plots.luau)
+function PlotCustom.LevelUp(player)
+	local c, data = custom(player)
+	return c ~= nil and actions.LevelUp(player, c, data) == true
 end
 
 -- One remote for every menu action. Returns ok, the player's customization state.

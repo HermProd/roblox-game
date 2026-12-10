@@ -41,14 +41,7 @@ local function text(props)
 	return new("TextLabel", props, { new("UIStroke", { Thickness = 2.5, Color = DARK }) })
 end
 
-local function formatNumber(n)
-	local s = tostring(math.floor(n))
-	local withCommas = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
-	if withCommas:sub(1, 1) == "," then
-		withCommas = withCommas:sub(2)
-	end
-	return withCommas
-end
+local formatNumber = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Format")).Number -- 1.5K, 25M, 3.2B... (shared/Format.luau)
 
 -- A little rock face made of UI circles. Returns the body frame.
 local function rockFace(size, parent)

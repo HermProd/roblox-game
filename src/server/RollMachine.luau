@@ -21,13 +21,7 @@ local RollMachine = {}
 
 local rng = Random.new()
 
-local function formatNumber(n)
-	local withCommas = tostring(math.floor(n)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
-	if withCommas:sub(1, 1) == "," then
-		withCommas = withCommas:sub(2)
-	end
-	return withCommas
-end
+local formatNumber = require(ReplicatedStorage.Shared.Format).Number -- 1.5K, 25M, 3.2B... (shared/Format.luau)
 
 local function formatPercent(p)
 	if p == math.floor(p) then

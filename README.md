@@ -24,13 +24,13 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
 - **Daily rewards** (`Config.DailyRewards`): a 7-day streak of coins and free rolls. Pops up when you join; miss a day and it starts over.
 - **Friend boost**: +5% coins for each Roblox friend in the same server, up to +50% (`Config.FriendBoost`).
 - **Sell Station** (the striped market stall on the plaza): sell rocks you don't need for **30% of their roller's roll price**, or **45% if mutated** (`Config.SellFraction`, `Config.MutatedSellFraction`). Sell one, all of one kind, or **Sell All Rocks** (asks to confirm). Rocks mining on your plot are never sold.
-- **Your own plot**: the 8 plots form a ring around the rollers and Mutation Station in the middle, and you spawn at yours (**My Plot** / **Go to Rollers** button on the left). Up to 10 mine slots: the first is free, each one after costs more. Plots look like little mineshafts. Put a rock in a slot and it swings a pickaxe, mining its coins/sec nonstop; the gold piles up in your **minecart**, so walk into the cart on the right wall of your plot to grab the coins. Upgrade **Mining Speed** (+25% per level, up to level 30) at the board on the left wall of your plot. The Rock Index bonus and Double Coins boost mining. Set the game's **Max Players to 8** (Creator Hub > your game > Places > Configure Place).
+- **Your own plot**: the 8 plots form a ring around the rollers and Mutation Station in the middle, and you spawn at yours (**My Plot** / **Go to Rollers** button on the left). Up to 10 mine slots: you get one more each plot level. Plots look like little mineshafts. Put a rock in a slot and it swings a pickaxe, mining its coins/sec nonstop; the gold piles up in your **minecart**, so walk into the cart right of the walkway to grab the coins. Upgrade **Mining Speed** (up to level 30) at the board left of the walkway; press **R** / **Y** there to level up your plot. The Rock Index bonus and Double Coins boost mining. Set the game's **Max Players to 8** (Creator Hub > your game > Places > Configure Place).
 - **Plot customization** (**Customize** button on the left; lists and prices in `src/shared/Customize.luau`):
   - **Decorations**: buy them, then **Place** them anywhere on your plot (click to place, **R** rotate, **Q** done; on phones tap then press Place). **Pick Up / Move** puts them back in your inventory. Some are unlocked by playing (race wins, discovering rocks).
   - **Themes**: Classic, Crystal Cavern, Frozen Mine, Lava Forge, Haunted Mine, Gold Rush, Space Mine. They change the floor, walls, wood and ore, and add extras (snow, lava cracks, graves, planets...).
   - **Skins**: minecart, pickaxe (your mining rocks swing it) and nuggets (what flies into the cart).
   - **Style** (free): plot color, banner icon and lantern color.
-  - **Plot levels** (1-10): at level 1 most of your plot is still solid rock. Every level blasts away the next ring (explosions, flying rubble, confetti) so your plot grows, and adds something new: gold stars on the entrance, torches, party lights, crystals, a drilling rig, glowing ore veins, gold trim, a giant crystal, a golden statue, and light beams at max level. Also more decoration slots, up to +50% mining, and better themes.
+  - **Plot levels** (1-10, costs 100 up to 5B): at level 1 your plot is a small pocket dug into solid rock by the entrance. Every level unlocks one more mine slot and blasts away more rock (explosions, flying rubble, confetti) so your plot grows, and adds something new: gold stars on the entrance, torches, party lights, crystals, a drilling rig, glowing ore veins, gold trim, a giant crystal, a golden statue, and light beams at max level. Also more decoration slots, up to +50% mining, and better themes.
 - **Likes**: press **E** at someone's plot entrance (or use the **Visit** button) to like it, once a day per plot. The **Top Plots** board on the plaza shows the most-liked plots, and every hour the most-liked plot in the server wins **Plot of the Hour** (a crown on its sign and free coins).
 - **Mutation Station** (the glowing cauldron right behind the rollers): put in 5 of the same rock, get 1 back. 35% Golden (3x coins), 10% Rainbow (10x coins), 55% no mutation.
 - **24 rocks** to collect, 5 to 7 per roller.
@@ -52,7 +52,7 @@ Rough pacing: Shiny Roller after about 5-10 minutes, Crystal after about 15-35 m
 
 | File | What it does |
 |---|---|
-| `src/shared/Config.luau` | Roller prices and odds, earning slots, race rewards, music. **Change numbers here to tune the game.** |
+| `src/shared/Config.luau` | Roller prices and odds, how many mine slots, race rewards, music. **Change numbers here to tune the game.** |
 | `src/shared/RockData.luau` | Every rarity, rock character and mutation. Add new rocks here. |
 | `src/server/RollMachine.luau` | The Rock Roller machines |
 | `src/server/Map.luau` | Terrain, the mountain border, trees, flowers and lighting |

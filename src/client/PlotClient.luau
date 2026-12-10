@@ -58,7 +58,8 @@ function PlotClient.Start()
 		while true do
 			for _, prompt in CollectionService:GetTagged("PlotPrompt") do
 				local plot = plotOf(prompt)
-				prompt.Enabled = plot ~= nil and plot:GetAttribute("OwnerUserId") == player.UserId
+				-- (not on mine slots still buried under rock: see server/PlotCustom.luau)
+				prompt.Enabled = plot ~= nil and plot:GetAttribute("OwnerUserId") == player.UserId and not (prompt.Parent and prompt.Parent:GetAttribute("DigHidden"))
 			end
 			-- the Like button only shows on other people's plots
 			for _, prompt in CollectionService:GetTagged("LikePrompt") do

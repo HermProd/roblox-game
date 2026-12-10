@@ -21,16 +21,7 @@ function SellStation.Price(key)
 	return roller and math.floor(roller.Cost * fraction) or 0
 end
 
-local function formatNumber(n)
-	local s = tostring(math.floor(n))
-	while true do
-		local replaced, count = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1,%2")
-		s = replaced
-		if count == 0 then
-			return s
-		end
-	end
-end
+local formatNumber = require(ReplicatedStorage.Shared.Format).Number -- 1.5K, 25M, 3.2B... (shared/Format.luau)
 
 local function part(parent, props)
 	local p = Instance.new("Part")

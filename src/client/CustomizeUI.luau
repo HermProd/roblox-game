@@ -314,7 +314,7 @@ function CustomizeUI.Start()
 	tabs.Plot = function()
 		local level = Customize.GetLevel(state.Level)
 		heading("PLOT LEVEL " .. state.Level .. " / " .. #Customize.Levels, 1)
-		infoLine("Decoration slots: " .. level.DecorSlots .. "   ·   Mining bonus: +" .. level.Bonus .. "%", 2)
+		infoLine("Mine slots: " .. math.min(state.Level, 10) .. " / 10   ·   Decorations: " .. level.DecorSlots .. "   ·   Mining bonus: +" .. level.Bonus .. "%", 2)
 		local dug, total = 0, 0
 		for _, tile in Customize.DigTiles() do
 			total += 1
@@ -325,7 +325,7 @@ function CustomizeUI.Start()
 		infoLine("Plot dug out: " .. math.floor(dug / total * 100 + 0.5) .. "%   ·   Every level blasts away more rock and adds something new to your plot!", 3, rgb(255, 220, 150))
 		if state.Level < #Customize.Levels then
 			local nextLevel = Customize.Levels[state.Level + 1]
-			infoLine("Next level: digs out more of your plot, " .. nextLevel.DecorSlots .. " slots, +" .. nextLevel.Bonus .. "% mining", 4, rgb(220, 210, 255))
+			infoLine("Next level: unlocks mine slot " .. (state.Level + 1) .. ", digs out more room, " .. nextLevel.DecorSlots .. " decorations, +" .. nextLevel.Bonus .. "% mining", 4, rgb(220, 210, 255))
 			local unlocks = {}
 			for _, theme in Customize.Themes do
 				if theme.Level == state.Level + 1 then

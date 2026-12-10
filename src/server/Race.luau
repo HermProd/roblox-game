@@ -2,6 +2,7 @@
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local formatNumber = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Format")).Number
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(script.Parent.Remotes)
@@ -365,7 +366,7 @@ local function runRace()
 			end
 		end
 		if medals[place] then
-			table.insert(lines, medals[place] .. ": " .. player.DisplayName .. " (+" .. reward .. " coins)")
+			table.insert(lines, medals[place] .. ": " .. player.DisplayName .. " (+" .. formatNumber(reward) .. " coins)")
 		end
 	end
 

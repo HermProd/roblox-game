@@ -9,19 +9,21 @@ local rgb = Color3.fromRGB
 Customize.PlotSize = 76
 
 ---------------------------------------------------------------- Plot levels
--- Level up your plot with coins: more decoration slots, a small mining bonus, and new themes.
+-- Level up your plot with coins: it digs out more room, unlocks a mine slot, gives more decoration
+-- slots, a small mining bonus, and new themes.
 -- Bonus = % more coins from mining.
 Customize.Levels = {
+	-- every level also digs out more of your plot and unlocks one more mine slot (level 3 = 3 slots)
 	{ Cost = 0, DecorSlots = 10, Bonus = 0 },
-	{ Cost = 25000, DecorSlots = 12, Bonus = 3 },
-	{ Cost = 150000, DecorSlots = 14, Bonus = 6 },
-	{ Cost = 750000, DecorSlots = 16, Bonus = 10 },
-	{ Cost = 3000000, DecorSlots = 18, Bonus = 15 },
-	{ Cost = 15000000, DecorSlots = 20, Bonus = 20 },
-	{ Cost = 75000000, DecorSlots = 22, Bonus = 26 },
-	{ Cost = 300000000, DecorSlots = 24, Bonus = 33 },
-	{ Cost = 1500000000, DecorSlots = 26, Bonus = 41 },
-	{ Cost = 10000000000, DecorSlots = 28, Bonus = 50 },
+	{ Cost = 100, DecorSlots = 12, Bonus = 3 },
+	{ Cost = 500, DecorSlots = 14, Bonus = 6 },
+	{ Cost = 2500, DecorSlots = 16, Bonus = 10 },
+	{ Cost = 15000, DecorSlots = 18, Bonus = 15 },
+	{ Cost = 100000, DecorSlots = 20, Bonus = 20 },
+	{ Cost = 1000000, DecorSlots = 22, Bonus = 26 },
+	{ Cost = 10000000, DecorSlots = 24, Bonus = 33 },
+	{ Cost = 150000000, DecorSlots = 26, Bonus = 41 },
+	{ Cost = 5000000000, DecorSlots = 28, Bonus = 50 },
 }
 
 ---------------------------------------------------------------- Themes
@@ -245,9 +247,10 @@ local function isBlocked(x, z)
 			{ -5.5, 5.5, -half, -half + 27 }, -- walkway in from the entrance
 			{ -24.5, 24.5, 1.5, 23.5 }, -- the mine slots
 			{ -4.5, 4.5, -14.5, -5.5 }, -- the Golden Mine Slot
-			{ half - 8, half, -18, half }, -- minecart, rails and tunnel (right side)
-			{ half - 13, half, -24, -14 }, -- ore pile and rail buffer by the minecart
-			{ -half, -half + 6, -18, -4 }, -- Mining Speed board (left side)
+			{ 7.5, 15, -30, -18 }, -- minecart and its rails (right of the walkway)
+			{ -13.5, -8.5, -30.5, -17.5 }, -- Mining Speed board (left of the walkway)
+			{ half - 7, half, half - 9, half }, -- mine tunnel (back right)
+			{ half - 13, half, -24, -14 }, -- ore pile
 			{ -half, half, half - 7, half }, -- back wall
 			{ -half, -half + 4.5, 1, half }, -- left wall rocks
 			{ -half, -half + 18, -half, -half + 10.5 }, -- crates, barrels and TNT (front left)
@@ -266,10 +269,39 @@ local function isBlocked(x, z)
 end
 
 ---------------------------------------------------------------- Digging out the plot
--- At level 1 most of the open floor is still solid rock. Every plot level digs out the next ring,
--- so your plot gets bigger as you level it up. (Rocks are built in server/PlotCustom.luau.)
+-- At level 1 your plot is a small pocket dug into solid rock by the entrance: the walkway, the
+-- Mining Speed board, the minecart, the Golden slot and mine slot 1. Every plot level blasts out
+-- more rock, and the rock sitting on mine slot N only goes at level N (that's when it unlocks).
+-- (Rocks are built in server/PlotCustom.luau. Anything of the plot's still under rock is hidden.)
 Customize.DigTileSize = 4
-Customize.OpenAtStart = 0.25 -- how much of the open floor is already dug out at level 1
+-- The dug-out area at each level: tiles with |x| <= Wide and z <= Deep (tile centers; -Z is the entrance)
+local DIG_AREA = {
+	{ Wide = 12, Deep = 8 },
+	{ Wide = 16, Deep = 8 },
+	{ Wide = 20, Deep = 8 },
+	{ Wide = 24, Deep = 8 },
+	{ Wide = 24, Deep = 12 },
+	{ Wide = 28, Deep = 20 },
+	{ Wide = 28, Deep = 24 },
+	{ Wide = 32, Deep = 24 },
+	{ Wide = 32, Deep = 28 },
+	{ Wide = 36, Deep = 28 },
+}
+-- Where the mine slots are (plot-local), in the order they unlock: the front row from the middle
+-- out, then the back row. Slot 11 is the Golden Mine Slot by the entrance. (server/Plots.luau uses this)
+Customize.SlotSpots = {
+	Vector3.new(0, 0, 6),
+	Vector3.new(-10, 0, 6),
+	Vector3.new(10, 0, 6),
+	Vector3.new(-20, 0, 6),
+	Vector3.new(20, 0, 6),
+	Vector3.new(0, 0, 19),
+	Vector3.new(-10, 0, 19),
+	Vector3.new(10, 0, 19),
+	Vector3.new(-20, 0, 19),
+	Vector3.new(20, 0, 19),
+	Vector3.new(0, 0, -10), -- the Golden Mine Slot
+}
 
 local tiles, tileAt = nil, nil
 -- Every tile of rock to dig: { X, Z, Level } (plot-local center, the plot level that digs it out)
@@ -282,34 +314,31 @@ function Customize.DigTiles()
 	local size = Customize.DigTileSize
 	local count = math.floor((half * 2) / size)
 	local start = -count * size / 2 + size / 2
+	local maxLevel = #Customize.Levels
 	for ix = 0, count - 1 do
 		for iz = 0, count - 1 do
 			local x, z = start + ix * size, start + iz * size
-			local clear = true
-			for _, corner in { { 0, 0 }, { -1.3, -1.3 }, { 1.3, -1.3 }, { -1.3, 1.3 }, { 1.3, 1.3 } } do
-				if isBlocked(x + corner[1], z + corner[2]) then
-					clear = false
-					break
+			-- inside the plot's edge, and in front of the cliff at the back
+			if math.abs(x) + 1.3 <= half - 0.5 and z - 1.3 >= -half + 0.5 and z + 1.3 <= half - 7 then
+				local level = maxLevel
+				for l, area in DIG_AREA do
+					if math.abs(x) <= area.Wide and z <= area.Deep then
+						level = l
+						break
+					end
 				end
-			end
-			if clear then
-				-- grows out from the middle of the plot like a square
-				table.insert(tiles, { X = x, Z = z, Distance = math.max(math.abs(x), math.abs(z + 6) * 1.1) + (ix * 7 + iz * 13) % 5 * 0.01 })
+				-- the rock on top of a mine slot stays until the level that unlocks it
+				for slot = 1, maxLevel do
+					local spot = Customize.SlotSpots[slot]
+					if spot and math.abs(x - spot.X) < 4.5 and math.abs(z - spot.Z) < 4.5 then -- (covers its crystals too)
+						level = math.max(level, slot)
+					end
+				end
+				local tile = { X = x, Z = z, Level = math.min(level, maxLevel) }
+				table.insert(tiles, tile)
+				tileAt[ix .. "," .. iz] = tile
 			end
 		end
-	end
-	table.sort(tiles, function(a, b)
-		return a.Distance < b.Distance
-	end)
-	local maxLevel = #Customize.Levels
-	for i, tile in tiles do
-		local share = (i - 1) / #tiles
-		if share < Customize.OpenAtStart then
-			tile.Level = 1
-		else
-			tile.Level = math.min(maxLevel, 2 + math.floor((share - Customize.OpenAtStart) / (1 - Customize.OpenAtStart) * (maxLevel - 1)))
-		end
-		tileAt[math.floor((tile.X - start) / size + 0.5) .. "," .. math.floor((tile.Z - start) / size + 0.5)] = tile
 	end
 	Customize.TileStart = start
 	return tiles

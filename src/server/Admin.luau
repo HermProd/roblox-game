@@ -20,6 +20,7 @@ local PlayerData = require(Server.PlayerData)
 local Remotes = require(Server.Remotes)
 local Pets = require(Server.Pets)
 local PetData = require(ReplicatedStorage.Shared.PetData)
+local formatNumber = require(ReplicatedStorage.Shared.Format).Number
 
 local Admin = {}
 
@@ -123,10 +124,10 @@ commands.coins = function(caller, words)
 	for _, p in targets do
 		PlayerData.AddCoins(p, amount)
 		PlayerData.Save(p)
-		tell(p, "You got " .. amount .. " coins from " .. caller.DisplayName .. "!")
+		tell(p, "You got " .. formatNumber(amount) .. " coins from " .. caller.DisplayName .. "!")
 	end
 	if not table.find(targets, caller) then
-		tell(caller, "Gave " .. amount .. " coins to " .. #targets .. " player(s)")
+		tell(caller, "Gave " .. formatNumber(amount) .. " coins to " .. #targets .. " player(s)")
 	end
 end
 

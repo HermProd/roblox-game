@@ -79,7 +79,7 @@ return {
 	-- to grab the coins. The first slot is free; each one after that costs more.
 	Plots = {
 		Count = 8, -- how many plots are on the map (set the game's Max Players to this)
-		SlotUnlockCosts = { 0, 50, 250, 1500, 10000, 75000, 500000, 3000000, 20000000, 150000000 }, -- slot 1 is free
+		SlotCount = 10, -- mine slots on a plot; each plot level unlocks one (shared/Customize.luau has the costs)
 		SpeedPerLevel = 0.2, -- each Drill Speed level mines 20% more
 		MaxSpeedLevel = 30,
 		SpeedBaseCost = 1000, -- cost of the first Drill Speed upgrade

@@ -21,7 +21,7 @@ local Customize = require(ReplicatedStorage.Shared.Customize)
 local Plots = {}
 
 local settings = Config.Plots
-local SLOT_COUNT = #settings.SlotUnlockCosts
+local SLOT_COUNT = settings.SlotCount -- normal mine slots; your plot level = how many are unlocked
 local GOLDEN_SLOT = SLOT_COUNT + 1 -- the Golden Mine Slot (Extra Slot game pass), by the entrance
 local PLOT_SIZE = Customize.PlotSize -- (change it in shared/Customize.luau)
 
@@ -37,14 +37,9 @@ for i = 1, 8 do
 	table.insert(PLOT_SPOTS, { cframe = CFrame.lookAt(position, Plots.Hub), number = i })
 end
 
--- Mine slots on the plot (relative to it: -Z is the entrance side). Front row first.
-local SLOT_SPOTS = {}
-for _, z in { 6, 19 } do
-	for _, x in { -20, -10, 0, 10, 20 } do
-		table.insert(SLOT_SPOTS, Vector3.new(x, 0, z))
-	end
-end
-table.insert(SLOT_SPOTS, Vector3.new(0, 0, -10)) -- the Golden Mine Slot, right inside the entrance
+-- Mine slots on the plot (relative to it: -Z is the entrance side), in the order they unlock.
+-- The last one is the Golden Mine Slot, right inside the entrance. (see shared/Customize.luau)
+local SLOT_SPOTS = Customize.SlotSpots
 
 local PLOT_COLORS = {
 	Color3.fromRGB(255, 120, 120), Color3.fromRGB(255, 180, 80), Color3.fromRGB(255, 225, 90), Color3.fromRGB(120, 220, 120),
@@ -56,14 +51,8 @@ local plotOf = {} -- [player] = plot
 local addPickaxe -- defined further down
 local lantern, decorate -- defined further down (plot decorations)
 
-local function formatNumber(n)
-	n = math.floor(n)
-	local withCommas = tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse()
-	if withCommas:sub(1, 1) == "," then
-		withCommas = withCommas:sub(2)
-	end
-	return withCommas
-end
+local Format = require(ReplicatedStorage.Shared.Format)
+local formatNumber = Format.Number -- 1.5K, 25M, 3.2B... (shared/Format.luau)
 
 local function part(parent, props)
 	local p = Instance.new("Part")
@@ -125,7 +114,7 @@ function Plots.SpeedMultiplier(level)
 end
 
 function Plots.UpgradeCost(level)
-	return math.floor(settings.SpeedBaseCost * settings.SpeedCostGrowth ^ (level - 1))
+	return Format.RoundPrice(settings.SpeedBaseCost * settings.SpeedCostGrowth ^ (level - 1)) -- a flat number, like 19,000
 end
 
 -- Coins per second one rock makes in a mine slot (speed, Rock Index bonus and Double Coins included)
@@ -133,12 +122,18 @@ local function mineRate(player, key, index)
 	return PlayerData.MineRate(player, key, index)
 end
 
--- Can the owner use this slot? (normal slots: unlocked with coins; Golden slot: owns the pass)
-local function isUnlocked(player, plotData, index)
+-- How many normal mine slots the owner has: one per plot level
+local function slotsUnlocked(player)
+	local data = PlayerData.Get(player)
+	return data and data.Custom and data.Custom.Level or 1
+end
+
+-- Can the owner use this slot? (normal slots: plot level; Golden slot: owns the pass)
+local function isUnlocked(player, _plotData, index)
 	if index == GOLDEN_SLOT then
 		return player:GetAttribute("ExtraSlot") == true
 	end
-	return index <= plotData.Unlocked
+	return index <= slotsUnlocked(player)
 end
 
 -- Gives a mining rock a pickaxe to swing (players' screens do the swinging, in client/PlotClient.luau)
@@ -224,11 +219,11 @@ local function refreshSlot(plot, index)
 		slot.label.Text = "GOLDEN SLOT\n+" .. math.floor((Config.ExtraSlotBonus - 1) * 100 + 0.5) .. "% mining"
 		slot.label.TextColor3 = Color3.fromRGB(255, 215, 90)
 		slot.prompt.ActionText = "Get the Golden Slot"
-	elseif index ~= GOLDEN_SLOT and index > plotData.Unlocked then
-		local cost = settings.SlotUnlockCosts[index]
-		slot.label.Text = "LOCKED\n" .. formatNumber(cost) .. " coins"
+	elseif index ~= GOLDEN_SLOT and index > slotsUnlocked(player) then
+		-- (it's still under rock, so this only shows for a moment while the rock blows up)
+		slot.label.Text = "PLOT LEVEL " .. index .. "\nto unlock"
 		slot.label.TextColor3 = Color3.fromRGB(255, 200, 120)
-		slot.prompt.ActionText = index == plotData.Unlocked + 1 and ("Unlock (" .. formatNumber(cost) .. " coins)") or ("Unlock slot " .. (plotData.Unlocked + 1) .. " first")
+		slot.prompt.ActionText = "Needs plot level " .. index
 		slot.pedestal.Color = Color3.fromRGB(120, 115, 130)
 	elseif key == "" then
 		slot.label.Text = index == GOLDEN_SLOT and "GOLDEN SLOT\nPut a rock here" or "EMPTY\nPut a rock here"
@@ -268,7 +263,14 @@ local function refreshBoard(plot)
 	if not plotData then
 		plot.board.Text = ""
 		plot.upgradePrompt.ActionText = ""
+		plot.levelPrompt.ActionText = ""
 		return
+	end
+	local plotLevel = slotsUnlocked(player)
+	if plotLevel >= #Customize.Levels then
+		plot.levelPrompt.ActionText = "Plot is max level"
+	else
+		plot.levelPrompt.ActionText = "Level Up Plot (" .. formatNumber(Customize.Levels[plotLevel + 1].Cost) .. " coins)"
 	end
 	local level = plotData.SpeedLevel
 	local lines = { "MINING SPEED", "Level " .. level .. "  (x" .. string.format("%.2f", Plots.SpeedMultiplier(level)):gsub("%.?0+$", "") .. ")" }
@@ -334,22 +336,8 @@ local function onSlotPrompt(plot, index, player)
 		Shop.Prompt(player, "ExtraSlot")
 		return
 	end
-	if index ~= GOLDEN_SLOT and index > plotData.Unlocked then
-		if index ~= plotData.Unlocked + 1 then
-			Remotes.Announce:FireClient(player, "Unlock slot " .. (plotData.Unlocked + 1) .. " first!", 2)
-			return
-		end
-		local cost = settings.SlotUnlockCosts[index]
-		if not PlayerData.SpendCoins(player, cost) then
-			Remotes.Announce:FireClient(player, "Not enough coins! This slot costs " .. formatNumber(cost) .. ".", 2)
-			return
-		end
-		plotData.Unlocked = index
-		Remotes.Toast:FireClient(player, "Mine slot " .. index .. " unlocked!", Color3.fromRGB(140, 255, 150))
-		refreshSlot(plot, index)
-		if index < SLOT_COUNT then
-			refreshSlot(plot, index + 1)
-		end
+	if index ~= GOLDEN_SLOT and index > slotsUnlocked(player) then
+		Remotes.Announce:FireClient(player, "Level up your plot to unlock this slot!\n(Customize > Plot Level)", 2.5)
 		return
 	end
 
@@ -663,7 +651,7 @@ local function buildPlot(spot)
 	local tunnel = cf * CFrame.new(half - 3.5, 0.5, half - 5.4)
 	part(model, { Name = "TunnelDark", Size = Vector3.new(5, 7, 0.4), CFrame = tunnel * CFrame.new(0, 4, 0.6), Color = Color3.fromRGB(15, 12, 12), CanCollide = false })
 	mineFrame(model, tunnel, 6, 8, 1)
-	railTrack(model, cf, Vector3.new(half - 3.5, 0, half - 6), Vector3.new(half - 3.5, 0, -15))
+	railTrack(model, cf, Vector3.new(half - 3.5, 0, half - 6), Vector3.new(half - 3.5, 0, half - 14)) -- (buried until the back is dug out)
 
 	-- Entrance: a big timber mine frame with the owner's sign hanging from it
 	local entrance = cf * CFrame.new(0, 0.5, -half + 0.6)
@@ -730,8 +718,8 @@ local function buildPlot(spot)
 		end)
 	end
 
-	-- Mining Speed board: on the left side wall, facing into the plot, with a little roof and a lantern
-	local boardSpot = cf * CFrame.new(-half + 2.2, 0.5, -11) * CFrame.Angles(0, -math.pi / 2, 0)
+	-- Mining Speed board: left of the walkway near the entrance, facing it, with a little roof and a lantern
+	local boardSpot = cf * CFrame.new(-11, 0.5, -24) * CFrame.Angles(0, -math.pi / 2, 0)
 	for _, side in { -1, 1 } do
 		part(model, { Name = "BoardPost", Size = Vector3.new(0.7, 7.6, 0.7), CFrame = boardSpot * CFrame.new(side * 5, 3.8, 0.3), Color = DARK_WOOD, Material = Enum.Material.Wood })
 	end
@@ -744,10 +732,21 @@ local function buildPlot(spot)
 	plot.upgradePrompt.Triggered:Connect(function(player)
 		onUpgradePrompt(plot, player)
 	end)
+	-- a second prompt: level up the plot (digs out more room and unlocks the next mine slot)
+	plot.levelPrompt = makePrompt(board, "Plot Level")
+	plot.levelPrompt.KeyboardKeyCode = Enum.KeyCode.R
+	plot.levelPrompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+	plot.levelPrompt.UIOffset = Vector2.new(0, 80)
+	plot.levelPrompt.Triggered:Connect(function(player)
+		if plot.owner == player then
+			PlotCustom.LevelUp(player)
+		end
+	end)
 
-	-- Minecart at the end of the rails, on the right side wall (opposite the Mining Speed board):
-	-- walk into it to collect your coins. Turned so it sits along the rails; its -Z faces into the plot.
-	local cartCFrame = cf * CFrame.new(half - 3.5, 0.5, -11) * CFrame.Angles(0, math.pi / 2, 0)
+	-- Minecart on a short bit of track right of the walkway, opposite the Mining Speed board:
+	-- walk into it to collect your coins. Its -Z faces the walkway.
+	local cartCFrame = cf * CFrame.new(11, 0.5, -24) * CFrame.Angles(0, math.pi / 2, 0)
+	railTrack(model, cf, Vector3.new(11, 0, -29.5), Vector3.new(11, 0, -18.5))
 	plot.cartCFrame = cartCFrame
 	model:SetAttribute("CartPosition", (cartCFrame * CFrame.new(0, 3, 0)).Position)
 	local metal = Color3.fromRGB(85, 80, 90)
