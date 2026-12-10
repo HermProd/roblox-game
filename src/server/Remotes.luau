@@ -22,6 +22,8 @@ local Remotes = {
 	SidebarUpdate = make("RemoteEvent", "SidebarUpdate"), -- server -> player: quests and gifts changed
 	GetSidebar = make("RemoteFunction", "GetSidebar"), -- player -> server: what are my quests and gifts?
 	Claim = make("RemoteFunction", "Claim"), -- player -> server: claim a quest / bonus / gift reward
+	OpenSlotPicker = make("RemoteEvent", "OpenSlotPicker"), -- server -> player: pick a rock for this mine slot
+	PlotPlace = make("RemoteFunction", "PlotPlace"), -- player -> server: put this rock in that mine slot
 	Toast = make("RemoteEvent", "Toast"), -- server -> player: small message near the bottom (e.g. "+45 coins")
 }
 

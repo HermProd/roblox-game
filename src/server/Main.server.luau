@@ -13,12 +13,14 @@ local Quests = require(Server.Quests)
 local Pebbles = require(Server.Pebbles)
 local Shop = require(Server.Shop)
 local Weather = require(Server.Weather)
+local Plots = require(Server.Plots)
 
 if Config.BuildMap then
 	Map.Build(Race.Track)
 end
 RollMachine.Build()
 MutationStation.Build()
+Plots.Build()
 Race.BuildTrack()
 Quests.SetFreeRollHandler(RollMachine.FreeRoll)
 Pebbles.Start()
@@ -29,6 +31,7 @@ local function onPlayerAdded(player)
 	if player.Parent then
 		Quests.Init(player)
 		task.spawn(Shop.Init, player)
+		Plots.Assign(player)
 	end
 	Pets.Track(player)
 end
@@ -37,6 +40,7 @@ Players.PlayerAdded:Connect(onPlayerAdded)
 for _, player in Players:GetPlayers() do
 	task.spawn(onPlayerAdded, player)
 end
+Players.PlayerRemoving:Connect(Plots.Release)
 Players.PlayerRemoving:Connect(PlayerData.SaveAndRelease)
 game:BindToClose(PlayerData.SaveAll)
 

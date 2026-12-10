@@ -94,6 +94,7 @@ local function save(player)
 			Rocks = data.Rocks,
 			Discovered = data.Discovered,
 			Quests = data.Quests,
+			Plot = data.Plot,
 		})
 	end)
 	if not ok then
@@ -135,6 +136,22 @@ function PlayerData.Load(player)
 	for key in data.Rocks do
 		data.Discovered[key] = true -- anything you own counts as discovered
 	end
+	-- Plot: which rock is in each mine slot ("" = empty), unlocked slots, drill speed, unclaimed coins
+	if type(data.Plot) ~= "table" then
+		data.Plot = {}
+	end
+	local plot = data.Plot
+	if type(plot.Slots) ~= "table" then
+		plot.Slots = {}
+	end
+	for i = 1, #Config.Plots.SlotUnlockCosts do
+		if type(plot.Slots[i]) ~= "string" or (plot.Slots[i] ~= "" and not RockData.Parse(plot.Slots[i])) then
+			plot.Slots[i] = ""
+		end
+	end
+	plot.Unlocked = math.clamp(tonumber(plot.Unlocked) or 1, 1, #Config.Plots.SlotUnlockCosts)
+	plot.SpeedLevel = math.clamp(tonumber(plot.SpeedLevel) or 1, 1, Config.Plots.MaxSpeedLevel)
+	plot.Stored = tonumber(plot.Stored) or 0
 
 	if not player.Parent then
 		return -- they left while we were loading
@@ -266,6 +283,36 @@ function PlayerData.Mutate(player, rockId, revealDelay)
 	end
 	updateRocksLater(player, data, revealDelay)
 	return key, result and result.Name
+end
+
+-- Takes one rock out of your inventory (to put it in a mine slot). Returns true if it worked.
+function PlayerData.TakeRock(player, key)
+	local data = profiles[player]
+	if not data or (data.Rocks[key] or 0) < 1 then
+		return false
+	end
+	data.Rocks[key] -= 1
+	if data.Rocks[key] <= 0 then
+		data.Rocks[key] = nil
+	end
+	updateRocks(player, data)
+	return true
+end
+
+-- Puts a rock back into your inventory (taken out of a mine slot)
+function PlayerData.ReturnRock(player, key)
+	local data = profiles[player]
+	if not data then
+		return
+	end
+	data.Rocks[key] = (data.Rocks[key] or 0) + 1
+	updateRocks(player, data)
+end
+
+-- Your plot's saved info: { Slots, Unlocked, SpeedLevel, Stored }
+function PlayerData.GetPlot(player)
+	local data = profiles[player]
+	return data and data.Plot
 end
 
 function PlayerData.AddWin(player)

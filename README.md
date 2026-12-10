@@ -18,6 +18,7 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
   - Crystal Roller: 40,000 coins, x25 (Common to Legendary)
   - Cosmic Roller: 500,000 coins, x125 (Common to Mythic)
 - **Your best 8 rocks earn coins every second.** Rarer and mutated rocks earn more. Extra rocks don't earn, so use them at the Mutation Station.
+- **Your own plot** (button **My Plot** on the left): 6 mine slots (slot 1 free, the rest unlock with coins). Put a rock in a slot and it mines its coins/sec nonstop into your plot; walk onto the gold **Collect** pad to grab the coins. Upgrade **Drill Speed** (+25% per level, up to level 30) at the board on your plot. Rocks in mines leave your inventory, so they don't use earning slots. There are 8 plots, so set the game's **Max Players to 8** (Creator Hub > your game > Places > Configure Place > Server Fill / Max Players).
 - **Mutation Station** (the bubbling cauldron left of spawn): put in 5 of the same rock, get 1 back. 35% Golden (3x coins), 10% Rainbow (10x coins), 55% no mutation.
 - **Your 3 best rocks follow you around** as pets, each with a personality (Bouncy, Sleepy, Zoomy, Curious, Shy or Show-off).
 - **24 rocks** to collect, 5 to 7 per roller.
@@ -53,6 +54,8 @@ Rough pacing: Shiny Roller after about 5-10 minutes, Crystal after about 15-35 m
 | `src/client/Reveal.luau` | The roll / mutation reveal animation |
 | `src/client/Music.luau` | Background music and the music button |
 | `src/server/Race.luau` | The hill and the race |
+| `src/server/Plots.luau` | Player plots, mine slots, Drill Speed, collecting |
+| `src/client/PlotClient.luau` | Rock picker, mining animation, My Plot button |
 | `src/server/Weather.luau` | Picks the weather and its roll mutation |
 | `src/client/Weather.luau` | Rain, snow, lightning and starfall on screen |
 | `src/server/PlayerData.luau` | Coins, rocks, saving |

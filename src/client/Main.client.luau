@@ -9,6 +9,7 @@ require(Client.Toast).Start()
 require(Client.Hud).Start()
 require(Client.Sidebar).Start()
 require(Client.RaceClient).Start()
+require(Client.PlotClient).Start()
 require(Client.Music).Start()
 
 print("Roll a Rock: client started")

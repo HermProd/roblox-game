@@ -29,6 +29,8 @@ local CRYSTAL_GROVE = Vector3.new(-180, 0, -280)
 local ROCK_ARCH = Vector3.new(-240, 0, -40)
 local AUTUMN_GROVE = { MinX = 180, MaxX = 280, MinZ = 240, MaxZ = 400 }
 local FAIRY_RING = Vector3.new(40, 0, 300)
+-- Player plots go here (built by server/Plots.luau), so keep scenery out
+local PLOT_AREA = { MinX = 85, MaxX = 231, MinZ = -200, MaxZ = 78 }
 
 local function distanceToSegment(p, a, b)
 	local ab = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
@@ -133,6 +135,9 @@ local function isClear(x, z, hillX)
 	end
 	if x > AUTUMN_GROVE.MinX - 5 and x < AUTUMN_GROVE.MaxX + 5 and z > AUTUMN_GROVE.MinZ - 5 and z < AUTUMN_GROVE.MaxZ + 5 then
 		return false
+	end
+	if x > PLOT_AREA.MinX and x < PLOT_AREA.MaxX and z > PLOT_AREA.MinZ and z < PLOT_AREA.MaxZ then
+		return false -- player plots
 	end
 	return true
 end
@@ -330,7 +335,7 @@ end
 
 -- Gentle grassy hills: big balls of grass mostly buried in the ground
 local HILLS = {
-	{ -250, -300, 34 }, { -130, -330, 28 }, { -270, -150, 30 }, { -110, -230, 24 }, { 40, -260, 26 }, { 150, -200, 30 },
+	{ -250, -300, 34 }, { -130, -330, 28 }, { -270, -150, 30 }, { -110, -230, 24 }, { 40, -260, 26 }, { 160, -250, 26 },
 	{ 260, -300, 26 }, { -260, 330, 34 }, { -40, 400, 28 }, { -80, 260, 24 }, { 250, 170, 26 }, { 120, 380, 24 },
 }
 
@@ -709,7 +714,8 @@ function Map.Build(track)
 	-- Flower patches (allowed closer to spawn than trees)
 	scatter(52, 26, function(x, z)
 		local nearPlaza = Vector2.new(x, z + 10).Magnitude < 62
-		if not nearPlaza and (isClear(x, z, raceX) or Vector2.new(x, z).Magnitude < 120) then
+		local onPlots = x > PLOT_AREA.MinX and x < PLOT_AREA.MaxX and z > PLOT_AREA.MinZ and z < PLOT_AREA.MaxZ
+		if not nearPlaza and not onPlots and (isClear(x, z, raceX) or Vector2.new(x, z).Magnitude < 120) then
 			buildFlowerPatch(scenery, Vector3.new(x, groundAt(x, z), z))
 		end
 	end)

@@ -64,6 +64,18 @@ return {
 		FadeTime = 5, -- seconds for the sky to go dark / light again
 	},
 
+	-- Plots: every player gets their own plot with mine slots. Put a rock in a slot and it
+	-- mines coins nonstop (its coins/sec x the drill speed). Walk onto the Collect pad to grab them.
+	-- Rocks in mine slots aren't in your inventory, so they don't take up your earning slots.
+	Plots = {
+		Count = 8, -- how many plots are on the map (set the game's Max Players to this)
+		SlotUnlockCosts = { 0, 1000, 10000, 100000, 1000000, 10000000 }, -- slot 1 is free
+		SpeedPerLevel = 0.25, -- each Drill Speed level mines 25% more
+		MaxSpeedLevel = 30,
+		SpeedBaseCost = 500, -- cost of the first Drill Speed upgrade
+		SpeedCostGrowth = 1.6, -- each upgrade costs this many times more than the last
+	},
+
 	-- Weather: every so often it rains, snows, storms or (rarely) stars fall from the sky.
 	-- While it's happening, every roll has MutationChance % to come out with that
 	-- weather's exclusive mutation (multipliers are in RockData.WeatherMutations).
