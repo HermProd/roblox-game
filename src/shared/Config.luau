@@ -46,7 +46,7 @@ return {
 	RaceInterval = 15 * 60, -- seconds between races (15 minutes)
 	FirstRaceDelay = 15 * 60, -- seconds until the first race after the server starts (15 minutes)
 	RaceCountdown = 5, -- "5, 4, 3, 2, 1, GO!"
-	RaceTimeLimit = 60, -- seconds before the race ends even if not everyone finished
+	RaceTimeLimit = 20, -- seconds to reach the bottom; anyone who hasn't finished by then gets no coins
 	RaceRewards = { 500, 250, 100 }, -- coins for 1st, 2nd, 3rd
 	FinishReward = 25, -- coins for everyone else who reaches the bottom
 

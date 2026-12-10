@@ -589,8 +589,15 @@ function Hud.Start()
 		updateNightLabel()
 		updateWeatherLabel()
 		if workspace:GetAttribute("RaceActive") then
-			timerLabel.Text = "RACE IN PROGRESS!"
-			timerLabel.TextColor3 = GOLD
+			local raceEnd = workspace:GetAttribute("RaceEndTime")
+			if raceEnd then
+				local left = math.max(0, math.ceil(raceEnd - workspace:GetServerTimeNow()))
+				timerLabel.Text = "Race ends in " .. left .. "s!"
+				timerLabel.TextColor3 = left <= 5 and Color3.fromRGB(255, 90, 90) or GOLD
+			else
+				timerLabel.Text = "RACE IN PROGRESS!"
+				timerLabel.TextColor3 = GOLD
+			end
 			return
 		end
 		local nextRace = workspace:GetAttribute("NextRaceTime")

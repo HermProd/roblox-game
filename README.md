@@ -30,7 +30,7 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
 - **Shop** (or **RT**): Double Coins game pass, doubles coins per second forever.
 - **Rock Index** (**G** or **RB**): every rock in Normal, Golden and Rainbow. Each complete row gives +5% coins forever.
 - **My Rocks**: click the button, or press **Q** / **Y** on a controller (**B** closes menus).
-- **The Great Rock Roll**: every 15 minutes, everyone is teleported to the race hill (hidden far from the map the rest of the time) and their best rock races down it, then they're sent back. Steer with **A / D**, the **left stick**, or the on-screen arrows on phones. The top 3 win coins, and 1st place gets a Race Win on the leaderboard.
+- **The Great Rock Roll**: every 15 minutes, everyone is teleported to the race hill (hidden far from the map the rest of the time) and their best rock races down it, then they're sent back. Steer with **A / D**, the **left stick**, or the on-screen arrows on phones. You have **20 seconds** to reach the bottom (timer on screen); anyone who doesn't make it gets no coins. The top 3 win coins, and 1st place gets a Race Win on the leaderboard.
 - **The map** is built by `src/server/Map.luau` when the game starts, so you only see it after pressing Play.
 - **Music**: add Roblox audio IDs to `MusicIds` in `src/shared/Config.luau`.
 

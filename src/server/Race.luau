@@ -317,8 +317,15 @@ local function runRace()
 		Remotes.Announce:FireAllClients(player.DisplayName .. " finished " .. ordinal(#finishOrder) .. "!", 2)
 	end)
 
+	-- The clock: anyone who hasn't finished when it runs out gets nothing
 	local deadline = os.clock() + Config.RaceTimeLimit
+	workspace:SetAttribute("RaceEndTime", workspace:GetServerTimeNow() + Config.RaceTimeLimit) -- shown on screens (client/Hud.luau)
+	local warned = false
 	while os.clock() < deadline do
+		if not warned and deadline - os.clock() <= 10 then
+			warned = true
+			Remotes.Announce:FireAllClients("10 seconds left!", 1.5)
+		end
 		local stillRacing = 0
 		for player in currentBalls do
 			if player.Parent and not finished[player] then
@@ -331,6 +338,16 @@ local function runRace()
 		task.wait(0.25)
 	end
 	connection:Disconnect()
+	workspace:SetAttribute("RaceEndTime", nil)
+
+	-- Who ran out of time
+	local didNotFinish = 0
+	for player in currentBalls do
+		if player.Parent and not finished[player] then
+			didNotFinish += 1
+			Remotes.Toast:FireClient(player, "Time's up! You didn't finish, so no coins this time.", Color3.fromRGB(255, 140, 120))
+		end
+	end
 
 	-- Prizes
 	local medals = { "1st", "2nd", "3rd" }
@@ -352,8 +369,11 @@ local function runRace()
 		end
 	end
 
+	if didNotFinish > 0 then
+		table.insert(lines, didNotFinish .. " didn't finish in time (no coins)")
+	end
 	if #finishOrder == 0 then
-		Remotes.Announce:FireAllClients("Nobody made it to the bottom!", 4)
+		Remotes.Announce:FireAllClients("Time's up! Nobody made it to the bottom!", 4)
 	else
 		Remotes.Announce:FireAllClients("RACE RESULTS\n" .. table.concat(lines, "\n"), 6)
 	end
@@ -391,6 +411,7 @@ function Race.Run()
 	table.clear(savedSpots)
 
 	active = false
+	workspace:SetAttribute("RaceEndTime", nil)
 	workspace:SetAttribute("RaceActive", false)
 end
 
