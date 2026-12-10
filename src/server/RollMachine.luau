@@ -39,7 +39,7 @@ local emitters = {} -- [rollerIndex] = sparkle emitter in that roller's dome
 
 -- Picks a rock and gives it to the player, with the reveal, effects and quest progress.
 local function giveRoll(player, roller, emitter)
-	local rock = RockData.RollRandom(rng, roller.Weights)
+	local rock = RockData.RollRandom(rng, roller.Weights, table.find(Config.Rollers, roller))
 	local key = Weather.MaybeMutate(rock.Id) -- during weather, rolls can get its mutation
 	PlayerData.AddRock(player, key, Celebrate.RevealDelay)
 	Remotes.RollResult:FireClient(player, key)
@@ -124,7 +124,7 @@ local function buildRoller(roller, origin, index)
 		local rarity = RockData.Rarities[i]
 		if (roller.Weights[rarity.Name] or 0) > 0 then
 			for _, rock in RockData.Rocks do
-				if rock.Rarity == rarity.Name and #display < 5 then
+				if rock.Rarity == rarity.Name and rock.Roller == index and #display < 5 then
 					table.insert(display, rock.Id)
 				end
 			end

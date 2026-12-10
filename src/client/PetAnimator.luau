@@ -1,19 +1,17 @@
 -- Makes rocks feel alive:
 --  * Your 3 pets each have a personality (set on the server in Pets.luau):
 --      Bouncy   - can't stop hopping, even when you stand still
---      Sleepy   - dozes off when you stop, slow to keep up, snores "Zzz"
+--      Sleepy   - dozes off when you stop, slow to keep up
 --      Zoomy    - zips around in circles and does barrel rolls while running
 --      Curious  - looks all around and wanders a little to sniff things out
 --      Shy      - hides behind you when you stop and peeks out
---      Show-off - does front flips and loves to be seen
---  * They turn to look at you when you stop, jump when you jump,
---    and pop up little emote bubbles now and then.
+--      Show-off - does front flips
+--  * They turn to look at you when you stop, and jump when you jump.
 --  * The rocks inside each Rock Roller's dome circle around and bounce.
 --  * Shiny pebbles bob up and down and spin.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local PetAnimator = {}
 
@@ -26,49 +24,8 @@ local OFFSETS = {
 	Vector3.new(0, 0.5, 5),
 }
 
-local EMOTES = {
-	Bouncy = { "Boing!", "Wheee!", "♪" },
-	Sleepy = { "Zzz", "*yawn*", "zz..." },
-	Zoomy = { "Zoom!", "Nyoom!", ">>>" },
-	Curious = { "?", "Ooh!", "What's that?" },
-	Shy = { "...", "hi...", "♡" },
-	["Show-off"] = { "★", "Ta-da!", "Look!" },
-}
-
 local function easeInOut(x)
 	return x < 0.5 and 2 * x * x or 1 - (-2 * x + 2) ^ 2 / 2
-end
-
--- A little speech bubble that floats up above a pet and fades away
-local function emote(pet, text)
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(110, 34)
-	gui.StudsOffset = Vector3.new(0, 3.2, 0)
-	gui.AlwaysOnTop = true
-	gui.MaxDistance = 60
-	gui.Adornee = pet
-	local bubble = Instance.new("TextLabel")
-	bubble.AutomaticSize = Enum.AutomaticSize.X
-	bubble.Size = UDim2.fromOffset(0, 30)
-	bubble.AnchorPoint = Vector2.new(0.5, 0.5)
-	bubble.Position = UDim2.fromScale(0.5, 0.5)
-	bubble.BackgroundColor3 = Color3.new(1, 1, 1)
-	bubble.TextColor3 = Color3.fromRGB(60, 60, 80)
-	bubble.Font = Enum.Font.FredokaOne
-	bubble.TextSize = 18
-	bubble.Text = "  " .. text .. "  "
-	bubble.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = bubble
-	gui.Parent = pet
-
-	local info = TweenInfo.new(2.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	TweenService:Create(gui, info, { StudsOffset = Vector3.new(0, 4.5, 0) }):Play()
-	TweenService:Create(bubble, info, { BackgroundTransparency = 1, TextTransparency = 1 }):Play()
-	task.delay(2.3, function()
-		gui:Destroy()
-	end)
 end
 
 -- Per-pet state, remembered between frames
@@ -81,7 +38,6 @@ local function stateFor(pet)
 			hopPhase = math.random() * 3,
 			trick = 0, -- time into the current trick (spin, flip...)
 			trickTimer = 3 + math.random() * 3,
-			emoteTimer = 4 + math.random() * 8,
 			jump = 0,
 			seed = math.random() * 10,
 		}
@@ -91,7 +47,7 @@ local function stateFor(pet)
 end
 
 -- Works out where one pet should be (relative to you) this frame
-local function animate(pet, state, personality, offset, dt, clock, moving, idleTime)
+local function animate(state, personality, offset, dt, clock, moving, idleTime)
 	local t = clock + state.seed
 	local position = offset
 	local height, pitch, yaw, roll = 0, 0, 0, 0
@@ -175,16 +131,6 @@ local function animate(pet, state, personality, offset, dt, clock, moving, idleT
 		end
 	end
 
-	-- emote bubbles
-	state.emoteTimer -= dt
-	if state.emoteTimer <= 0 then
-		state.emoteTimer = 8 + math.random() * 10
-		local list = EMOTES[personality] or EMOTES.Bouncy
-		if personality ~= "Sleepy" or not moving then
-			emote(pet, list[math.random(#list)])
-		end
-	end
-
 	local spot = position + Vector3.new(0, height, 0)
 	local facing = CFrame.new(spot)
 	if lookAtPlayer then
@@ -235,7 +181,7 @@ function PetAnimator.Start()
 					state.jump = -0.12 * (slot - 1) -- wait a moment, then jump
 				end
 				local personality = pet:GetAttribute("Personality") or "Bouncy"
-				target.CFrame = animate(pet, state, personality, OFFSETS[slot] or OFFSETS[1], dt, clock, moving, idleTime)
+				target.CFrame = animate(state, personality, OFFSETS[slot] or OFFSETS[1], dt, clock, moving, idleTime)
 			end
 		end
 	end)

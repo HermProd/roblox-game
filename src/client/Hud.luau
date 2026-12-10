@@ -321,7 +321,15 @@ function Hud.Start()
 		if RockData.Parse(key) then
 			local _, mutation = RockData.Parse(key)
 			local title = (mutation and mutation.Weather) and (mutation.Name:upper() .. " MUTATION!") or "You got..."
-			Reveal.Play("Rolling...", allRockIds, title, key)
+			-- the shuffle only shows rocks from the roller you used
+			local rolled = RockData.Parse(key)
+			local pool = {}
+			for _, rock in RockData.Rocks do
+				if rock.Roller == rolled.Roller then
+					table.insert(pool, rock.Id)
+				end
+			end
+			Reveal.Play("Rolling...", #pool > 0 and pool or allRockIds, title, key)
 		end
 	end)
 

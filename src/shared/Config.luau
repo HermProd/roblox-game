@@ -10,29 +10,30 @@ return {
 
 	-- Rock Rollers, cheapest first. Weights are the % chance of each rarity (leave a rarity out for 0%).
 	Rollers = {
+		-- Each roller has its own rocks (see RockData.Rocks). Weights are the % chance of each rarity.
 		{
 			Name = "Rock Roller",
 			Cost = 50,
 			Color = Color3.fromRGB(255, 195, 40),
-			Weights = { Common = 60, Uncommon = 25, Rare = 10, Epic = 4, Legendary = 0.9, Mythic = 0.1 },
+			Weights = { Common = 65, Uncommon = 25, Rare = 8, Epic = 2 },
 		},
 		{
 			Name = "Shiny Roller",
 			Cost = 2000,
 			Color = Color3.fromRGB(70, 200, 255),
-			Weights = { Uncommon = 55, Rare = 30, Epic = 11, Legendary = 3.5, Mythic = 0.5 },
+			Weights = { Common = 55, Uncommon = 28, Rare = 12, Epic = 5 },
 		},
 		{
 			Name = "Crystal Roller",
 			Cost = 40000,
 			Color = Color3.fromRGB(180, 90, 255),
-			Weights = { Rare = 55, Epic = 32, Legendary = 11, Mythic = 2 },
+			Weights = { Common = 50, Uncommon = 28, Rare = 13, Epic = 6, Legendary = 3 },
 		},
 		{
 			Name = "Cosmic Roller",
 			Cost = 500000,
 			Color = Color3.fromRGB(255, 70, 150),
-			Weights = { Epic = 55, Legendary = 38, Mythic = 7 },
+			Weights = { Common = 45, Uncommon = 28, Rare = 15, Epic = 8, Legendary = 3.5, Mythic = 0.5 },
 		},
 	},
 

@@ -283,6 +283,30 @@ function ACCESSORIES.Wings(body, size)
 	stars.Parent = body
 end
 
+function ACCESSORIES.Rings(body, size)
+	-- planet rings, tilted a little
+	local tilt = CFrame.Angles(0.35, 0, 0.2)
+	attach(body, size, {
+		shape = Enum.PartType.Cylinder,
+		size = Vector3.new(0.03, 1.6, 1.6),
+		cframe = tilt * CFrame.Angles(0, 0, math.rad(90)),
+		color = Color3.fromRGB(170, 220, 255),
+		material = Enum.Material.Neon,
+		transparency = 0.45,
+	})
+	attach(body, size, {
+		shape = Enum.PartType.Cylinder,
+		size = Vector3.new(0.035, 1.25, 1.25),
+		cframe = tilt * CFrame.Angles(0, 0, math.rad(90)),
+		color = Color3.fromRGB(255, 200, 120),
+		material = Enum.Material.Neon,
+		transparency = 0.35,
+	})
+	local stars = Instance.new("Sparkles")
+	stars.SparkleColor = Color3.fromRGB(170, 220, 255)
+	stars.Parent = body
+end
+
 -- Weather mutations (see RockData.WeatherMutations)
 local function addParticles(body, size, color, texture, rate)
 	local emitter = Instance.new("ParticleEmitter")

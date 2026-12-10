@@ -12,15 +12,15 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
 
 ## How the game works
 
-- **Rock Rollers** (in a row in front of spawn): press **E** (or **X** on a controller) to roll. Pricier rollers have better odds, shown on the sign beside each machine:
-  - Rock Roller: 50 coins
-  - Shiny Roller: 2,000 coins (no Commons)
-  - Crystal Roller: 40,000 coins (Rare or better)
-  - Cosmic Roller: 500,000 coins (Epic or better)
+- **Rock Rollers** (in a row in front of spawn): press **E** (or **X** on a controller) to roll. **Each roller has its own rocks** (none are shared), and its odds are on the sign beside it. A rock earns its rarity's coins times its roller's multiplier, so even the Commons get better with each roller:
+  - Rock Roller: 50 coins, x1 (Common to Epic)
+  - Shiny Roller: 2,000 coins, x5 (Common to Epic)
+  - Crystal Roller: 40,000 coins, x25 (Common to Legendary)
+  - Cosmic Roller: 500,000 coins, x125 (Common to Mythic)
 - **Your best 8 rocks earn coins every second.** Rarer and mutated rocks earn more. Extra rocks don't earn, so use them at the Mutation Station.
 - **Mutation Station** (the bubbling cauldron left of spawn): put in 5 of the same rock, get 1 back. 35% Golden (3x coins), 10% Rainbow (10x coins), 55% no mutation.
 - **Your 3 best rocks follow you around** as pets, each with a personality (Bouncy, Sleepy, Zoomy, Curious, Shy or Show-off).
-- **22 rocks** to collect, from Common to Mythic.
+- **24 rocks** to collect, 5 to 7 per roller.
 - **The map**: hills, rock spires, a rounded lake with an island, a river with a bridge, a glowing crystal grove, a rock arch, an autumn grove, mushrooms and a fairy ring.
 - **Weather**: every 8 minutes it rains, snows, storms or (rarely) stars fall for 3 minutes. Rolls during weather can get its exclusive mutation: Rain = Dewdrop (2x), Snow = Frosty (3x), Thunderstorm = Electric (5x), Starfall = Starstruck (12x).
 - **Night event**: every 10 minutes the sky fades to a starry night for 3 minutes and the **shiny pebble hunt** begins: glowing pebbles appear around the map. Walk into them for coins (Shiny Pebble, Shiny Gem, or a rare Golden Nugget).

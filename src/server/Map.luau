@@ -62,10 +62,15 @@ local function column(x, z, width, depth, top, material)
 end
 
 -- A flat strip of path from a to b.
+-- A stone path from a to b, with rounded ends (no square corners sticking out).
 local function path(a, b, width)
 	a = Vector3.new(a.X, -1, a.Z)
 	b = Vector3.new(b.X, -1, b.Z)
-	Terrain:FillBlock(CFrame.lookAt((a + b) / 2, b), Vector3.new(width, 2, (b - a).Magnitude + width), M.Ground)
+	local length = (b - a).Magnitude
+	Terrain:FillBlock(CFrame.lookAt((a + b) / 2, b), Vector3.new(width, 2, length), M.Cobblestone)
+	for _, point in { a, b } do
+		Terrain:FillCylinder(CFrame.new(point), 2, width / 2, M.Cobblestone)
+	end
 end
 
 local function buildMountainUnderHill(track)
@@ -467,8 +472,8 @@ local function buildRiver(parent)
 		local length = (b - a).Magnitude
 		local middle = (a + b) / 2
 		local along = CFrame.lookAt(middle, b)
-		Terrain:FillBlock(along * CFrame.new(0, -1, 0), Vector3.new(RIVER_WIDTH + 4, 6, length + 6), M.Air)
-		Terrain:FillBlock(along * CFrame.new(0, -6, 0), Vector3.new(RIVER_WIDTH + 6, 4, length + 6), M.Sand)
+		Terrain:FillBlock(along * CFrame.new(0, -1, 0), Vector3.new(RIVER_WIDTH, 6, length + 6), M.Air)
+		Terrain:FillBlock(along * CFrame.new(0, -6, 0), Vector3.new(RIVER_WIDTH, 4, length + 6), M.Sand)
 		Terrain:FillBlock(along * CFrame.new(0, -2.5, 0), Vector3.new(RIVER_WIDTH, 4, length + 6), M.Water)
 	end
 	-- round off the bends
@@ -672,61 +677,59 @@ function Map.Build(track)
 	local island = buildLakeDetails(scenery)
 	buildTree(scenery, Vector3.new(island.X, groundAt(island.X, island.Z), island.Z))
 
-	local trees, boulders = 0, 0
-	for _ = 1, 600 do
-		if trees >= 70 and boulders >= 28 then
-			break
-		end
-		local x = rng:NextNumber(MIN_X, MAX_X)
-		local z = rng:NextNumber(MIN_Z, MAX_Z)
-		if isClear(x, z, track.Top.X) then
-			if trees < 70 then
-				buildTree(scenery, Vector3.new(x, groundAt(x, z), z))
-				trees += 1
-			else
-				local radius = rng:NextNumber(3, 8)
-				Terrain:FillBall(Vector3.new(x, groundAt(x, z) + radius * 0.2, z), radius, rng:NextNumber() < 0.5 and M.Rock or M.Slate)
-				boulders += 1
+	-- Trees, boulders, flowers and mushrooms are spread out evenly: the map is split into
+	-- a grid and each square gets one thing at a random spot inside it.
+	-- (Purely random spots end up in clumps with big empty gaps.)
+	local function scatter(cellSize, shift, place)
+		for gx = MIN_X - shift, MAX_X, cellSize do
+			for gz = MIN_Z - shift, MAX_Z, cellSize do
+				local x = gx + cellSize * rng:NextNumber(0.15, 0.85)
+				local z = gz + cellSize * rng:NextNumber(0.15, 0.85)
+				place(x, z)
 			end
 		end
 	end
+	local raceX = track.Top.X
+
+	-- Trees
+	scatter(58, 0, function(x, z)
+		if isClear(x, z, raceX) then
+			buildTree(scenery, Vector3.new(x, groundAt(x, z), z))
+		end
+	end)
+
+	-- Boulders (in between the trees)
+	scatter(116, 29, function(x, z)
+		if isClear(x, z, raceX) then
+			local radius = rng:NextNumber(3, 7)
+			Terrain:FillBall(Vector3.new(x, groundAt(x, z) + radius * 0.2, z), radius, rng:NextNumber() < 0.5 and M.Rock or M.Slate)
+		end
+	end)
 
 	-- Flower patches (allowed closer to spawn than trees)
-	local patches = 0
-	for _ = 1, 800 do
-		if patches >= 70 then
-			break
-		end
-		local x = rng:NextNumber(MIN_X, MAX_X)
-		local z = rng:NextNumber(MIN_Z, MAX_Z)
+	scatter(52, 26, function(x, z)
 		local nearPlaza = Vector2.new(x, z + 10).Magnitude < 62
-		if not nearPlaza and (isClear(x, z, track.Top.X) or Vector2.new(x, z).Magnitude < 120) and math.abs(x - track.Top.X) >= 125 then
+		if not nearPlaza and (isClear(x, z, raceX) or Vector2.new(x, z).Magnitude < 120) then
 			buildFlowerPatch(scenery, Vector3.new(x, groundAt(x, z), z))
-			patches += 1
 		end
-	end
+	end)
 
-	-- Mushrooms: little clusters, plus a few giant ones
-	local mushrooms, giants = 0, 0
-	for _ = 1, 400 do
-		if mushrooms >= 60 and giants >= 12 then
-			break
+	-- Mushrooms: little clusters, and every few squares a giant one
+	local mushroomCount = 0
+	scatter(70, 47, function(x, z)
+		if not isClear(x, z, raceX) then
+			return
 		end
-		local x = rng:NextNumber(MIN_X, MAX_X)
-		local z = rng:NextNumber(MIN_Z, MAX_Z)
-		if isClear(x, z, track.Top.X) then
-			if giants < 12 then
-				buildMushroom(scenery, Vector3.new(x, groundAt(x, z) - 0.3, z), rng:NextNumber(4, 6))
-				giants += 1
-			else
-				for _ = 1, rng:NextInteger(2, 4) do
-					local mx, mz = x + rng:NextNumber(-3, 3), z + rng:NextNumber(-3, 3)
-					buildMushroom(scenery, Vector3.new(mx, groundAt(mx, mz) - 0.1, mz), rng:NextNumber(0.7, 1.3))
-				end
-				mushrooms += 1
+		mushroomCount += 1
+		if mushroomCount % 4 == 0 then
+			buildMushroom(scenery, Vector3.new(x, groundAt(x, z) - 0.3, z), rng:NextNumber(4, 6))
+		else
+			for _ = 1, rng:NextInteger(2, 4) do
+				local mx, mz = x + rng:NextNumber(-3, 3), z + rng:NextNumber(-3, 3)
+				buildMushroom(scenery, Vector3.new(mx, groundAt(mx, mz) - 0.1, mz), rng:NextNumber(0.7, 1.3))
 			end
 		end
-	end
+	end)
 
 	-- A fairy ring: a circle of little mushrooms
 	for i = 1, 14 do

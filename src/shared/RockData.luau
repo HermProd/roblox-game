@@ -3,7 +3,7 @@
 local RockData = {}
 
 -- Weight = how likely it is (they add up to 100, so Weight is the % chance).
--- Income = coins per second for each rock of this rarity you own.
+-- Income = coins per second for a rock of this rarity (times its roller's multiplier, below).
 RockData.Rarities = {
 	{ Name = "Common", Weight = 60, Income = 1, Color = Color3.fromRGB(190, 190, 190) },
 	{ Name = "Uncommon", Weight = 25, Income = 3, Color = Color3.fromRGB(90, 210, 90) },
@@ -13,36 +13,45 @@ RockData.Rarities = {
 	{ Name = "Mythic", Weight = 0.1, Income = 300, Color = Color3.fromRGB(255, 70, 150) },
 }
 
+-- Every roller has its own rocks: Roller = which roller (1 = Rock Roller ... 4 = Cosmic Roller,
+-- same order as Config.Rollers). No rock comes from two rollers.
+-- A rock earns its rarity's Income times its roller's multiplier below, so a Common from
+-- a fancier roller earns more than a Common from a cheaper one.
+RockData.RollerMultipliers = { 1, 5, 25, 125 }
+
 -- Accessory = the little extra each character wears (built in server/RockModel.luau)
 RockData.Rocks = {
-	-- Common
-	{ Id = "PebblePete", Name = "Pebble Pete", Rarity = "Common", Color = Color3.fromRGB(140, 140, 145), Material = Enum.Material.Slate, Accessory = "Sprout" },
-	{ Id = "GravelGary", Name = "Gravel Gary", Rarity = "Common", Color = Color3.fromRGB(125, 112, 100), Material = Enum.Material.Pebble, Accessory = "Mustache" },
-	{ Id = "CobbleCarl", Name = "Cobble Carl", Rarity = "Common", Color = Color3.fromRGB(165, 160, 150), Material = Enum.Material.Cobblestone, Accessory = "Cap" },
-	{ Id = "ChalkyCharlie", Name = "Chalky Charlie", Rarity = "Common", Color = Color3.fromRGB(235, 232, 220), Material = Enum.Material.Limestone, Accessory = "Glasses" },
-	{ Id = "ClayClaire", Name = "Clay Claire", Rarity = "Common", Color = Color3.fromRGB(200, 120, 85), Material = Enum.Material.Sandstone, Accessory = "Leaf" },
-	-- Uncommon
-	{ Id = "MossyMo", Name = "Mossy Mo", Rarity = "Uncommon", Color = Color3.fromRGB(95, 140, 80), Material = Enum.Material.Slate, Accessory = "Moss" },
-	{ Id = "SandySue", Name = "Sandy Sue", Rarity = "Uncommon", Color = Color3.fromRGB(225, 200, 145), Material = Enum.Material.Sandstone, Accessory = "Bow" },
-	{ Id = "SnowySam", Name = "Snowy Sam", Rarity = "Uncommon", Color = Color3.fromRGB(175, 185, 200), Material = Enum.Material.Slate, Accessory = "Snowcap" },
-	{ Id = "TopHatTed", Name = "Top Hat Ted", Rarity = "Uncommon", Color = Color3.fromRGB(95, 95, 105), Material = Enum.Material.Basalt, Accessory = "TopHat" },
-	-- Rare
-	{ Id = "RiverRex", Name = "River Rex", Rarity = "Rare", Color = Color3.fromRGB(85, 120, 150), Material = Enum.Material.Slate, Accessory = "Fin" },
-	{ Id = "CoralCora", Name = "Coral Cora", Rarity = "Rare", Color = Color3.fromRGB(255, 140, 130), Material = Enum.Material.Pebble, Accessory = "Coral" },
-	{ Id = "JadeJun", Name = "Jade Jun", Rarity = "Rare", Color = Color3.fromRGB(80, 190, 130), Material = Enum.Material.Glass, Transparency = 0.1, Reflectance = 0.15, Accessory = "Leaf" },
-	{ Id = "CrystalCleo", Name = "Crystal Cleo", Rarity = "Rare", Color = Color3.fromRGB(140, 210, 255), Material = Enum.Material.Ice, Accessory = "Crystals", AccessoryColor = Color3.fromRGB(170, 230, 255) },
-	-- Epic
-	{ Id = "AmethystAmy", Name = "Amethyst Amy", Rarity = "Epic", Color = Color3.fromRGB(155, 90, 215), Material = Enum.Material.Marble, Accessory = "Crystals", AccessoryColor = Color3.fromRGB(200, 140, 255) },
-	{ Id = "LavaLarry", Name = "Lava Larry", Rarity = "Epic", Color = Color3.fromRGB(255, 105, 30), Material = Enum.Material.CrackedLava, Accessory = "Flame" },
-	{ Id = "ThunderTom", Name = "Thunder Tom", Rarity = "Epic", Color = Color3.fromRGB(55, 70, 125), Material = Enum.Material.Slate, Accessory = "Antenna" },
-	{ Id = "FrostFiona", Name = "Frost Fiona", Rarity = "Epic", Color = Color3.fromRGB(185, 230, 255), Material = Enum.Material.Ice, Accessory = "Crystals", AccessoryColor = Color3.fromRGB(235, 250, 255) },
-	-- Legendary
-	{ Id = "GoldieNugget", Name = "Goldie Nugget", Rarity = "Legendary", Color = Color3.fromRGB(255, 200, 50), Material = Enum.Material.Foil, Reflectance = 0.2, Accessory = "Crown" },
-	{ Id = "MeteorMax", Name = "Meteor Max", Rarity = "Legendary", Color = Color3.fromRGB(70, 45, 75), Material = Enum.Material.Basalt, Accessory = "Meteor" },
-	{ Id = "SunnySol", Name = "Sunny Sol", Rarity = "Legendary", Color = Color3.fromRGB(255, 165, 40), Material = Enum.Material.SmoothPlastic, Accessory = "Halo" },
-	-- Mythic
-	{ Id = "GalaxyGus", Name = "Galaxy Gus", Rarity = "Mythic", Color = Color3.fromRGB(60, 35, 110), Material = Enum.Material.Glass, Reflectance = 0.2, Accessory = "Wings" },
-	{ Id = "DiamondDuke", Name = "Diamond Duke", Rarity = "Mythic", Color = Color3.fromRGB(200, 240, 255), Material = Enum.Material.Glass, Transparency = 0.25, Reflectance = 0.3, Accessory = "Crown", AccessoryColor = Color3.fromRGB(200, 240, 255) },
+	------------------------------------------------ Rock Roller
+	{ Id = "PebblePete", Name = "Pebble Pete", Roller = 1, Rarity = "Common", Color = Color3.fromRGB(140, 140, 145), Material = Enum.Material.Slate, Accessory = "Sprout" },
+	{ Id = "GravelGary", Name = "Gravel Gary", Roller = 1, Rarity = "Common", Color = Color3.fromRGB(125, 112, 100), Material = Enum.Material.Pebble, Accessory = "Mustache" },
+	{ Id = "CobbleCarl", Name = "Cobble Carl", Roller = 1, Rarity = "Uncommon", Color = Color3.fromRGB(165, 160, 150), Material = Enum.Material.Cobblestone, Accessory = "Cap" },
+	{ Id = "ClayClaire", Name = "Clay Claire", Roller = 1, Rarity = "Uncommon", Color = Color3.fromRGB(200, 120, 85), Material = Enum.Material.Sandstone, Accessory = "Leaf" },
+	{ Id = "ChalkyCharlie", Name = "Chalky Charlie", Roller = 1, Rarity = "Rare", Color = Color3.fromRGB(235, 232, 220), Material = Enum.Material.Limestone, Accessory = "Glasses" },
+	{ Id = "MossyMo", Name = "Mossy Mo", Roller = 1, Rarity = "Rare", Color = Color3.fromRGB(95, 140, 80), Material = Enum.Material.Slate, Accessory = "Moss" },
+	{ Id = "TopHatTed", Name = "Top Hat Ted", Roller = 1, Rarity = "Epic", Color = Color3.fromRGB(95, 95, 105), Material = Enum.Material.Basalt, Accessory = "TopHat" },
+
+	------------------------------------------------ Shiny Roller
+	{ Id = "SandySue", Name = "Sandy Sue", Roller = 2, Rarity = "Common", Color = Color3.fromRGB(225, 200, 145), Material = Enum.Material.Sandstone, Accessory = "Bow" },
+	{ Id = "SnowySam", Name = "Snowy Sam", Roller = 2, Rarity = "Common", Color = Color3.fromRGB(175, 185, 200), Material = Enum.Material.Slate, Accessory = "Snowcap" },
+	{ Id = "RiverRex", Name = "River Rex", Roller = 2, Rarity = "Uncommon", Color = Color3.fromRGB(85, 120, 150), Material = Enum.Material.Slate, Accessory = "Fin" },
+	{ Id = "CoralCora", Name = "Coral Cora", Roller = 2, Rarity = "Uncommon", Color = Color3.fromRGB(255, 140, 130), Material = Enum.Material.Pebble, Accessory = "Coral" },
+	{ Id = "JadeJun", Name = "Jade Jun", Roller = 2, Rarity = "Rare", Color = Color3.fromRGB(80, 190, 130), Material = Enum.Material.Glass, Transparency = 0.1, Reflectance = 0.15, Accessory = "Leaf" },
+	{ Id = "GoldieNugget", Name = "Goldie Nugget", Roller = 2, Rarity = "Epic", Color = Color3.fromRGB(255, 200, 50), Material = Enum.Material.Foil, Reflectance = 0.2, Accessory = "Crown" },
+
+	------------------------------------------------ Crystal Roller
+	{ Id = "CrystalCleo", Name = "Crystal Cleo", Roller = 3, Rarity = "Common", Color = Color3.fromRGB(140, 210, 255), Material = Enum.Material.Ice, Accessory = "Crystals", AccessoryColor = Color3.fromRGB(170, 230, 255) },
+	{ Id = "AmethystAmy", Name = "Amethyst Amy", Roller = 3, Rarity = "Uncommon", Color = Color3.fromRGB(155, 90, 215), Material = Enum.Material.Marble, Accessory = "Crystals", AccessoryColor = Color3.fromRGB(200, 140, 255) },
+	{ Id = "FrostFiona", Name = "Frost Fiona", Roller = 3, Rarity = "Rare", Color = Color3.fromRGB(185, 230, 255), Material = Enum.Material.Ice, Accessory = "Crystals", AccessoryColor = Color3.fromRGB(235, 250, 255) },
+	{ Id = "ThunderTom", Name = "Thunder Tom", Roller = 3, Rarity = "Epic", Color = Color3.fromRGB(55, 70, 125), Material = Enum.Material.Slate, Accessory = "Antenna" },
+	{ Id = "DiamondDuke", Name = "Diamond Duke", Roller = 3, Rarity = "Legendary", Color = Color3.fromRGB(200, 240, 255), Material = Enum.Material.Glass, Transparency = 0.25, Reflectance = 0.3, Accessory = "Crown", AccessoryColor = Color3.fromRGB(200, 240, 255) },
+
+	------------------------------------------------ Cosmic Roller
+	{ Id = "LavaLarry", Name = "Lava Larry", Roller = 4, Rarity = "Common", Color = Color3.fromRGB(255, 105, 30), Material = Enum.Material.CrackedLava, Accessory = "Flame" },
+	{ Id = "MeteorMax", Name = "Meteor Max", Roller = 4, Rarity = "Uncommon", Color = Color3.fromRGB(70, 45, 75), Material = Enum.Material.Basalt, Accessory = "Meteor" },
+	{ Id = "SunnySol", Name = "Sunny Sol", Roller = 4, Rarity = "Rare", Color = Color3.fromRGB(255, 165, 40), Material = Enum.Material.SmoothPlastic, Accessory = "Halo" },
+	{ Id = "GalaxyGus", Name = "Galaxy Gus", Roller = 4, Rarity = "Epic", Color = Color3.fromRGB(60, 35, 110), Material = Enum.Material.Glass, Reflectance = 0.2, Accessory = "Wings" },
+	{ Id = "NebulaNell", Name = "Nebula Nell", Roller = 4, Rarity = "Legendary", Color = Color3.fromRGB(230, 110, 200), Material = Enum.Material.Glass, Transparency = 0.1, Reflectance = 0.2, Accessory = "Crystals", AccessoryColor = Color3.fromRGB(255, 170, 240) },
+	{ Id = "OrbitOllie", Name = "Orbit Ollie", Roller = 4, Rarity = "Mythic", Color = Color3.fromRGB(90, 140, 255), Material = Enum.Material.Marble, Accessory = "Rings" },
 }
 
 -- Mutations from the Mutation Station. Chance is the % chance of getting that mutation;
@@ -108,7 +117,8 @@ function RockData.GetIncome(key)
 	if not rock then
 		return 0
 	end
-	return RockData.RarityByName[rock.Rarity].Income * (mutation and mutation.Multiplier or 1)
+	local rollerMultiplier = RockData.RollerMultipliers[rock.Roller] or 1
+	return RockData.RarityByName[rock.Rarity].Income * rollerMultiplier * (mutation and mutation.Multiplier or 1)
 end
 
 -- "Golden Mossy Mo"
@@ -176,7 +186,8 @@ end
 
 -- Picks a rarity by weight, then a random rock of that rarity.
 -- `weights` is optional: { Common = 60, Rare = 10, ... }. Without it, each rarity's own Weight is used.
-function RockData.RollRandom(rng, weights)
+-- `roller` (optional) only picks from that roller's rocks.
+function RockData.RollRandom(rng, weights, roller)
 	local function weightOf(rarity)
 		if weights then
 			return weights[rarity.Name] or 0
@@ -204,7 +215,7 @@ function RockData.RollRandom(rng, weights)
 
 	local options = {}
 	for _, rock in ipairs(RockData.Rocks) do
-		if rock.Rarity == chosen.Name then
+		if rock.Rarity == chosen.Name and (roller == nil or rock.Roller == roller) then
 			table.insert(options, rock)
 		end
 	end
