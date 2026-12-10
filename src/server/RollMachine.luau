@@ -230,8 +230,9 @@ local function buildRoller(roller, origin, index)
 	plate.LightInfluence = 0
 	local plateText = Instance.new("TextLabel")
 	plateText.BackgroundTransparency = 1
-	plateText.Size = UDim2.fromScale(0.9, 0.5)
-	plateText.Position = UDim2.fromScale(0.05, 0.2)
+	plateText.AnchorPoint = Vector2.new(0.5, 0.5)
+	plateText.Size = UDim2.fromScale(0.9, 0.42)
+	plateText.Position = UDim2.fromScale(0.5, 0.36) -- a bit above the middle (the bottom sits behind the plaza tiles)
 	plateText.Font = Enum.Font.FredokaOne
 	plateText.TextScaled = true
 	plateText.Text = roller.Name:upper()

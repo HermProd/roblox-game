@@ -264,23 +264,33 @@ local function ribbon(parent, label, color)
 	return tag
 end
 
--- The column of square buttons on the left side of the screen
-local dock = nil
-local function getDock()
-	if dock then
-		return dock
+-- Square buttons in two small groups: the main menus on the left (Shop, Gifts, Index, My Rocks,
+-- Daily) and the plot / extra ones on the right (Quests, Customize, Visit, My Plot, Music)
+local TILE = 72
+local docks = {}
+local function getDock(side)
+	if docks[side] then
+		return docks[side]
 	end
 	local Players = game:GetService("Players")
-	local gui = new("ScreenGui", { Name = "Dock", ResetOnSpawn = false, DisplayOrder = 1, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
-	dock = new("Frame", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 10, 0.5, 10),
-		Size = UDim2.fromOffset(172, 480),
+	local gui = new("ScreenGui", { Name = "Dock" .. side, ResetOnSpawn = false, DisplayOrder = 1, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
+	local left = side == "Left"
+	local dock = new("Frame", {
+		AnchorPoint = Vector2.new(left and 0 or 1, 0.5),
+		Position = left and UDim2.new(0, 12, 0.42, 0) or UDim2.new(1, -12, 0.5, 0),
+		Size = UDim2.fromOffset(TILE * 2 + 10, (TILE + 12) * 3),
 		BackgroundTransparency = 1,
 		Parent = gui,
 	}, {
-		new("UIGridLayout", { CellSize = UDim2.fromOffset(80, 80), CellPadding = UDim2.fromOffset(10, 12), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
+		new("UIGridLayout", {
+			CellSize = UDim2.fromOffset(TILE, TILE),
+			CellPadding = UDim2.fromOffset(10, 12),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment = left and Enum.HorizontalAlignment.Left or Enum.HorizontalAlignment.Right,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+		}),
 	})
+	docks[side] = dock
 	-- shrink it on small screens (phones)
 	local scale = new("UIScale", { Parent = dock })
 	local function fit()
@@ -295,20 +305,63 @@ local function getDock()
 	return dock
 end
 
+-- A drawn rock with a little face (the rock emoji doesn't show on every device)
+local function rockIcon(props)
+	local icon = new("Frame", props)
+	icon.BackgroundTransparency = 1
+	local body = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.55),
+		Size = UDim2.fromScale(0.85, 0.7),
+		BackgroundColor3 = Color3.fromRGB(165, 160, 175),
+		Parent = icon,
+	}, { new("UICorner", { CornerRadius = UDim.new(0.45, 0) }), new("UIStroke", { Thickness = 3, Color = DARK }) })
+	new("Frame", { Position = UDim2.fromScale(0.15, 0.1), Size = UDim2.fromScale(0.45, 0.22), BackgroundColor3 = WHITE, BackgroundTransparency = 0.45, Parent = body }, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	new("Frame", { Position = UDim2.fromScale(0.62, 0.6), Size = UDim2.fromScale(0.22, 0.2), BackgroundColor3 = Color3.fromRGB(120, 115, 130), Parent = body }, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	for _, x in { 0.3, 0.55 } do
+		new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.45), Size = UDim2.fromScale(0.1, 0.18), BackgroundColor3 = DARK, Parent = body }, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	end
+	return icon
+end
+
+-- A drawn gold coin (the coin emoji doesn't show on every device)
+local function coinIcon(props)
+	local coin = new("Frame", props)
+	coin.BackgroundColor3 = Color3.fromRGB(255, 200, 40)
+	new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = coin })
+	new("UIStroke", { Thickness = 3, Color = DARK, Parent = coin })
+	new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.7, 0.7), BackgroundColor3 = Color3.fromRGB(255, 225, 90), Parent = coin }, {
+		new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		new("UIStroke", { Thickness = 2, Color = Color3.fromRGB(215, 150, 20) }),
+	})
+	local mark = text({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.6, 0.6), Text = "$", TextColor3 = Color3.fromRGB(200, 130, 10), Parent = coin })
+	mark.ZIndex = coin.ZIndex + 1
+	for _, child in mark:GetChildren() do
+		if child:IsA("UIStroke") then
+			child:Destroy()
+		end
+	end
+	return coin
+end
+
 -- A square icon button on the left: big icon, label at the bottom. Set its label with button:SetAttribute("Label", ...)
 local function dockButton(label, icon, color, order, parent)
 	local button = new("TextButton", {
 		Name = label,
 		LayoutOrder = order or 0,
-		Size = UDim2.fromOffset(80, 80),
+		Size = UDim2.fromOffset(TILE, TILE),
 		Text = "",
 		AutoButtonColor = true,
-		Parent = parent or getDock(),
+		Parent = parent or getDock((order or 0) <= 4 and "Left" or "Right"),
 	}, { rounded(UDim.new(0, 16)), new("UIStroke", { Thickness = 3.5, Color = DARK, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) })
 	gloss(button, color)
 	-- a light inner border for a shiny edge
 	new("Frame", { Name = "Shine", Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0.42, 0), BackgroundColor3 = WHITE, BackgroundTransparency = 0.78, Parent = button }, { rounded(UDim.new(0, 12)) })
-	text({ Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.new(0.82, 0, 0.62, 0), Text = icon, Rotation = -6, Parent = button })
+	if icon == "ROCK" then
+		rockIcon({ Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.new(0.66, 0, 0.52, 0), Rotation = -6, Parent = button })
+	else
+		text({ Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.new(0.82, 0, 0.62, 0), Text = icon, Rotation = -6, Parent = button })
+	end
 	local name = text({ Name = "Label", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 6), Size = UDim2.new(1.1, 0, 0.36, 0), Text = label, ZIndex = 2, Parent = button })
 	strokeText(name, 3)
 	button:SetAttribute("Label", label)
@@ -454,6 +507,8 @@ UIKit.strokeText = strokeText
 UIKit.badge = badge
 UIKit.ribbon = ribbon
 UIKit.dockButton = dockButton
+UIKit.rockIcon = rockIcon
+UIKit.coinIcon = coinIcon
 UIKit.skinPanel = skinPanel
 UIKit.setTab = setTab
 UIKit.autoPolish = autoPolish

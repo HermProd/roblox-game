@@ -166,7 +166,7 @@ end
 
 local function setupLighting()
 	Lighting.ClockTime = 14.5
-	Lighting.Brightness = 3.4
+	Lighting.Brightness = 2.8
 	Lighting.Ambient = Color3.fromRGB(135, 135, 145)
 	Lighting.OutdoorAmbient = Color3.fromRGB(190, 190, 200)
 	Lighting.EnvironmentDiffuseScale = 1
@@ -204,9 +204,9 @@ local function setupLighting()
 	color.TintColor = Color3.fromRGB(255, 252, 245)
 
 	local bloom = effect("BloomEffect")
-	bloom.Intensity = 0.4
+	bloom.Intensity = 0.3
 	bloom.Size = 24
-	bloom.Threshold = 1.2
+	bloom.Threshold = 1.5
 
 	local rays = effect("SunRaysEffect")
 	rays.Intensity = 0.06
@@ -357,13 +357,34 @@ function Map.Build(track)
 	buildMountainUnderHill(track)
 
 	-- The border: blocky orange canyon walls right behind the plots, with taller mesas
-	-- (grass on top) behind them
+	-- (grass on top) behind them. They're studded blocks (terrain can't have studs).
+	local canyon = Instance.new("Folder")
+	canyon.Name = "Canyon"
+	canyon.Parent = workspace
+	local ROCK_COLORS = {
+		[M.Rock] = Color3.fromRGB(215, 120, 60),
+		[M.Slate] = Color3.fromRGB(185, 95, 50),
+		[M.Sandstone] = Color3.fromRGB(240, 160, 80),
+		[M.Grass] = Color3.fromRGB(95, 225, 60),
+	}
+	local function block(cf, size, material)
+		local p = Instance.new("Part")
+		p.Name = material == M.Grass and "MesaTop" or "CanyonRock"
+		p.Anchored = true
+		p.Size = size
+		p.CFrame = cf
+		p.Color = ROCK_COLORS[material]
+		p.Material = Enum.Material.Plastic
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		applyStuds(p, 4, true)
+		p.Parent = canyon
+	end
 	for degrees = 0, 358, 4 do
 		local angle = math.rad(degrees)
 		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		local height = rng:NextNumber(22, 34)
 		local spot = HUB + out * (BORDER + 10)
-		Terrain:FillBlock(CFrame.lookAt(spot, HUB) * CFrame.new(0, height / 2 - 6, 0), Vector3.new(18, height + 12, 20), rng:NextNumber() < 0.7 and M.Rock or M.Slate)
+		block(CFrame.lookAt(spot, HUB) * CFrame.new(0, height / 2 - 6, 0), Vector3.new(18, height + 12, 20), rng:NextNumber() < 0.7 and M.Rock or M.Slate)
 	end
 	for degrees = 0, 355, 7 do
 		local angle = math.rad(degrees + rng:NextNumber(-2, 2))
@@ -372,8 +393,8 @@ function Map.Build(track)
 		local spot = HUB + out * (BORDER + rng:NextNumber(38, 60))
 		local cf = CFrame.lookAt(spot, HUB) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), 0)
 		local width = rng:NextNumber(30, 46)
-		Terrain:FillBlock(cf * CFrame.new(0, height / 2 - 6, 0), Vector3.new(width, height + 12, width), rng:NextNumber() < 0.6 and M.Rock or M.Sandstone)
-		Terrain:FillBlock(cf * CFrame.new(0, height + 1, 0), Vector3.new(width, 4, width), M.Grass)
+		block(cf * CFrame.new(0, height / 2 - 6, 0), Vector3.new(width, height + 12, width), rng:NextNumber() < 0.6 and M.Rock or M.Sandstone)
+		block(cf * CFrame.new(0, height + 1, 0), Vector3.new(width + 1, 4, width + 1), M.Grass)
 	end
 	-- an invisible wall so nobody climbs out
 	local walls = Instance.new("Folder")

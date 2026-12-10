@@ -14,23 +14,31 @@ local function textureId()
 	return nil
 end
 
--- studsPerTile: how many studs wide one bump is (4 = the chunky look)
-return function(part: BasePart, studsPerTile: number?)
+local SIDES = { "Top", "Front", "Back", "Left", "Right" }
+
+-- studsPerTile: how many studs wide one bump is (4 = the chunky look).
+-- allSides: studs on the sides too (canyon walls), not just the top.
+return function(part: BasePart, studsPerTile: number?, allSides: boolean?)
+	local faces = allSides and SIDES or { "Top" }
 	local id = textureId()
+	for _, face in faces do
+		part[face .. "Surface"] = if id then Enum.SurfaceType.Smooth else Enum.SurfaceType.Studs
+	end
+	for _, old in part:GetChildren() do
+		if old.Name == "StudTexture" then
+			old:Destroy()
+		end
+	end
 	if not id then
-		part.TopSurface = Enum.SurfaceType.Studs
 		return
 	end
-	part.TopSurface = Enum.SurfaceType.Smooth
-	local old = part:FindFirstChild("StudTexture")
-	if old then
-		old:Destroy()
+	for _, face in faces do
+		local texture = Instance.new("Texture")
+		texture.Name = "StudTexture"
+		texture.Texture = id
+		texture.Face = Enum.NormalId[face]
+		texture.StudsPerTileU = studsPerTile or 4
+		texture.StudsPerTileV = studsPerTile or 4
+		texture.Parent = part
 	end
-	local texture = Instance.new("Texture")
-	texture.Name = "StudTexture"
-	texture.Texture = id
-	texture.Face = Enum.NormalId.Top
-	texture.StudsPerTileU = studsPerTile or 4
-	texture.StudsPerTileV = studsPerTile or 4
-	texture.Parent = part
 end

@@ -33,13 +33,10 @@ function Sidebar.Start()
 	local claiming = false
 	local openedWithGamepad = false
 
-	local gui = new("ScreenGui", { Name = "Sidebar", ResetOnSpawn = false, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
+	local gui = new("ScreenGui", { Name = "Sidebar", ResetOnSpawn = false, DisplayOrder = 2, Parent = Players.LocalPlayer:WaitForChild("PlayerGui") })
 
 	-- The tab you click to open it
-	local toggle = UIKit.dockButton("Quests", "📜", Color3.fromRGB(255, 160, 50), 0, gui)
-	toggle.AnchorPoint = Vector2.new(1, 0.5)
-	toggle.Position = UDim2.new(1, -14, 0.5, 0)
-	toggle.Size = UDim2.fromOffset(84, 84)
+	local toggle = UIKit.dockButton("Quests", "📜", Color3.fromRGB(255, 160, 50), 5) -- top of the right-side buttons
 	local badge = new("TextLabel", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0, 0),

@@ -166,7 +166,7 @@ Customize.Colors = {
 }
 
 -- The icon on your banners
-Customize.Icons = { "⛏️", "💎", "⭐", "👑", "🔥", "⚡", "❤️", "💀", "🍀", "🌙", "🪨", "🎯", "🐉", "🚀", "🌈", "👻" }
+Customize.Icons = { "⛏️", "💎", "⭐", "👑", "🔥", "⚡", "❤️", "💀", "🍀", "🌙", "🍄", "🎯", "🐉", "🚀", "🌈", "👻" }
 
 -- Lantern light colors
 Customize.LanternColors = {

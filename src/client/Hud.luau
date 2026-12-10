@@ -41,7 +41,7 @@ function Hud.Start()
 		BackgroundTransparency = 1,
 		Parent = gui,
 	})
-	text({ Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(46, 46), Text = "🪙", Rotation = -8, Parent = coinPanel })
+	UIKit.coinIcon({ Position = UDim2.fromOffset(4, 6), Size = UDim2.fromOffset(36, 36), Rotation = -8, Parent = coinPanel })
 	local coinLabel = text({ Position = UDim2.fromOffset(52, 0), Size = UDim2.new(1, -52, 0, 46), Text = "0", TextColor3 = Color3.fromRGB(255, 225, 90), TextXAlignment = Enum.TextXAlignment.Left, Parent = coinPanel })
 	UIKit.strokeText(coinLabel, 3.5)
 	text({ Position = UDim2.fromOffset(6, 50), Size = UDim2.fromOffset(32, 30), Text = "⛏️", Parent = coinPanel })
@@ -83,7 +83,7 @@ function Hud.Start()
 	local giftsButton = UIKit.dockButton("Gifts", "🎁", Color3.fromRGB(200, 100, 230), 2)
 	GiftsUI.Start(giftsButton)
 	local indexButton = UIKit.dockButton("Index", "📖", Color3.fromRGB(60, 150, 255), 3)
-	local rocksButton = UIKit.dockButton("My Rocks", "🪨", Color3.fromRGB(140, 120, 220), 4)
+	local rocksButton = UIKit.dockButton("My Rocks", "ROCK", Color3.fromRGB(140, 120, 220), 4)
 	ShopUI.Start(shopButton)
 
 	IndexUI.Start(indexButton)
@@ -126,7 +126,7 @@ function Hud.Start()
 		CanvasSize = UDim2.new(),
 		Parent = collection,
 	}, { new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }) })
-	UIKit.skinPanel(collection, { title = collectionTitle, close = closeButton, color = Color3.fromRGB(140, 110, 230), icon = "🪨" })
+	UIKit.skinPanel(collection, { title = collectionTitle, close = closeButton, color = Color3.fromRGB(140, 110, 230), icon = "⛏️" })
 
 	local hint = text({
 		AnchorPoint = Vector2.new(0.5, 1),

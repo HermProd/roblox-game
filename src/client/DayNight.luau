@@ -14,14 +14,14 @@ local DayNight = {}
 local LOOKS = {
 	Day = {
 		Lighting = {
-			Brightness = 3.4,
+			Brightness = 2.8,
 			Ambient = Color3.fromRGB(135, 135, 145),
 			OutdoorAmbient = Color3.fromRGB(190, 190, 200),
 			EnvironmentDiffuseScale = 1,
 		},
 		Atmosphere = { Density = 0.18, Offset = 0.1, Color = Color3.fromRGB(190, 225, 255), Decay = Color3.fromRGB(120, 170, 230), Glare = 0, Haze = 0.4 },
 		ColorCorrectionEffect = { Saturation = 0.4, Contrast = 0.12, Brightness = 0.03, TintColor = Color3.fromRGB(255, 252, 245) },
-		BloomEffect = { Intensity = 0.4, Size = 24, Threshold = 1.2 },
+		BloomEffect = { Intensity = 0.3, Size = 24, Threshold = 1.5 },
 		SunRaysEffect = { Intensity = 0.06 },
 		Cloud = { Color = Color3.new(1, 1, 1), Transparency = 0.1 },
 	},
