@@ -182,7 +182,7 @@ function Hub.Build()
 					CFrame = CFrame.new(CENTER + Vector3.new(x, 0.62, z)),
 					Color = Color3.fromRGB(255, 255, 255), -- all white
 					Material = Enum.Material.Plastic,
-				}), 2)
+				}), 1.5) -- 4 studs across each 6-stud tile so the rows line up
 			end
 		end
 	end
@@ -221,7 +221,7 @@ function Hub.Build()
 			CFrame = CFrame.lookAt(middle + Vector3.new(0, 0.2, 0), to + Vector3.new(0, 0.2, 0)),
 			Color = Color3.fromRGB(255, 150, 45), -- bright orange path with white edges
 			Material = Enum.Material.Plastic,
-		}), 2)
+		}), 4 / 3)
 		for _, side in { -1, 1 } do
 			part(model, {
 				Name = "WalkwayEdge",

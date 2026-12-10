@@ -345,7 +345,7 @@ function Map.Build(track)
 	grass.Color = Color3.fromRGB(95, 225, 60)
 	grass.Material = Enum.Material.Plastic
 	grass.BottomSurface = Enum.SurfaceType.Smooth
-	applyStuds(grass, 2)
+	applyStuds(grass, 4 / 3)
 	grass.Parent = workspace
 
 	-- Move the default spawn point (if there is one) out of the middle; players get sent
@@ -388,7 +388,7 @@ function Map.Build(track)
 		p.Color = ROCK_COLORS[material]
 		p.Material = Enum.Material.Plastic
 		p.BottomSurface = Enum.SurfaceType.Smooth
-		applyStuds(p, 2, true)
+		applyStuds(p, 4 / 3, true)
 		p.Parent = canyon
 	end
 	for degrees = 0, 358, 4 do

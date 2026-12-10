@@ -612,8 +612,8 @@ local function buildPlot(spot)
 	part(model, { Name = "FloorTrim", Size = Vector3.new(PLOT_SIZE + 2, 1, PLOT_SIZE + 2), CFrame = cf * CFrame.new(0, -0.05, 0), Color = Color3.fromRGB(255, 255, 255) })
 	local floor = part(model, { Name = "Floor", Size = Vector3.new(PLOT_SIZE, 1.1, PLOT_SIZE), CFrame = cf, Color = Color3.fromRGB(240, 220, 175), Material = Enum.Material.Plastic })
 	local walkway = part(model, { Name = "Walkway", Size = Vector3.new(8, 0.2, 26), CFrame = cf * CFrame.new(0, 0.6, -half + 13), Color = Color3.fromRGB(255, 150, 45), Material = Enum.Material.Plastic })
-	applyStuds(floor, 2)
-	applyStuds(walkway, 2)
+	applyStuds(floor, 4 / 3)
+	applyStuds(walkway, 4 / 3)
 
 	-- Wooden beams around the edge (gap at the entrance), with a strip of the plot's color
 	for _, x in { -half + 0.6, half - 0.6 } do
