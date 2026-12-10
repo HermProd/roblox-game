@@ -8,6 +8,7 @@ local RockData = require(ReplicatedStorage.Shared.RockData)
 local Remotes = require(script.Parent.Remotes)
 local PlayerData = require(script.Parent.PlayerData)
 local RockModel = require(script.Parent.RockModel)
+local Celebrate = require(script.Parent.Celebrate)
 
 local RollMachine = {}
 
@@ -16,7 +17,6 @@ local ROW_Z = -40
 local SPACING = 24
 
 local rng = Random.new()
-local lastRoll = setmetatable({}, { __mode = "k" })
 
 local function formatNumber(n)
 	local withCommas = tostring(math.floor(n)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
@@ -33,21 +33,22 @@ local function formatPercent(p)
 	return string.format("%.1f%%", p)
 end
 
-local function roll(player, roller)
-	local now = os.clock()
-	if lastRoll[player] and now - lastRoll[player] < 0.4 then
-		return -- stop button-mashing from rolling twice
+local function roll(player, roller, emitter)
+	if not PlayerData.TryStartReveal(player) then
+		return -- still watching the last roll
 	end
-	lastRoll[player] = now
 
 	if not PlayerData.SpendCoins(player, roller.Cost) then
+		PlayerData.CancelReveal(player)
 		Remotes.Announce:FireClient(player, "Not enough coins! The " .. roller.Name .. " costs " .. formatNumber(roller.Cost) .. ".", 2)
 		return
 	end
 
 	local rock = RockData.RollRandom(rng, roller.Weights)
-	PlayerData.AddRock(player, rock.Id)
+	PlayerData.AddRock(player, rock.Id, Celebrate.RevealDelay)
 	Remotes.RollResult:FireClient(player, rock.Id)
+	Celebrate.Burst(emitter, rock.Id)
+	Celebrate.AnnounceBigPull(player, rock.Id, "rolled")
 end
 
 local function part(parent, props)
@@ -79,7 +80,7 @@ local function buildRoller(roller, origin)
 		Color = roller.Color,
 		Material = Enum.Material.Neon,
 	})
-	part(model, {
+	local dome = part(model, {
 		Name = "Dome",
 		Shape = Enum.PartType.Ball,
 		Size = Vector3.one * 7,
@@ -155,8 +156,10 @@ local function buildRoller(roller, origin)
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 	prompt.Parent = base
+	CollectionService:AddTag(prompt, "RollPrompt") -- players' screens hide it during a reveal
+	local emitter = Celebrate.MakeEmitter(dome)
 	prompt.Triggered:Connect(function(player)
-		roll(player, roller)
+		roll(player, roller, emitter)
 	end)
 
 	model.PrimaryPart = base

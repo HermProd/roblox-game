@@ -14,109 +14,11 @@ local Config = require(Shared:WaitForChild("Config"))
 local Hud = {}
 
 local player = Players.LocalPlayer
-local FONT = Enum.Font.FredokaOne
-local DARK = Color3.fromRGB(30, 30, 45)
-local WHITE = Color3.new(1, 1, 1)
-local GOLD = Color3.fromRGB(255, 210, 70)
-
--- Small helper: new("Frame", { props }, { children })
-local function new(className, props, children)
-	local inst = Instance.new(className)
-	for key, value in props do
-		if key ~= "Parent" then
-			inst[key] = value
-		end
-	end
-	for _, child in children or {} do
-		child.Parent = inst
-	end
-	inst.Parent = props.Parent
-	return inst
-end
-
-local function rounded(radius)
-	return new("UICorner", { CornerRadius = radius or UDim.new(0, 12) })
-end
-
-local function outline(thickness)
-	return new("UIStroke", { Thickness = thickness or 3, Color = DARK, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
-end
-
-local function text(props)
-	props.BackgroundTransparency = 1
-	props.Font = FONT
-	props.TextColor3 = props.TextColor3 or WHITE
-	props.TextScaled = true
-	return new("TextLabel", props, { new("UIStroke", { Thickness = 2, Color = DARK }) })
-end
-
-local function formatNumber(n)
-	local s = tostring(math.floor(n))
-	local withCommas = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
-	if withCommas:sub(1, 1) == "," then
-		withCommas = withCommas:sub(2)
-	end
-	return withCommas
-end
-
--- A little rock face made of UI circles. Returns the body frame.
-local function rockFace(size, parent)
-	local circle = UDim.new(0.5, 0)
-	local body = new("Frame", {
-		Name = "Face",
-		Size = UDim2.fromOffset(size, size),
-		BackgroundColor3 = Color3.fromRGB(140, 140, 145),
-		Parent = parent,
-	}, { rounded(circle), outline(2) })
-	for _, x in { 0.32, 0.68 } do
-		new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(x, 0.42),
-			Size = UDim2.fromScale(0.17, 0.17),
-			BackgroundColor3 = Color3.fromRGB(20, 20, 25),
-			Parent = body,
-		}, { rounded(circle) })
-	end
-	for _, x in { 0.2, 0.8 } do
-		new("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(x, 0.62),
-			Size = UDim2.fromScale(0.15, 0.1),
-			BackgroundColor3 = Color3.fromRGB(255, 140, 170),
-			BackgroundTransparency = 0.2,
-			Parent = body,
-		}, { rounded(circle) })
-	end
-	return body
-end
-
-local RAINBOW = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 90)),
-	ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 220, 80)),
-	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(100, 230, 120)),
-	ColorSequenceKeypoint.new(0.75, Color3.fromRGB(90, 170, 255)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(220, 110, 255)),
-})
-
--- Colors a rock face for a rock key, including Golden/Rainbow mutations.
-local function paintFace(face, key)
-	local rock, mutation = RockData.Parse(key)
-	local old = face:FindFirstChild("Rainbow")
-	if old then
-		old:Destroy()
-	end
-	if not rock then
-		return
-	end
-	if mutation and mutation.Name == "Rainbow" then
-		face.BackgroundColor3 = WHITE
-		new("UIGradient", { Name = "Rainbow", Color = RAINBOW, Rotation = 45, Parent = face })
-	elseif mutation then
-		face.BackgroundColor3 = rock.Color:Lerp(mutation.Color, 0.75)
-	else
-		face.BackgroundColor3 = rock.Color
-	end
-end
+local UIKit = require(script.Parent.UIKit)
+local Reveal = require(script.Parent.Reveal)
+local FONT, WHITE, GOLD = UIKit.FONT, UIKit.WHITE, UIKit.GOLD
+local new, rounded, outline, text = UIKit.new, UIKit.rounded, UIKit.outline, UIKit.text
+local formatNumber, rockFace, paintFace = UIKit.formatNumber, UIKit.rockFace, UIKit.paintFace
 
 function Hud.Start()
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -366,75 +268,14 @@ function Hud.Start()
 		onInventory(remotes:WaitForChild("GetInventory"):InvokeServer())
 	end)
 
-	---------------------------------------------------------------- Result popup (rolls and mutations)
-	local popup = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.fromOffset(300, 250),
-		BackgroundColor3 = Color3.fromRGB(60, 55, 90),
-		Visible = false,
-		ZIndex = 10,
-		Parent = gui,
-	}, { rounded(UDim.new(0, 16)), outline(4) })
-	local popupScale = new("UIScale", { Parent = popup })
-	local popupStroke = popup:FindFirstChildOfClass("UIStroke")
-	local popupTitle = text({ Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 0, 32), Text = "", Parent = popup })
-	local popupFace = rockFace(100, popup)
-	popupFace.AnchorPoint = Vector2.new(0.5, 0)
-	popupFace.Position = UDim2.new(0.5, 0, 0, 50)
-	local popupName = text({ Position = UDim2.fromOffset(10, 158), Size = UDim2.new(1, -20, 0, 32), Text = "", Parent = popup })
-	local popupRarity = text({ Position = UDim2.fromOffset(10, 190), Size = UDim2.new(1, -20, 0, 24), Text = "", Parent = popup })
-	local popupIncome = text({ Position = UDim2.fromOffset(10, 216), Size = UDim2.new(1, -20, 0, 22), Text = "", TextColor3 = GOLD, Parent = popup })
-
-	local function showRock(key, revealed)
-		local _, mutation = RockData.Parse(key)
-		local rarity = RockData.GetRarity(key)
-		paintFace(popupFace, key)
-		popupName.Text = RockData.GetDisplayName(key)
-		popupName.TextColor3 = mutation and mutation.Color or WHITE
-		popupRarity.Text = revealed and rarity.Name or "?"
-		popupRarity.TextColor3 = rarity.Color
-		popupIncome.Text = revealed and ("+" .. formatNumber(RockData.GetIncome(key)) .. " coins / sec") or ""
-		popupStroke.Color = revealed and (mutation and mutation.Color or rarity.Color) or DARK
-	end
-
-	-- Flicks through `pool` (a list of rock keys) for suspense, then shows `key`.
-	local revealToken = 0
-	local function reveal(spinTitle, pool, finalTitle, key)
-		revealToken += 1
-		local token = revealToken
-
-		popup.Visible = true
-		popupTitle.Text = spinTitle
-		for i = 1, 12 do
-			if token ~= revealToken then
-				return
-			end
-			showRock(pool[math.random(#pool)], false)
-			task.wait(0.05 + i * 0.012)
-		end
-		if token ~= revealToken then
-			return
-		end
-
-		popupTitle.Text = finalTitle
-		showRock(key, true)
-		popupScale.Scale = 0.6
-		TweenService:Create(popupScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-
-		task.wait(2.5)
-		if token == revealToken then
-			popup.Visible = false
-		end
-	end
-
+	---------------------------------------------------------------- Roll reveal
 	local allRockIds = {}
 	for _, rock in RockData.Rocks do
 		table.insert(allRockIds, rock.Id)
 	end
 	remotes:WaitForChild("RollResult").OnClientEvent:Connect(function(key)
 		if RockData.Parse(key) then
-			reveal("Rolling...", allRockIds, "You got...", key)
+			Reveal.Play("Rolling...", allRockIds, "You got...", key)
 		end
 	end)
 
@@ -505,7 +346,7 @@ function Hud.Start()
 	end
 
 	local function mutate(rockId)
-		if mutating then
+		if mutating or Reveal.IsPlaying() then
 			return
 		end
 		mutating = true
@@ -518,7 +359,7 @@ function Hud.Start()
 		for _, mutation in RockData.Mutations do
 			table.insert(pool, RockData.MakeKey(rockId, mutation.Name))
 		end
-		task.spawn(reveal, "Mutating...", pool, mutationName and (mutationName:upper() .. " MUTATION!") or "No mutation...", key)
+		Reveal.Play("Mutating...", pool, mutationName and (mutationName:upper() .. " MUTATION!") or "No mutation...", key)
 	end
 
 	renderMutation = function()

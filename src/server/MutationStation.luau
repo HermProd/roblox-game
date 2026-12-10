@@ -1,10 +1,13 @@
 -- The Mutation Station: a bubbling cauldron. Press E (or X) to open the mutation screen.
--- The actual mutating happens in PlayerData.Mutate.
+-- The actual mutating happens in PlayerData.Mutate; this file handles the request and effects.
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(script.Parent.Remotes)
 local RockModel = require(script.Parent.RockModel)
+local PlayerData = require(script.Parent.PlayerData)
+local Celebrate = require(script.Parent.Celebrate)
 
 local MutationStation = {}
 
@@ -81,9 +84,25 @@ function MutationStation.Build()
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
 	prompt.Parent = pot
+	CollectionService:AddTag(prompt, "RollPrompt") -- players' screens hide it during a reveal
 	prompt.Triggered:Connect(function(player)
 		Remotes.OpenMutation:FireClient(player)
 	end)
+
+	local emitter = Celebrate.MakeEmitter(goo)
+	Remotes.Mutate.OnServerInvoke = function(player, rockId)
+		if not PlayerData.TryStartReveal(player) then
+			return nil -- still watching the last reveal
+		end
+		local key, mutationName = PlayerData.Mutate(player, rockId, Celebrate.RevealDelay)
+		if not key then
+			PlayerData.CancelReveal(player)
+			return nil
+		end
+		Celebrate.Burst(emitter, key)
+		Celebrate.AnnounceBigPull(player, key, "mutated")
+		return key, mutationName
+	end
 
 	model.PrimaryPart = pot
 	model.Parent = workspace

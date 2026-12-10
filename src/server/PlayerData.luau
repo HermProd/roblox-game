@@ -157,19 +157,49 @@ function PlayerData.SpendCoins(player, amount)
 	return true
 end
 
-function PlayerData.AddRock(player, key)
+-- The rock is saved right away. If `revealDelay` is given, the pet, income and
+-- inventory screen only update after that many seconds, so the reveal animation isn't spoiled.
+local function updateRocksLater(player, data, revealDelay)
+	if not revealDelay then
+		updateRocks(player, data)
+		return
+	end
+	task.delay(revealDelay, function()
+		if profiles[player] == data then
+			updateRocks(player, data)
+		end
+	end)
+end
+
+function PlayerData.AddRock(player, key, revealDelay)
 	local data = profiles[player]
 	if not data then
 		return
 	end
 	data.Rocks[key] = (data.Rocks[key] or 0) + 1
-	updateRocks(player, data)
+	updateRocksLater(player, data, revealDelay)
+end
+
+-- Only one roll or mutation at a time: returns false if the player's last reveal
+-- animation is still playing.
+local revealStarted = setmetatable({}, { __mode = "k" })
+function PlayerData.TryStartReveal(player)
+	local now = os.clock()
+	if revealStarted[player] and now - revealStarted[player] < Config.RevealLockTime then
+		return false
+	end
+	revealStarted[player] = now
+	return true
+end
+
+function PlayerData.CancelReveal(player)
+	revealStarted[player] = nil
 end
 
 -- Mutation Station: takes Config.MutationCost of a (non-mutated) rock and gives one back,
 -- maybe mutated. Returns the key of the rock you got and the mutation (or nil), or nil if not allowed.
 local mutationRng = Random.new()
-function PlayerData.Mutate(player, rockId)
+function PlayerData.Mutate(player, rockId, revealDelay)
 	local data = profiles[player]
 	if not data or type(rockId) ~= "string" then
 		return nil
@@ -199,7 +229,7 @@ function PlayerData.Mutate(player, rockId)
 	if data.Rocks[rockId] <= 0 then
 		data.Rocks[rockId] = nil
 	end
-	updateRocks(player, data)
+	updateRocksLater(player, data, revealDelay)
 	return key, result and result.Name
 end
 
@@ -246,16 +276,6 @@ function PlayerData.SaveAll()
 	while pending > 0 and os.clock() - started < 25 do
 		task.wait(0.1)
 	end
-end
-
-local lastMutate = setmetatable({}, { __mode = "k" })
-Remotes.Mutate.OnServerInvoke = function(player, rockId)
-	local now = os.clock()
-	if lastMutate[player] and now - lastMutate[player] < 0.5 then
-		return nil
-	end
-	lastMutate[player] = now
-	return PlayerData.Mutate(player, rockId)
 end
 
 Remotes.GetInventory.OnServerInvoke = function(player)

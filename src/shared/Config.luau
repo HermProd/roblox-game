@@ -44,6 +44,10 @@ return {
 	RaceRewards = { 500, 250, 100 }, -- coins for 1st, 2nd, 3rd
 	FinishReward = 25, -- coins for everyone else who reaches the bottom
 
+	-- Roll / mutation reveal animation
+	RevealShakeTime = 1.5, -- seconds of suspense before the rock is revealed
+	RevealLockTime = 3.5, -- seconds before you can roll or mutate again (about as long as the whole animation)
+
 	-- Mutation Station: how many of the same rock you put in to get one back
 	-- (the mutation chances are in RockData.Mutations)
 	MutationCost = 5,
