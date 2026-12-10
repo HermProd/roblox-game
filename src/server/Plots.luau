@@ -421,7 +421,7 @@ lantern = function(model, at)
 end
 
 -- Extra mine stuff: crates, barrels, TNT, tools, support beams, an ore pile and loose rocks
-decorate = function(model, cf, half)
+decorate = function(model, cf, half, color)
 	local wood = Enum.Material.Wood
 	local function crate(at, size)
 		part(model, { Name = "Crate", Size = Vector3.one * size, CFrame = cf * at, Color = Color3.fromRGB(175, 130, 80), Material = Enum.Material.WoodPlanks })
@@ -482,21 +482,70 @@ decorate = function(model, cf, half)
 		part(model, {
 			Name = "OrePile",
 			Size = Vector3.one * size,
-			CFrame = cf * CFrame.new(17 + pile:NextNumber(-1.8, 1.8), 0.5 + size / 2 + (i > 6 and 0.9 or 0), -22 + pile:NextNumber(-1.8, 1.8)) * CFrame.Angles(pile:NextNumber(0, 3), pile:NextNumber(0, 3), 0),
+			CFrame = cf * CFrame.new(18.5 + pile:NextNumber(-1.6, 1.6), 0.5 + size / 2 + (i > 6 and 0.9 or 0), -18.5 + pile:NextNumber(-1.6, 1.6)) * CFrame.Angles(pile:NextNumber(0, 3), pile:NextNumber(0, 3), 0),
 			Color = i % 3 == 0 and ORE_COLORS[pile:NextInteger(1, #ORE_COLORS)] or Color3.fromRGB(110, 100, 95),
 			Material = i % 3 == 0 and Enum.Material.Neon or Enum.Material.Slate,
 			CanCollide = false,
 		})
 	end
 	for _, x in { -1.4, 1.4 } do
-		part(model, { Name = "BufferPost", Size = Vector3.new(0.6, 2.2, 0.6), CFrame = cf * CFrame.new(24.5 + x, 1.6, -half + 6.8), Color = DARK_WOOD, Material = wood })
+		part(model, { Name = "BufferPost", Size = Vector3.new(0.6, 2.2, 0.6), CFrame = cf * CFrame.new(24.5 + x, 1.6, -16), Color = DARK_WOOD, Material = wood })
 	end
-	part(model, { Name = "Buffer", Size = Vector3.new(3.8, 0.8, 0.8), CFrame = cf * CFrame.new(24.5, 2.4, -half + 6.8), Color = Color3.fromRGB(205, 50, 45) })
+	part(model, { Name = "Buffer", Size = Vector3.new(3.8, 0.8, 0.8), CFrame = cf * CFrame.new(24.5, 2.4, -16), Color = Color3.fromRGB(205, 50, 45) })
+
+	-- Front-right corner: a mine shaft going straight down, with a wooden winch over it
+	local shaft = cf * CFrame.new(19.5, 0.5, -22.5)
+	part(model, { Name = "ShaftRim", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, 6, 6), CFrame = shaft * CFrame.new(0, 0.4, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(120, 110, 105), Material = Enum.Material.Cobblestone })
+	part(model, { Name = "ShaftHole", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.82, 4.4, 4.4), CFrame = shaft * CFrame.new(0, 0.41, 0) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(10, 8, 8) })
+	for _, side in { -1, 1 } do
+		for _, lean in { -1, 1 } do
+			part(model, { Name = "WinchLeg", Size = Vector3.new(0.6, 7, 0.6), CFrame = shaft * CFrame.new(side * 3, 3.6, lean * 0.9) * CFrame.Angles(lean * math.rad(-14), 0, 0), Color = WOOD, Material = wood })
+		end
+	end
+	part(model, { Name = "WinchAxle", Shape = Enum.PartType.Cylinder, Size = Vector3.new(6.6, 0.4, 0.4), CFrame = shaft * CFrame.new(0, 6.9, 0), Color = Color3.fromRGB(70, 70, 75), Material = Enum.Material.Metal })
+	part(model, { Name = "WinchDrum", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 1.4, 1.4), CFrame = shaft * CFrame.new(0, 6.9, 0), Color = Color3.fromRGB(150, 100, 60), Material = wood })
+	part(model, { Name = "WinchWheel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2.8, 2.8), CFrame = shaft * CFrame.new(3.4, 6.9, 0), Color = DARK_WOOD, Material = wood })
+	part(model, { Name = "WinchRope", Size = Vector3.new(0.15, 6, 0.15), CFrame = shaft * CFrame.new(0, 3.6, 0.6), Color = Color3.fromRGB(200, 175, 120), Material = Enum.Material.Fabric, CanCollide = false })
+	part(model, { Name = "WinchBucket", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, 1.3, 1.3), CFrame = shaft * CFrame.new(0, 1.6, 0.6) * CFrame.Angles(0, 0, math.pi / 2), Color = Color3.fromRGB(85, 80, 90), Material = Enum.Material.Metal, CanCollide = false })
+
+	-- Banners in the plot's color hanging from the entrance frame
+	for _, side in { -1, 1 } do
+		part(model, { Name = "Banner", Size = Vector3.new(2, 4, 0.1), CFrame = cf * CFrame.new(side * 4.5, 8.4, -half + 1.4), Color = color, Material = Enum.Material.Fabric, CanCollide = false })
+		part(model, { Name = "BannerTip", Size = Vector3.new(1.4, 1.4, 0.1), CFrame = cf * CFrame.new(side * 4.5, 6.4, -half + 1.4) * CFrame.Angles(0, 0, math.rad(45)), Color = color, Material = Enum.Material.Fabric, CanCollide = false })
+		part(model, { Name = "BannerRod", Size = Vector3.new(2.6, 0.2, 0.2), CFrame = cf * CFrame.new(side * 4.5, 10.4, -half + 1.4), Color = Color3.fromRGB(70, 70, 75), Material = Enum.Material.Metal, CanCollide = false })
+	end
+
+	-- Glowing crystal clusters growing out of the base of the back wall
+	for _, x in { -20, -10, 0, 10 } do
+		for i = 1, 3 do
+			part(model, {
+				Name = "Crystal",
+				Size = Vector3.new(0.7, pile:NextNumber(1.6, 2.8), 0.7),
+				CFrame = cf * CFrame.new(x + (i - 2) * 0.8 + 5, 1.2, half - 4.3) * CFrame.Angles(pile:NextNumber(-0.5, 0.5), 0, (i - 2) * 0.45),
+				Color = ORE_COLORS[(math.floor(x / 10) + 3) % #ORE_COLORS + 1],
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+			})
+		end
+	end
+
+	-- Sacks of ore by the crates
+	for i, at in { Vector3.new(-23, 0, -19.5), Vector3.new(-20.8, 0, -20) } do
+		part(model, { Name = "Sack", Shape = Enum.PartType.Ball, Size = Vector3.new(2.2, 2.2, 2.2), CFrame = cf * CFrame.new(at + Vector3.new(0, 1.5, 0)), Color = Color3.fromRGB(190, 165, 120), Material = Enum.Material.Fabric })
+		part(model, { Name = "SackTie", Size = Vector3.new(0.7, 0.5, 0.7), CFrame = cf * CFrame.new(at + Vector3.new(0, 2.7, 0)) * CFrame.Angles(0, i, 0), Color = Color3.fromRGB(140, 115, 80), Material = Enum.Material.Fabric, CanCollide = false })
+	end
+
+	-- A "careful" sign by the tunnel
+	local warnSpot = cf * CFrame.new(19.5, 0.5, half - 7) * CFrame.Angles(0, math.pi, 0)
+	part(model, { Name = "WarnPost", Size = Vector3.new(0.4, 3.6, 0.4), CFrame = warnSpot * CFrame.new(0, 1.8, 0), Color = DARK_WOOD, Material = wood })
+	part(model, { Name = "WarnSign", Size = Vector3.new(2.2, 2.2, 0.2), CFrame = warnSpot * CFrame.new(0, 3.6, -0.25) * CFrame.Angles(0, 0, math.rad(45)), Color = Color3.fromRGB(255, 200, 40) })
+	part(model, { Name = "WarnMark", Size = Vector3.new(0.35, 1, 0.22), CFrame = warnSpot * CFrame.new(0, 3.75, -0.3), Color = Color3.fromRGB(30, 30, 30), CanCollide = false })
+	part(model, { Name = "WarnDot", Size = Vector3.new(0.35, 0.3, 0.22), CFrame = warnSpot * CFrame.new(0, 3, -0.3), Color = Color3.fromRGB(30, 30, 30), CanCollide = false })
 
 	-- Loose rocks along the edges
 	for _ = 1, 10 do
 		local size = pile:NextNumber(0.5, 1.1)
-		local x = pile:NextNumber() < 0.5 and pile:NextNumber(-25, -8) or pile:NextNumber(8, 21)
+		local x = pile:NextNumber() < 0.5 and pile:NextNumber(-22, -8) or pile:NextNumber(8, 19)
 		part(model, {
 			Name = "LooseRock",
 			Size = Vector3.new(size * 1.3, size, size),
@@ -578,7 +627,7 @@ local function buildPlot(spot)
 	local tunnel = cf * CFrame.new(24.5, 0.5, half - 5.4)
 	part(model, { Name = "TunnelDark", Size = Vector3.new(5, 7, 0.4), CFrame = tunnel * CFrame.new(0, 4, 0.6), Color = Color3.fromRGB(15, 12, 12), CanCollide = false })
 	mineFrame(model, tunnel, 6, 8, 1)
-	railTrack(model, cf, Vector3.new(24.5, 0, half - 6), Vector3.new(24.5, 0, -half + 9))
+	railTrack(model, cf, Vector3.new(24.5, 0, half - 6), Vector3.new(24.5, 0, -15))
 
 	-- Entrance: a big timber mine frame with the owner's sign hanging from it
 	local entrance = cf * CFrame.new(0, 0.5, -half + 0.6)
@@ -629,8 +678,9 @@ local function buildPlot(spot)
 		onUpgradePrompt(plot, player)
 	end)
 
-	-- Minecart at the end of the rails: walk into it to collect your coins
-	local cartCFrame = cf * CFrame.new(24.5, 0.5, -half + 11)
+	-- Minecart at the end of the rails, on the right side wall (opposite the Mining Speed board):
+	-- walk into it to collect your coins. Turned so it sits along the rails; its -Z faces into the plot.
+	local cartCFrame = cf * CFrame.new(24.5, 0.5, -11) * CFrame.Angles(0, math.pi / 2, 0)
 	plot.cartCFrame = cartCFrame
 	model:SetAttribute("CartPosition", (cartCFrame * CFrame.new(0, 3, 0)).Position)
 	local metal = Color3.fromRGB(85, 80, 90)
@@ -661,10 +711,13 @@ local function buildPlot(spot)
 	goldLight.Parent = plot.gold
 	local hitbox = part(model, { Name = "CollectZone", Size = Vector3.new(8, 6, 7), CFrame = cartCFrame * CFrame.new(0, 3, 0), Transparency = 1, CanCollide = false })
 	-- sign above the cart
-	local padSign = part(model, { Name = "CollectSign", Size = Vector3.new(8, 3.6, 0.4), CFrame = cartCFrame * CFrame.new(0, 6.8, 2.4), Color = Color3.fromRGB(160, 115, 75), Material = Enum.Material.WoodPlanks })
+	local padSign = part(model, { Name = "CollectSign", Size = Vector3.new(9, 3.8, 0.4), CFrame = cartCFrame * CFrame.new(0, 6.9, 2.7), Color = Color3.fromRGB(160, 115, 75), Material = Enum.Material.WoodPlanks })
 	for _, side in { -1, 1 } do
-		part(model, { Name = "SignPost", Size = Vector3.new(0.5, 8.6, 0.5), CFrame = cartCFrame * CFrame.new(side * 3.6, 4.3, 2.7), Color = DARK_WOOD, Material = Enum.Material.Wood })
+		part(model, { Name = "SignPost", Size = Vector3.new(0.7, 9.4, 0.7), CFrame = cartCFrame * CFrame.new(side * 5, 4.7, 3), Color = DARK_WOOD, Material = Enum.Material.Wood })
 	end
+	part(model, { Name = "SignRoof", Size = Vector3.new(11.6, 0.4, 2.6), CFrame = cartCFrame * CFrame.new(0, 9.5, 2.3) * CFrame.Angles(math.rad(-20), 0, 0), Color = DARK_WOOD, Material = Enum.Material.WoodPlanks })
+	part(model, { Name = "SignTrim", Size = Vector3.new(9.4, 0.3, 0.5), CFrame = cartCFrame * CFrame.new(0, 4.85, 2.7), Color = color, Material = Enum.Material.Neon, CanCollide = false })
+	lantern(model, cartCFrame * CFrame.new(0, 8.9, 1.6))
 	plot.storedLabel = surfaceText(padSign, Enum.NormalId.Front)
 	plot.storedLabel.TextColor3 = Color3.fromRGB(255, 225, 120)
 
@@ -690,7 +743,7 @@ local function buildPlot(spot)
 		refreshStored(plot)
 	end)
 
-	decorate(model, cf, half)
+	decorate(model, cf, half, color)
 
 	model.Parent = workspace:FindFirstChild("Plots")
 	table.insert(plots, plot)

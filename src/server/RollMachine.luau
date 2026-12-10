@@ -158,6 +158,7 @@ local function buildRoller(roller, origin, index)
 	sign.AlwaysOnTop = true -- never hidden behind the dome, trees or other machines
 	sign.LightInfluence = 0
 	sign.MaxDistance = 200
+	CollectionService:AddTag(sign, "RollerName") -- hidden on your screen while you're out at the plots (client/PlotClient.luau)
 
 	-- The name is also printed on the front of the machine (the side facing the fountain)
 	local plate = Instance.new("SurfaceGui")

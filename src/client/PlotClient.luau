@@ -310,8 +310,22 @@ function PlotClient.Start()
 		return root and entrance and (root.Position - entrance).Magnitude < 45
 	end
 
+	-- Roller names show through walls, so hide them while you're out at the plots
+	local function awayFromRollers()
+		local camera = workspace.CurrentCamera
+		if not camera then
+			return false
+		end
+		local offset = camera.Focus.Position - Config.HubCenter
+		return Vector3.new(offset.X, 0, offset.Z).Magnitude > 80
+	end
+
 	task.spawn(function()
 		while true do
+			local hideNames = awayFromRollers()
+			for _, nameTag in CollectionService:GetTagged("RollerName") do
+				nameTag.Enabled = not hideNames
+			end
 			button.Text = nearMyPlot() and "Go to Rollers" or "My Plot"
 			task.wait(0.5)
 		end
