@@ -35,6 +35,15 @@ function Hub.StationCFrame()
 	return CFrame.lookAt(position, position - direction)
 end
 
+-- Where the Sell Station stands: on the plaza between the first roller and the Mutation Station,
+-- with its front (-Z, the counter) facing the fountain.
+function Hub.SellCFrame()
+	local angle = math.rad(-54)
+	local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
+	local position = CENTER + direction * 50
+	return CFrame.lookAt(position, position - direction)
+end
+
 local function part(parent, props)
 	local p = Instance.new("Part")
 	p.Anchored = true

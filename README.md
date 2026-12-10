@@ -18,11 +18,11 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
   - Crystal Roller: 40,000 coins, x25 (Common to Legendary)
   - Cosmic Roller: 500,000 coins, x125 (Common to Mythic)
 - **Rocks only earn coins while mining on your plot.** Rarer and mutated rocks mine more.
+- **Sell Station** (the striped market stall on the plaza): sell rocks you don't need for **half their roller's roll price** (`Config.SellFraction`). Rocks mining on your plot aren't listed.
 - **Your own plot**: the 8 plots form a ring around the rollers and Mutation Station in the middle, and you spawn at yours (**My Plot** / **Go to Rollers** button on the left). Up to 10 mine slots: the first is free, each one after costs more. Plots look like little mineshafts. Put a rock in a slot and it swings a pickaxe, mining its coins/sec nonstop; the gold piles up in your **minecart**, so walk into the cart on the right wall of your plot to grab the coins. Upgrade **Mining Speed** (+25% per level, up to level 30) at the board on the left wall of your plot. The Rock Index bonus and Double Coins boost mining. Set the game's **Max Players to 8** (Creator Hub > your game > Places > Configure Place).
 - **Mutation Station** (the glowing cauldron right behind the rollers): put in 5 of the same rock, get 1 back. 35% Golden (3x coins), 10% Rainbow (10x coins), 55% no mutation.
-- **Your 3 best rocks follow you around** as pets, each with a personality (Bouncy, Sleepy, Zoomy, Curious, Shy or Show-off).
 - **24 rocks** to collect, 5 to 7 per roller.
-- **The map**: hills, rock spires, a rounded lake with an island, a river with a bridge, a glowing crystal grove, a rock arch, an autumn grove, mushrooms and a fairy ring.
+- **The map**: a compact valley: the plaza in the middle, the ring of plots, trees, flowers and mushrooms between the plots, and rocky mountains right behind the plots as the border (with an invisible wall).
 - **Weather**: every 8 minutes, for 1 minute, it rains, snows, storms (dark clouds, wind, lightning) or (rarely) stars fall. Every roll during weather has a 1% chance of its exclusive mutation: Rain = Dewdrop (2x), Snow = Frosty (3x), Thunderstorm = Electric (5x), Starfall = Starstruck (12x). Add audio IDs to `WeatherSounds` in Config for rain/thunder/wind sounds.
 - **Night event**: every 10 minutes the sky fades to a starry night for 3 minutes and the **shiny pebble hunt** begins: glowing pebbles appear around the map. Walk into them for coins (Shiny Pebble, Shiny Gem, or a rare Golden Nugget).
 - **Quests sidebar** (button on the right, **F** or **LB**): 3 daily quests (new ones every day at midnight UTC) and a free Crystal Roller roll for finishing all 3.
@@ -43,7 +43,7 @@ Rough pacing: Shiny Roller after about 5-10 minutes, Crystal after about 15-35 m
 | `src/shared/Config.luau` | Roller prices and odds, earning slots, race rewards, music. **Change numbers here to tune the game.** |
 | `src/shared/RockData.luau` | Every rarity, rock character and mutation. Add new rocks here. |
 | `src/server/RollMachine.luau` | The Rock Roller machines |
-| `src/server/Map.luau` | Terrain, trees, flowers, lake, mountains and lighting |
+| `src/server/Map.luau` | Terrain, the mountain border, trees, flowers and lighting |
 | `src/server/MutationStation.luau` | The Mutation Station cauldron |
 | `src/server/Pebbles.luau` | Shiny pebble hunt (at night) |
 | `src/client/DayNight.luau` | Fades the sky between day and night |
@@ -54,13 +54,14 @@ Rough pacing: Shiny Roller after about 5-10 minutes, Crystal after about 15-35 m
 | `src/client/Reveal.luau` | The roll / mutation reveal animation |
 | `src/client/Music.luau` | Background music and the music button |
 | `src/server/Race.luau` | The hill and the race |
+| `src/server/SellStation.luau` | The Sell Station stall and selling rocks |
+| `src/client/SellClient.luau` | The Sell Station screen |
 | `src/server/Hub.luau` | The plaza in the middle: fountain, golden statue, walkways, where the rollers and Mutation Station go |
 | `src/server/Plots.luau` | Mineshaft plots, mine slots, pickaxes, Mining Speed, the minecart |
 | `src/client/PlotClient.luau` | Rock picker, mining animation, My Plot button |
 | `src/server/Weather.luau` | Picks the weather and its roll mutation |
 | `src/client/Weather.luau` | Rain, snow, lightning and starfall on screen |
 | `src/server/PlayerData.luau` | Coins, rocks, saving |
-| `src/server/Pets.luau` | The 3 rocks that follow you, and their personalities |
 | `src/client/Hud.luau` | Everything on screen |
 | `src/client/RaceClient.luau` | Steering during the race |
 

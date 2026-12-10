@@ -5,7 +5,6 @@ local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 local Server = script.Parent
 local PlayerData = require(Server.PlayerData)
 local RollMachine = require(Server.RollMachine)
-local Pets = require(Server.Pets)
 local Race = require(Server.Race)
 local Map = require(Server.Map)
 local MutationStation = require(Server.MutationStation)
@@ -15,6 +14,7 @@ local Shop = require(Server.Shop)
 local Weather = require(Server.Weather)
 local Plots = require(Server.Plots)
 local Hub = require(Server.Hub)
+local SellStation = require(Server.SellStation)
 
 if Config.BuildMap then
 	Map.Build(Race.Track)
@@ -22,6 +22,7 @@ end
 Hub.Build()
 RollMachine.Build()
 MutationStation.Build()
+SellStation.Build()
 Plots.Build()
 Race.BuildTrack()
 Quests.SetFreeRollHandler(RollMachine.FreeRoll)
@@ -35,7 +36,6 @@ local function onPlayerAdded(player)
 		task.spawn(Shop.Init, player)
 		Plots.Assign(player)
 	end
-	Pets.Track(player)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)

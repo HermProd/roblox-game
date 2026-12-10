@@ -24,6 +24,8 @@ local Remotes = {
 	Claim = make("RemoteFunction", "Claim"), -- player -> server: claim a quest / bonus / gift reward
 	OpenSlotPicker = make("RemoteEvent", "OpenSlotPicker"), -- server -> player: pick a rock for this mine slot
 	PlotPlace = make("RemoteFunction", "PlotPlace"), -- player -> server: put this rock in that mine slot
+	OpenSell = make("RemoteEvent", "OpenSell"), -- server -> player: open the Sell Station screen
+	SellRock = make("RemoteFunction", "SellRock"), -- player -> server: sell some of this rock
 	Toast = make("RemoteEvent", "Toast"), -- server -> player: small message near the bottom (e.g. "+45 coins")
 }
 

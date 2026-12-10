@@ -9,6 +9,9 @@ return {
 	-- fountain, and the player plots in a ring around that.
 	HubCenter = Vector3.new(0, 0, -20),
 
+	-- Sell Station: you get back this much of what the rock's roller costs per roll (0.5 = half)
+	SellFraction = 0.5,
+
 	-- Rock Rollers, cheapest first. Weights are the % chance of each rarity (leave a rarity out for 0%).
 	Rollers = {
 		-- Each roller has its own rocks (see RockData.Rocks). Weights are the % chance of each rarity.
