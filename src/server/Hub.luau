@@ -1,6 +1,7 @@
 -- The center hub: a round stone plaza with a fountain and a golden rock statue in the middle.
--- The 4 rollers and the Mutation Station stand in a circle around the fountain, facing out
--- toward the player plots. Flower planters sit between them, and walkways lead to every plot.
+-- Eight stations stand in a circle around the fountain, facing it. Going around:
+-- 4 Rock Rollers, the Mutation Station, 2 Pet Rollers, the Sell Station.
+-- Flower planters sit between them, and walkways lead to every plot.
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,44 +13,61 @@ local Hub = {}
 
 local CENTER = Config.HubCenter
 local PLAZA_RADIUS = 62
-local STATION_COUNT = 5 -- 4 rollers + the Mutation Station
+local STATION_COUNT = 8
 
--- Direction (flat) from the center to station number `i` (1-4 = rollers, 5 = Mutation Station).
--- The Mutation Station is on the north side; the rollers go around from there.
-local function stationDirection(i)
-	local step = (i % STATION_COUNT) -- station 5 -> 0 (north)
-	local angle = math.rad(-90 + step * 72)
+-- The circle of stations, in order (each one 45 degrees apart, starting on the north side).
+-- They sit between the walkways (walkways are at 22.5 + 45n degrees).
+local SLOTS = {
+	Roller1 = 0,
+	Roller2 = 1,
+	Roller3 = 2,
+	Roller4 = 3,
+	Mutation = 4,
+	Pet1 = 5,
+	Pet2 = 6,
+	Sell = 7,
+}
+
+-- Direction (flat) from the center to a slot in the circle
+local function slotDirection(slot)
+	local angle = math.rad(-90 + slot * 45)
 	return Vector3.new(math.cos(angle), 0, math.sin(angle))
 end
 
 -- Where a roller stands. Rollers are built with their front (+Z), so it faces the fountain.
 function Hub.RollerCFrame(index)
-	local direction = stationDirection(index)
-	local position = CENTER + direction * 29
+	local direction = slotDirection(SLOTS["Roller" .. index] or (index - 1))
+	local position = CENTER + direction * 34
 	return CFrame.lookAt(position, position + direction) -- so +Z points at the middle
+end
+
+-- Where a Pet Roller stands (1 or 2), built the same way as the rock rollers (+Z faces the fountain)
+function Hub.PetRollerCFrame(index)
+	local direction = slotDirection(SLOTS["Pet" .. index])
+	local position = CENTER + direction * 34
+	return CFrame.lookAt(position, position + direction)
 end
 
 -- Where the Mutation Station stands. Its front (-Z, the arch) faces the fountain.
 function Hub.StationCFrame()
-	local direction = stationDirection(STATION_COUNT)
+	local direction = slotDirection(SLOTS.Mutation)
 	local position = CENTER + direction * 38
 	return CFrame.lookAt(position, position - direction)
 end
 
--- Where the Sell Station stands: on the plaza between the first roller and the Mutation Station,
--- with its front (-Z, the counter) facing the fountain.
--- Where the Top Plots leaderboard stands: across from the Sell Station, facing the fountain
-function Hub.LeaderboardCFrame()
-	local angle = math.rad(-126)
-	local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
-	local position = CENTER + direction * 50
+-- Where the Sell Station stands, with its front (-Z, the counter) facing the fountain
+function Hub.SellCFrame()
+	local direction = slotDirection(SLOTS.Sell)
+	local position = CENTER + direction * 40
 	return CFrame.lookAt(position, position - direction)
 end
 
-function Hub.SellCFrame()
-	local angle = math.rad(-54)
+-- Where the Top Plots leaderboard stands: near the edge of the plaza beside the walkway between
+-- the Sell Station and the first roller, facing the fountain
+function Hub.LeaderboardCFrame()
+	local angle = math.rad(-124)
 	local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
-	local position = CENTER + direction * 50
+	local position = CENTER + direction * 57
 	return CFrame.lookAt(position, position - direction)
 end
 
@@ -124,7 +142,7 @@ local function buildFountain(model)
 end
 
 local function buildPlanter(model, direction)
-	local base = CENTER + direction * 33
+	local base = CENTER + direction * 22
 	part(model, {
 		Name = "Planter",
 		Shape = Enum.PartType.Cylinder,
@@ -176,13 +194,13 @@ function Hub.Build()
 			local far = math.sqrt((math.abs(x) + TILE / 2) ^ 2 + (math.abs(z) + TILE / 2) ^ 2)
 			local near = math.sqrt(math.max(0, math.abs(x) - TILE / 2) ^ 2 + math.max(0, math.abs(z) - TILE / 2) ^ 2)
 			if far <= PLAZA_RADIUS - 0.5 and near >= 16.5 then
-				applyStuds(part(model, {
+				part(model, {
 					Name = "PlazaTile",
 					Size = Vector3.new(TILE, 0.2, TILE),
 					CFrame = CFrame.new(CENTER + Vector3.new(x, 0.62, z)),
-					Color = Color3.fromRGB(255, 255, 255), -- all white
-					Material = Enum.Material.Plastic,
-				}), 1.5) -- 4 studs across each 6-stud tile so the rows line up
+					Color = Color3.fromRGB(255, 255, 255), -- all white and smooth
+					Material = Enum.Material.SmoothPlastic,
+				})
 			end
 		end
 	end
@@ -202,9 +220,30 @@ function Hub.Build()
 
 	buildFountain(model)
 
-	-- Planters between the stations
+	-- Spots for the two Pet Rollers (coming soon): a round pad with a sign for now
+	for index = 1, 2 do
+		local cf = Hub.PetRollerCFrame(index)
+		part(model, {
+			Name = "PetPad",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.6, 10, 10),
+			CFrame = cf * CFrame.new(0, 0.85, 0) * CFrame.Angles(0, 0, math.pi / 2),
+			Color = Color3.fromRGB(255, 170, 220),
+		})
+		local marker = part(model, {
+			Name = "PetPadMarker",
+			Size = Vector3.new(1, 1, 1),
+			CFrame = cf * CFrame.new(0, 1.2, 0),
+			Transparency = 1,
+			CanCollide = false,
+			CanQuery = false,
+		})
+		RockModel.AddLabel(marker, "PET ROLLER\nComing soon!", Color3.fromRGB(255, 170, 220), 5)
+	end
+
+	-- Planters between the stations (closer to the fountain, so they don't crowd the stations)
 	for i = 1, STATION_COUNT do
-		local angle = math.rad(-90 + (i - 0.5) * 72)
+		local angle = math.rad(-90 + (i - 0.5) * 45)
 		buildPlanter(model, Vector3.new(math.cos(angle), 0, math.sin(angle)))
 	end
 
