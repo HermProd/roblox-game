@@ -517,6 +517,28 @@ function Hud.Start()
 		Text = "",
 		Parent = gui,
 	})
+	local nightLabel = text({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 40),
+		Size = UDim2.fromOffset(360, 26),
+		Text = "",
+		Parent = gui,
+	})
+	local NIGHT_BLUE = Color3.fromRGB(170, 190, 255)
+	local function updateNightLabel()
+		local now = workspace:GetServerTimeNow()
+		if workspace:GetAttribute("Night") then
+			local seconds = math.max(0, math.floor((workspace:GetAttribute("NightEndTime") or now) - now))
+			nightLabel.Text = string.format("Night! Find shiny pebbles! %d:%02d left", seconds // 60, seconds % 60)
+			nightLabel.TextColor3 = NIGHT_BLUE
+		else
+			local nextNight = workspace:GetAttribute("NextNightTime")
+			local seconds = nextNight and math.max(0, math.floor(nextNight - now)) or 0
+			nightLabel.Text = nextNight and string.format("Night falls in %d:%02d", seconds // 60, seconds % 60) or ""
+			nightLabel.TextColor3 = WHITE
+		end
+	end
+
 	local elapsed = 0
 	RunService.Heartbeat:Connect(function(dt)
 		elapsed += dt
@@ -524,6 +546,7 @@ function Hud.Start()
 			return
 		end
 		elapsed = 0
+		updateNightLabel()
 		if workspace:GetAttribute("RaceActive") then
 			timerLabel.Text = "RACE IN PROGRESS!"
 			timerLabel.TextColor3 = GOLD

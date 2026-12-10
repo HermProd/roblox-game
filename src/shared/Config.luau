@@ -55,10 +55,18 @@ return {
 	-- Rewards below that say "or N seconds of income" give whichever is bigger, so they stay
 	-- worth grabbing as you get richer.
 
-	-- Shiny pebble hunt
+	-- Night event: every so often the sky goes dark and shiny pebbles come out
+	Night = {
+		Interval = 10 * 60, -- seconds from one nightfall to the next (10 minutes)
+		Duration = 3 * 60, -- how long each night lasts (3 minutes)
+		FirstDelay = 90, -- seconds until the first night after the server starts
+		FadeTime = 5, -- seconds for the sky to go dark / light again
+	},
+
+	-- Shiny pebble hunt (pebbles only appear at night, and fade away at sunrise)
 	Pebbles = {
-		MaxOnMap = 30,
-		SpawnEvery = 2.5, -- seconds
+		MaxOnMap = 45,
+		SpawnEvery = 1, -- seconds
 		Lifetime = 120, -- seconds before an uncollected pebble vanishes
 		Kinds = {
 			{ Name = "Shiny Pebble", Chance = 80, Coins = 15, IncomeSeconds = 4, Color = Color3.fromRGB(120, 220, 255), Size = 2 },

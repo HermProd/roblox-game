@@ -1,4 +1,5 @@
--- Shiny pebble hunt: glowing pebbles appear around the map. Walk into one to collect it.
+-- Shiny pebble hunt: at night, glowing pebbles appear around the map. Walk into one to collect it.
+-- At sunrise the leftover pebbles fade away.
 -- Settings are in Config.Pebbles.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -129,6 +130,14 @@ local function spawnOne()
 	end)
 end
 
+-- Sunrise: every pebble still out there disappears
+function Pebbles.ClearAll()
+	if folder then
+		folder:ClearAllChildren()
+	end
+	count = 0
+end
+
 function Pebbles.Start()
 	folder = Instance.new("Folder")
 	folder.Name = "Pebbles"
@@ -137,7 +146,7 @@ function Pebbles.Start()
 	task.spawn(function()
 		while true do
 			task.wait(settings.SpawnEvery)
-			if count < settings.MaxOnMap and #Players:GetPlayers() > 0 then
+			if workspace:GetAttribute("Night") and count < settings.MaxOnMap and #Players:GetPlayers() > 0 then
 				spawnOne()
 			end
 		end

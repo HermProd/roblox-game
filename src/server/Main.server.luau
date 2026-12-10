@@ -72,4 +72,29 @@ task.spawn(function()
 	end
 end)
 
+-- Night event timer. Players' screens fade the sky using these attributes (client/DayNight.luau)
+task.spawn(function()
+	local night = Config.Night
+	local Remotes = require(Server.Remotes)
+	local nextNight = workspace:GetServerTimeNow() + night.FirstDelay
+	workspace:SetAttribute("Night", false)
+	workspace:SetAttribute("NextNightTime", nextNight)
+	while true do
+		task.wait(1)
+		if workspace:GetServerTimeNow() >= nextNight then
+			local nightEnd = nextNight + night.Duration
+			workspace:SetAttribute("NightEndTime", nightEnd)
+			workspace:SetAttribute("Night", true)
+			Remotes.Announce:FireAllClients("NIGHT FALLS!\nShiny pebbles are appearing!", 4)
+			task.wait(math.max(0, nightEnd - workspace:GetServerTimeNow()))
+
+			workspace:SetAttribute("Night", false)
+			Pebbles.ClearAll()
+			Remotes.Announce:FireAllClients("The sun is rising...\nthe pebbles fade away.", 3)
+			nextNight += night.Interval
+			workspace:SetAttribute("NextNightTime", nextNight)
+		end
+	end
+end)
+
 print("Roll a Rock: server started")

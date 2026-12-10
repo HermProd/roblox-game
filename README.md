@@ -20,8 +20,8 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
 - **Your best 8 rocks earn coins every second.** Rarer and mutated rocks earn more. Extra rocks don't earn, so use them at the Mutation Station.
 - **Mutation Station** (the bubbling cauldron left of spawn): put in 5 of the same rock, get 1 back. 35% Golden (3x coins), 10% Rainbow (10x coins), 55% no mutation.
 - **Your 3 best rocks follow you around** as pets, each with a personality (Bouncy, Sleepy, Zoomy, Curious, Shy or Show-off).
-- **Moonlit night map** with hills, rock spires, a lake island, lily pads, mushrooms, fenced paths, lanterns and clouds.
-- **Shiny pebble hunt**: glowing pebbles appear around the map. Walk into them for coins (Shiny Pebble, Shiny Gem, or a rare Golden Nugget).
+- **Big map** with hills, rock spires, a lake island, lily pads, mushrooms, fenced paths, lanterns and clouds.
+- **Night event**: every 10 minutes the sky fades to a starry night for 3 minutes, lanterns switch on, and the **shiny pebble hunt** begins: glowing pebbles appear around the map. Walk into them for coins (Shiny Pebble, Shiny Gem, or a rare Golden Nugget).
 - **Quests sidebar** (button on the right, **F** or **LB**): 3 daily quests (new ones every day at midnight UTC) and a free Crystal Roller roll for finishing all 3.
 - **Gifts** (button above the coins, or **LT**): playtime gifts at 5, 15, 30 and 60 minutes.
 - **Shop** (or **RT**): Double Coins game pass, doubles coins per second forever.
@@ -42,7 +42,8 @@ Rough pacing: Shiny Roller after about 5-10 minutes, Crystal after about 15-35 m
 | `src/server/RollMachine.luau` | The Rock Roller machines |
 | `src/server/Map.luau` | Terrain, trees, flowers, lake, mountains and lighting |
 | `src/server/MutationStation.luau` | The Mutation Station cauldron |
-| `src/server/Pebbles.luau` | Shiny pebble hunt |
+| `src/server/Pebbles.luau` | Shiny pebble hunt (at night) |
+| `src/client/DayNight.luau` | Fades the sky between day and night |
 | `src/server/Quests.luau` | Daily quests and playtime gifts |
 | `src/server/RockModel.luau` | How each rock character looks (face and accessories) |
 | `src/client/Sidebar.luau` | The Quests & Gifts sidebar |

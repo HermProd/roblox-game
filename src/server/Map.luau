@@ -1,5 +1,6 @@
 -- Builds the world when the game starts: grassy valley, spawn plaza, lake,
 -- paths, trees, boulders, a mountain under the race hill, and mountains around the edge.
+local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 
 local Map = {}
@@ -187,16 +188,16 @@ local function buildBush(parent, position)
 	end
 end
 
--- Cozy moonlit night: dark enough that glowing pebbles stand out, bright enough to play
+-- Daytime lighting. At night, players' screens fade to a moonlit sky (client/DayNight.luau).
 local function setupLighting()
-	Lighting.ClockTime = 0
-	Lighting.Brightness = 2
-	Lighting.Ambient = Color3.fromRGB(70, 75, 120)
-	Lighting.OutdoorAmbient = Color3.fromRGB(95, 105, 160)
-	Lighting.EnvironmentDiffuseScale = 0.6
+	Lighting.ClockTime = 14.5
+	Lighting.Brightness = 3
+	Lighting.Ambient = Color3.fromRGB(110, 110, 125)
+	Lighting.OutdoorAmbient = Color3.fromRGB(165, 165, 180)
+	Lighting.EnvironmentDiffuseScale = 1
 	Lighting.EnvironmentSpecularScale = 1
 	Lighting.GlobalShadows = true
-	Lighting.ShadowSoftness = 0.4
+	Lighting.ShadowSoftness = 0.3
 
 	local function effect(className)
 		local existing = Lighting:FindFirstChildOfClass(className)
@@ -209,32 +210,32 @@ local function setupLighting()
 	end
 
 	local sky = effect("Sky")
-	sky.StarCount = 5000
+	sky.StarCount = 5000 -- only visible at night
 	sky.MoonAngularSize = 18
 	sky.CelestialBodiesShown = true
 
 	local atmosphere = effect("Atmosphere")
-	atmosphere.Density = 0.3
-	atmosphere.Offset = 0.2
-	atmosphere.Color = Color3.fromRGB(60, 70, 130)
-	atmosphere.Decay = Color3.fromRGB(40, 35, 90)
-	atmosphere.Glare = 0
-	atmosphere.Haze = 0.8
+	atmosphere.Density = 0.28
+	atmosphere.Offset = 0.25
+	atmosphere.Color = Color3.fromRGB(205, 230, 255)
+	atmosphere.Decay = Color3.fromRGB(130, 160, 210)
+	atmosphere.Glare = 0.2
+	atmosphere.Haze = 1
 
 	local color = effect("ColorCorrectionEffect")
-	color.Saturation = 0.2
-	color.Contrast = 0.1
-	color.Brightness = 0.04
-	color.TintColor = Color3.fromRGB(225, 230, 255)
+	color.Saturation = 0.25
+	color.Contrast = 0.08
+	color.Brightness = 0.02
+	color.TintColor = Color3.fromRGB(255, 250, 240)
 
-	-- strong bloom makes glowing things (pebbles, lanterns, rare pets) shine
 	local bloom = effect("BloomEffect")
-	bloom.Intensity = 0.9
-	bloom.Size = 30
-	bloom.Threshold = 0.9
+	bloom.Intensity = 0.4
+	bloom.Size = 24
+	bloom.Threshold = 1.2
 
 	local rays = effect("SunRaysEffect")
-	rays.Intensity = 0
+	rays.Intensity = 0.06
+	rays.Spread = 0.8
 end
 
 -- Brighter, more cartoony colors for every terrain material we use
@@ -299,12 +300,13 @@ local function buildLantern(parent, x, z)
 		Name = "Lantern",
 		Size = Vector3.new(1.4, 1.6, 1.4),
 		Position = Vector3.new(x, y + 7.6, z),
-		Color = Color3.fromRGB(255, 205, 120),
-		Material = Enum.Material.Neon,
+		Color = Color3.fromRGB(255, 225, 170),
 		CanCollide = false,
 	})
 	smoothPart(parent, { Name = "LanternCap", Size = Vector3.new(1.8, 0.3, 1.8), Position = Vector3.new(x, y + 8.5, z), Color = Color3.fromRGB(70, 55, 45), CanCollide = false })
+	CollectionService:AddTag(lamp, "Lantern") -- switched on at night by client/DayNight.luau
 	local light = Instance.new("PointLight")
+	light.Enabled = false
 	light.Color = Color3.fromRGB(255, 190, 110)
 	light.Range = 22
 	light.Brightness = 1.6
@@ -380,7 +382,7 @@ local function buildMushroom(parent, position, scale)
 	end
 end
 
--- Puffy clouds floating high above, lit by the moon
+-- Puffy white clouds floating high above
 local function buildClouds(parent)
 	for _ = 1, 18 do
 		local center = Vector3.new(rng:NextNumber(-500, 500), rng:NextNumber(170, 240), rng:NextNumber(-550, 650))
@@ -390,8 +392,8 @@ local function buildClouds(parent)
 				Shape = Enum.PartType.Ball,
 				Size = Vector3.one * rng:NextNumber(18, 30),
 				Position = center + Vector3.new((i - 3) * 12 + rng:NextNumber(-4, 4), rng:NextNumber(-4, 5), rng:NextNumber(-8, 8)),
-				Color = Color3.fromRGB(140, 150, 200), -- moonlit clouds
-				Transparency = 0.3,
+				Color = Color3.new(1, 1, 1), -- tinted blue at night by client/DayNight.luau
+				Transparency = 0.1,
 				CanCollide = false,
 				CanQuery = false,
 				CastShadow = false,
