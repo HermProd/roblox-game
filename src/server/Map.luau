@@ -1,5 +1,6 @@
--- Builds the world when the game starts: grassy valley, spawn plaza, lake,
--- paths, trees, boulders, a mountain under the race hill, and mountains around the edge.
+-- Builds the world when the game starts: grassy valley, spawn plaza, lake, river,
+-- paths, trees, crystals, mountains around the edge, and the race hill (far away from
+-- the main map, so it's only seen during races).
 local Lighting = game:GetService("Lighting")
 
 local Map = {}
@@ -8,13 +9,48 @@ local Terrain = workspace.Terrain
 local M = Enum.Material
 
 -- Size of the playable area (ground goes a bit past this)
-local MIN_X, MAX_X = -400, 400
-local MIN_Z, MAX_Z = -480, 600
+local MIN_X, MAX_X = -320, 320
+local MIN_Z, MAX_Z = -380, 440
 
-local LAKE_CENTER = Vector3.new(-220, 0, 140)
+local LAKE_CENTER = Vector3.new(-190, 0, 120)
 local LAKE_SIZE = Vector3.new(140, 0, 180)
 
 local rng = Random.new(7) -- same map every time
+
+-- The lake is rounded: a long oval made of circles along this line
+local LAKE_RADIUS = LAKE_SIZE.X / 2
+local LAKE_HALF_LENGTH = (LAKE_SIZE.Z - LAKE_SIZE.X) / 2
+
+-- A river runs from the southern mountains down into the lake
+local RIVER = { Vector3.new(-110, 0, 475), Vector3.new(-120, 0, 380), Vector3.new(-150, 0, 300), Vector3.new(-180, 0, 200) }
+local RIVER_WIDTH = 16
+
+local CRYSTAL_GROVE = Vector3.new(-180, 0, -280)
+local ROCK_ARCH = Vector3.new(-240, 0, -40)
+local AUTUMN_GROVE = { MinX = 180, MaxX = 280, MinZ = 240, MaxZ = 400 }
+local FAIRY_RING = Vector3.new(40, 0, 300)
+
+local function distanceToSegment(p, a, b)
+	local ab = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+	local ap = Vector3.new(p.X - a.X, 0, p.Z - a.Z)
+	local t = math.clamp(ap:Dot(ab) / ab:Dot(ab), 0, 1)
+	return (ap - ab * t).Magnitude
+end
+
+local function inLake(x, z, margin)
+	local p = Vector3.new(x, 0, z)
+	local a = Vector3.new(LAKE_CENTER.X, 0, LAKE_CENTER.Z - LAKE_HALF_LENGTH)
+	local b = Vector3.new(LAKE_CENTER.X, 0, LAKE_CENTER.Z + LAKE_HALF_LENGTH)
+	return distanceToSegment(p, a, b) < LAKE_RADIUS - (margin or 0)
+end
+
+local function distanceToRiver(x, z)
+	local best = math.huge
+	for i = 1, #RIVER - 1 do
+		best = math.min(best, distanceToSegment(Vector3.new(x, 0, z), RIVER[i], RIVER[i + 1]))
+	end
+	return best
+end
 
 -- Fills a solid column of terrain from underground up to `top`.
 local function column(x, z, width, depth, top, material)
@@ -65,6 +101,9 @@ local function buildMountainUnderHill(track)
 
 	-- flat rocky top behind the start
 	column(top.X, top.Z - 20, (width / 2 + 3 + 30) * 2, 40, top.Y - 3, M.Rock)
+
+	-- grassy ground around the hill (it's far away from the main map)
+	Terrain:FillBlock(CFrame.new(top.X, -6, (top.Z + bottom.Z) / 2 + 60), Vector3.new(420, 12, length + 260), M.Grass)
 end
 
 local function isClear(x, z, hillX)
@@ -79,6 +118,16 @@ local function isClear(x, z, hillX)
 	end
 	if math.abs(x - LAKE_CENTER.X) < LAKE_SIZE.X / 2 + 20 and math.abs(z - LAKE_CENTER.Z) < LAKE_SIZE.Z / 2 + 20 then
 		return false -- lake
+	end
+	if distanceToRiver(x, z) < RIVER_WIDTH then
+		return false -- river
+	end
+	local spot = Vector3.new(x, 0, z)
+	if (spot - CRYSTAL_GROVE).Magnitude < 48 or (spot - ROCK_ARCH).Magnitude < 30 or (spot - FAIRY_RING).Magnitude < 14 then
+		return false -- special areas have their own decorations
+	end
+	if x > AUTUMN_GROVE.MinX - 5 and x < AUTUMN_GROVE.MaxX + 5 and z > AUTUMN_GROVE.MinZ - 5 and z < AUTUMN_GROVE.MaxZ + 5 then
+		return false
 	end
 	return true
 end
@@ -100,7 +149,13 @@ local function smoothPart(parent, props)
 	return p
 end
 
-local function buildTree(parent, position)
+local AUTUMN_KINDS = {
+	{ Color3.fromRGB(255, 140, 40), Color3.fromRGB(255, 170, 60), Color3.fromRGB(240, 110, 35) }, -- orange
+	{ Color3.fromRGB(230, 70, 50), Color3.fromRGB(250, 100, 70), Color3.fromRGB(210, 55, 45) }, -- red
+	{ Color3.fromRGB(255, 205, 60), Color3.fromRGB(250, 225, 90), Color3.fromRGB(240, 185, 45) }, -- yellow
+}
+
+local function buildTree(parent, position, colors)
 	local tree = Instance.new("Model")
 	tree.Name = "Tree"
 
@@ -115,7 +170,7 @@ local function buildTree(parent, position)
 		Color = Color3.fromRGB(150, 100, 65),
 	})
 
-	local kind = TREE_KINDS[rng:NextNumber() < 0.25 and 3 or rng:NextInteger(1, 2)]
+	local kind = colors or TREE_KINDS[rng:NextNumber() < 0.25 and 3 or rng:NextInteger(1, 2)]
 	local top = base * CFrame.new(0, height, 0)
 	local puffs = {
 		{ Vector3.new(0, 1, 0), 10 },
@@ -254,6 +309,9 @@ local function setupTerrainColors()
 	pcall(function()
 		Terrain.Decoration = true -- little grass blades (only works on some settings)
 	end)
+	pcall(function()
+		Terrain.GrassLength = 0.35 -- shorter grass blades (Roblox's default is 0.7)
+	end)
 end
 
 -- Height of the terrain at (x, z), so things sit on hills instead of floating or sinking.
@@ -267,12 +325,12 @@ end
 
 -- Gentle grassy hills: big balls of grass mostly buried in the ground
 local HILLS = {
-	{ -300, -350, 40 }, { -170, -420, 35 }, { -330, -150, 35 }, { -120, -250, 30 }, { 20, -260, 28 },
-	{ -330, 330, 40 }, { -200, 430, 38 }, { -60, 480, 32 }, { -80, 260, 26 }, { 365, -300, 24 }, { 365, 250, 24 },
+	{ -250, -300, 34 }, { -130, -330, 28 }, { -270, -150, 30 }, { -110, -230, 24 }, { 40, -260, 26 }, { 150, -200, 30 },
+	{ 260, -300, 26 }, { -260, 330, 34 }, { -40, 400, 28 }, { -80, 260, 24 }, { 250, 170, 26 }, { 120, 380, 24 },
 }
 
 -- Tall rock pillars with grassy tops
-local SPIRES = { { -385, 40, 7, 40 }, { -110, -440, 6, 32 }, { 370, 80, 8, 46 }, { -250, -230, 5, 26 }, { 360, -120, 6, 34 } }
+local SPIRES = { { -290, 30, 7, 40 }, { -80, -345, 6, 32 }, { 285, 60, 8, 46 }, { -200, -200, 5, 26 }, { 270, -120, 6, 34 } }
 
 local function buildHills()
 	for _, hill in HILLS do
@@ -357,8 +415,8 @@ end
 
 -- Puffy white clouds floating high above
 local function buildClouds(parent)
-	for _ = 1, 18 do
-		local center = Vector3.new(rng:NextNumber(-500, 500), rng:NextNumber(170, 240), rng:NextNumber(-550, 650))
+	for _ = 1, 12 do
+		local center = Vector3.new(rng:NextNumber(-400, 400), rng:NextNumber(170, 240), rng:NextNumber(-450, 520))
 		for i = 1, rng:NextInteger(4, 6) do
 			smoothPart(parent, {
 				Name = "Cloud",
@@ -381,10 +439,10 @@ local function buildLakeDetails(parent)
 	Terrain:FillCylinder(CFrame.new(island.X, -3, island.Z), 6, 16, M.Sand)
 	Terrain:FillCylinder(CFrame.new(island.X, -0.5, island.Z), 2, 12, M.Grass)
 
-	for _ = 1, 16 do
+	for _ = 1, 24 do
 		local x = LAKE_CENTER.X + rng:NextNumber(-LAKE_SIZE.X / 2 + 8, LAKE_SIZE.X / 2 - 8)
 		local z = LAKE_CENTER.Z + rng:NextNumber(-LAKE_SIZE.Z / 2 + 8, LAKE_SIZE.Z / 2 - 8)
-		if (Vector3.new(x, 0, z) - island).Magnitude > 22 then
+		if (Vector3.new(x, 0, z) - island).Magnitude > 22 and inLake(x, z, 8) then
 			local size = rng:NextNumber(3, 5)
 			smoothPart(parent, {
 				Name = "LilyPad",
@@ -400,6 +458,127 @@ local function buildLakeDetails(parent)
 		end
 	end
 	return island
+end
+
+-- River: a channel of water with a sandy bed, plus a wooden bridge over it
+local function buildRiver(parent)
+	for i = 1, #RIVER - 1 do
+		local a, b = RIVER[i], RIVER[i + 1]
+		local length = (b - a).Magnitude
+		local middle = (a + b) / 2
+		local along = CFrame.lookAt(middle, b)
+		Terrain:FillBlock(along * CFrame.new(0, -1, 0), Vector3.new(RIVER_WIDTH + 4, 6, length + 6), M.Air)
+		Terrain:FillBlock(along * CFrame.new(0, -6, 0), Vector3.new(RIVER_WIDTH + 6, 4, length + 6), M.Sand)
+		Terrain:FillBlock(along * CFrame.new(0, -2.5, 0), Vector3.new(RIVER_WIDTH, 4, length + 6), M.Water)
+	end
+	-- round off the bends
+	for i = 2, #RIVER - 1 do
+		local p = RIVER[i]
+		Terrain:FillCylinder(CFrame.new(p.X, -2.5, p.Z), 4, RIVER_WIDTH / 2, M.Water)
+	end
+
+	-- Bridge halfway down the river
+	local a, b = RIVER[2], RIVER[3]
+	local center = (a + b) / 2
+	local flow = (b - a).Unit
+	local across = Vector3.new(-flow.Z, 0, flow.X)
+	local wood = Color3.fromRGB(190, 135, 85)
+	local dark = Color3.fromRGB(140, 95, 60)
+	local base = CFrame.lookAt(center, center + across)
+	local deckLength = RIVER_WIDTH + 8
+	smoothPart(parent, { Name = "BridgeDeck", Size = Vector3.new(8, 0.6, deckLength), CFrame = base * CFrame.new(0, 1, 0), Color = wood })
+	for _, side in { -1, 1 } do
+		-- ramps up onto the bridge at each end
+		local ramp = Instance.new("WedgePart")
+		ramp.Name = "BridgeRamp"
+		ramp.Anchored = true
+		ramp.Material = M.SmoothPlastic
+		ramp.Color = wood
+		ramp.Size = Vector3.new(8, 1.3, 5)
+		ramp.CFrame = base * CFrame.new(0, 0.65, side * (deckLength / 2 + 2.5)) * CFrame.Angles(0, side == 1 and 0 or math.pi, 0)
+		ramp.Parent = parent
+		-- railings
+		smoothPart(parent, { Name = "BridgeRail", Size = Vector3.new(0.4, 0.4, deckLength), CFrame = base * CFrame.new(side * 3.8, 3.4, 0), Color = dark })
+		for z = -deckLength / 2, deckLength / 2, deckLength / 4 do
+			smoothPart(parent, { Name = "BridgePost", Size = Vector3.new(0.5, 2.6, 0.5), CFrame = base * CFrame.new(side * 3.8, 2.3, z), Color = dark })
+		end
+	end
+end
+
+-- Crystal grove: big glowing crystals poking out of the ground (extra pretty at night)
+local function buildCrystalGrove(parent)
+	Terrain:FillCylinder(CFrame.new(CRYSTAL_GROVE.X, -1.5, CRYSTAL_GROVE.Z), 3, 42, M.Slate)
+	local colors = { Color3.fromRGB(180, 120, 255), Color3.fromRGB(110, 220, 255), Color3.fromRGB(255, 130, 220) }
+	for i = 1, 16 do
+		local angle = rng:NextNumber(0, math.pi * 2)
+		local distance = i == 1 and 0 or rng:NextNumber(8, 36)
+		local x = CRYSTAL_GROVE.X + math.cos(angle) * distance
+		local z = CRYSTAL_GROVE.Z + math.sin(angle) * distance
+		local y = groundAt(x, z)
+		local color = colors[rng:NextInteger(1, #colors)]
+		local scale = i == 1 and 2.2 or rng:NextNumber(0.7, 1.4)
+		local cluster = Instance.new("Model")
+		cluster.Name = "Crystals"
+		for j = 1, rng:NextInteger(3, 5) do
+			local height = rng:NextNumber(4, 9) * scale * (j == 1 and 1.4 or 1)
+			local width = height * 0.28
+			local tilt = CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, 6.28), rng:NextNumber(-0.5, 0.5))
+			local crystal = smoothPart(cluster, {
+				Name = "Crystal",
+				Size = Vector3.new(width, height, width),
+				CFrame = CFrame.new(x, y, z) * tilt * CFrame.new(0, height * 0.35, 0) * CFrame.Angles(0, math.rad(45), 0),
+				Color = color,
+				Material = Enum.Material.Glass,
+				Transparency = 0.2,
+				Reflectance = 0.2,
+			})
+			if j == 1 then
+				local light = Instance.new("PointLight")
+				light.Color = color
+				light.Range = 12 * scale
+				light.Brightness = 1.5
+				light.Parent = crystal
+			end
+		end
+		cluster.Parent = parent
+	end
+end
+
+-- A big natural rock arch you can walk under
+local function buildRockArch()
+	local x, z = ROCK_ARCH.X, ROCK_ARCH.Z
+	for _, side in { -1, 1 } do
+		Terrain:FillCylinder(CFrame.new(x + side * 17, 12, z), 28, 5.5, M.Rock)
+		Terrain:FillBall(Vector3.new(x + side * 17, 1, z), 8, M.Slate)
+	end
+	Terrain:FillBlock(CFrame.new(x, 27, z), Vector3.new(46, 8, 11), M.Rock)
+	Terrain:FillBlock(CFrame.new(x, 31.5, z), Vector3.new(44, 2, 10), M.Grass)
+end
+
+-- Autumn grove: orange, red and yellow trees with piles of fallen leaves
+local function buildAutumnGrove(parent)
+	local leafColors = { Color3.fromRGB(255, 140, 40), Color3.fromRGB(230, 70, 50), Color3.fromRGB(255, 205, 60) }
+	for _ = 1, 22 do
+		local x = rng:NextNumber(AUTUMN_GROVE.MinX, AUTUMN_GROVE.MaxX)
+		local z = rng:NextNumber(AUTUMN_GROVE.MinZ, AUTUMN_GROVE.MaxZ)
+		buildTree(parent, Vector3.new(x, groundAt(x, z), z), AUTUMN_KINDS[rng:NextInteger(1, #AUTUMN_KINDS)])
+	end
+	for _ = 1, 30 do
+		local x = rng:NextNumber(AUTUMN_GROVE.MinX - 10, AUTUMN_GROVE.MaxX + 5)
+		local z = rng:NextNumber(AUTUMN_GROVE.MinZ - 10, AUTUMN_GROVE.MaxZ + 10)
+		local pile = smoothPart(parent, {
+			Name = "LeafPile",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * rng:NextNumber(2.5, 4.5),
+			Position = Vector3.new(x, groundAt(x, z), z),
+			Color = leafColors[rng:NextInteger(1, #leafColors)],
+			CanCollide = false,
+		})
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Scale = Vector3.new(1, 0.3, 1)
+		mesh.Parent = pile
+	end
 end
 
 local hillX = 200 -- set properly by Map.Build
@@ -438,18 +617,23 @@ function Map.Build(track)
 	setupTerrainColors()
 
 	-- Ground (top at y = 0)
-	Terrain:FillBlock(CFrame.new(0, -6, 60), Vector3.new(1000, 12, 1300), M.Grass)
+	Terrain:FillBlock(CFrame.new(0, -6, 30), Vector3.new(900, 12, 1050), M.Grass)
 
 	-- Spawn plaza
 	Terrain:FillCylinder(CFrame.new(0, -1, -10), 2, 55, M.Cobblestone)
 
 	-- Lake with a sandy beach
-	Terrain:FillBlock(CFrame.new(LAKE_CENTER.X, -5, LAKE_CENTER.Z), Vector3.new(LAKE_SIZE.X + 30, 10, LAKE_SIZE.Z + 30), M.Sand)
-	Terrain:FillBlock(CFrame.new(LAKE_CENTER.X, -4.5, LAKE_CENTER.Z), Vector3.new(LAKE_SIZE.X, 8, LAKE_SIZE.Z), M.Water)
+	-- (a long rounded oval, built from circles, so there are no square corners)
+	for dz = -LAKE_HALF_LENGTH, LAKE_HALF_LENGTH, 4 do
+		Terrain:FillCylinder(CFrame.new(LAKE_CENTER.X, -5, LAKE_CENTER.Z + dz), 10, LAKE_RADIUS + 12, M.Sand)
+	end
+	for dz = -LAKE_HALF_LENGTH, LAKE_HALF_LENGTH, 4 do
+		Terrain:FillCylinder(CFrame.new(LAKE_CENTER.X, -4.5, LAKE_CENTER.Z + dz), 8, LAKE_RADIUS, M.Water)
+	end
 
-	-- Paths: spawn to the lake, and spawn to the bottom of the race hill
+	-- Paths: spawn to the lake, and spawn to the autumn grove
 	path(Vector3.new(-40, 0, 20), Vector3.new(LAKE_CENTER.X + LAKE_SIZE.X / 2 + 10, 0, LAKE_CENTER.Z - 20), 12)
-	path(Vector3.new(30, 0, 40), Vector3.new(track.Bottom.X - 50, 0, track.Bottom.Z + 60), 12)
+	path(Vector3.new(30, 0, 40), Vector3.new(AUTUMN_GROVE.MinX + 10, 0, AUTUMN_GROVE.MinZ - 10), 12)
 
 	-- Mountain under the race hill
 	buildMountainUnderHill(track)
@@ -478,19 +662,25 @@ function Map.Build(track)
 	scenery.Name = "Scenery"
 	scenery.Parent = workspace
 
+	-- River with a bridge, crystal grove, rock arch, autumn grove
+	buildRiver(scenery)
+	buildCrystalGrove(scenery)
+	buildRockArch()
+	buildAutumnGrove(scenery)
+
 	-- Island and lily pads, with a pink tree on the island
 	local island = buildLakeDetails(scenery)
 	buildTree(scenery, Vector3.new(island.X, groundAt(island.X, island.Z), island.Z))
 
 	local trees, boulders = 0, 0
 	for _ = 1, 600 do
-		if trees >= 90 and boulders >= 35 then
+		if trees >= 70 and boulders >= 28 then
 			break
 		end
 		local x = rng:NextNumber(MIN_X, MAX_X)
 		local z = rng:NextNumber(MIN_Z, MAX_Z)
 		if isClear(x, z, track.Top.X) then
-			if trees < 90 then
+			if trees < 70 then
 				buildTree(scenery, Vector3.new(x, groundAt(x, z), z))
 				trees += 1
 			else
@@ -504,7 +694,7 @@ function Map.Build(track)
 	-- Flower patches (allowed closer to spawn than trees)
 	local patches = 0
 	for _ = 1, 800 do
-		if patches >= 90 then
+		if patches >= 70 then
 			break
 		end
 		local x = rng:NextNumber(MIN_X, MAX_X)
@@ -519,13 +709,13 @@ function Map.Build(track)
 	-- Mushrooms: little clusters, plus a few giant ones
 	local mushrooms, giants = 0, 0
 	for _ = 1, 400 do
-		if mushrooms >= 25 and giants >= 6 then
+		if mushrooms >= 60 and giants >= 12 then
 			break
 		end
 		local x = rng:NextNumber(MIN_X, MAX_X)
 		local z = rng:NextNumber(MIN_Z, MAX_Z)
 		if isClear(x, z, track.Top.X) then
-			if giants < 6 then
+			if giants < 12 then
 				buildMushroom(scenery, Vector3.new(x, groundAt(x, z) - 0.3, z), rng:NextNumber(4, 6))
 				giants += 1
 			else
@@ -538,9 +728,17 @@ function Map.Build(track)
 		end
 	end
 
+	-- A fairy ring: a circle of little mushrooms
+	for i = 1, 14 do
+		local angle = (i / 14) * math.pi * 2
+		local x, z = FAIRY_RING.X + math.cos(angle) * 8, FAIRY_RING.Z + math.sin(angle) * 8
+		buildMushroom(scenery, Vector3.new(x, groundAt(x, z) - 0.1, z), rng:NextNumber(0.8, 1.2))
+	end
+	buildMushroom(scenery, Vector3.new(FAIRY_RING.X, groundAt(FAIRY_RING.X, FAIRY_RING.Z) - 0.3, FAIRY_RING.Z), 3)
+
 	-- Fences along the paths
 	fenceAlong(scenery, Vector3.new(-40, 0, 20), Vector3.new(LAKE_CENTER.X + LAKE_SIZE.X / 2 + 10, 0, LAKE_CENTER.Z - 20), 12)
-	fenceAlong(scenery, Vector3.new(30, 0, 40), Vector3.new(track.Bottom.X - 50, 0, track.Bottom.Z + 60), 12)
+	fenceAlong(scenery, Vector3.new(30, 0, 40), Vector3.new(AUTUMN_GROVE.MinX + 10, 0, AUTUMN_GROVE.MinZ - 10), 12)
 
 	-- Clouds
 	buildClouds(scenery)

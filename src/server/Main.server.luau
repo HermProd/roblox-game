@@ -12,6 +12,7 @@ local MutationStation = require(Server.MutationStation)
 local Quests = require(Server.Quests)
 local Pebbles = require(Server.Pebbles)
 local Shop = require(Server.Shop)
+local Weather = require(Server.Weather)
 
 if Config.BuildMap then
 	Map.Build(Race.Track)
@@ -21,6 +22,7 @@ MutationStation.Build()
 Race.BuildTrack()
 Quests.SetFreeRollHandler(RollMachine.FreeRoll)
 Pebbles.Start()
+Weather.Start()
 
 local function onPlayerAdded(player)
 	PlayerData.Load(player)

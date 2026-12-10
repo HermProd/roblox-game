@@ -249,7 +249,7 @@ function Reveal.Play(spinTitle, pool, finalTitle, key)
 	end
 
 	-- 2. Reveal!
-	local isBig = rarity.Order >= RockData.RarityByName.Legendary.Order or (mutation ~= nil and mutation.Name == "Rainbow")
+	local isBig = rarity.Order >= RockData.RarityByName.Legendary.Order or (mutation ~= nil and mutation.Multiplier >= 10)
 	ui.question.Visible = false
 	ui.face.Rotation = 0
 	UIKit.paintFace(ui.face, key)
@@ -276,7 +276,7 @@ function Reveal.Play(spinTitle, pool, finalTitle, key)
 	ui.incomeLabel.Text = "+" .. UIKit.formatNumber(RockData.GetIncome(key)) .. " coins / sec"
 
 	if isBig then
-		ui.bigTitle.Text = (mutation and mutation.Name == "Rainbow") and "RAINBOW!!" or (rarity.Name:upper() .. "!!")
+		ui.bigTitle.Text = (mutation and mutation.Multiplier >= 10) and (mutation.Name:upper() .. "!!") or (rarity.Name:upper() .. "!!")
 		ui.bigTitle.TextColor3 = color
 		ui.bigTitle.Visible = true
 		ui.bigScale.Scale = 0.2

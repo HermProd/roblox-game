@@ -63,6 +63,21 @@ return {
 		FadeTime = 5, -- seconds for the sky to go dark / light again
 	},
 
+	-- Weather: every so often it rains, snows, storms or (rarely) stars fall from the sky.
+	-- While it's happening, every roll has MutationChance % to come out with that
+	-- weather's exclusive mutation (multipliers are in RockData.WeatherMutations).
+	Weather = {
+		Interval = 8 * 60, -- seconds from the start of one weather to the next (8 minutes)
+		Duration = 3 * 60, -- how long each weather lasts (3 minutes)
+		FirstDelay = 5 * 60, -- seconds until the first weather after the server starts
+		Kinds = {
+			{ Name = "Rain", Chance = 40, Mutation = "Dewdrop", MutationChance = 15 },
+			{ Name = "Snow", Chance = 30, Mutation = "Frosty", MutationChance = 12 },
+			{ Name = "Thunderstorm", Chance = 20, Mutation = "Electric", MutationChance = 10 },
+			{ Name = "Starfall", Chance = 10, Mutation = "Starstruck", MutationChance = 8 },
+		},
+	},
+
 	-- Shiny pebble hunt (pebbles only appear at night, and fade away at sunrise)
 	Pebbles = {
 		MaxOnMap = 45,

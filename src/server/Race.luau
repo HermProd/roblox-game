@@ -11,9 +11,11 @@ local Quests = require(script.Parent.Quests)
 
 local Race = {}
 
--- Hill shape: top and bottom of the ramp (the middle of its surface)
-local TOP = Vector3.new(200, 200, -420)
-local BOTTOM = Vector3.new(200, 2, 420)
+-- Hill shape: top and bottom of the ramp (the middle of its surface).
+-- The hill is far away from the main map, so nobody sees it until a race starts:
+-- then racers are teleported to a deck at the top, and back where they were afterwards.
+local TOP = Vector3.new(2400, 200, -420)
+local BOTTOM = Vector3.new(2400, 2, 420)
 local WIDTH = 50
 local BALL_SIZE = 4
 
@@ -34,6 +36,8 @@ local finishLine = nil
 local rocksModel = nil
 local active = false
 local currentBalls = {} -- [player] = ball
+local savedSpots = {} -- [player] = where they were standing before the race
+local deck = nil -- where racers stand and watch during the race
 
 local function part(parent, props)
 	local p = Instance.new("Part")
@@ -52,6 +56,19 @@ local function ordinal(n)
 		return n .. "th"
 	end
 	return n .. (endings[n % 10] or "th")
+end
+
+-- A flat deck behind the starting line where racers stand during the race
+local function buildDeck()
+	local spot = (TRACK * CFrame.new(0, 0, LENGTH / 2 + 16)).Position
+	deck = part(workspace, {
+		Name = "RaceDeck",
+		Size = Vector3.new(WIDTH + 10, 2, 22),
+		CFrame = CFrame.new(spot.X, TOP.Y + 2, spot.Z),
+		Color = Color3.fromRGB(190, 135, 85),
+		Material = Enum.Material.WoodPlanks,
+	})
+	deck.Parent = workspace:FindFirstChild("RaceHill") or workspace
 end
 
 function Race.BuildTrack()
@@ -198,6 +215,7 @@ function Race.BuildTrack()
 	rocksModel.Name = "RaceRocks"
 	rocksModel.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	rocksModel.Parent = workspace
+	buildDeck()
 end
 
 function Race.IsActive()
@@ -256,6 +274,15 @@ local function runRace()
 		ball.Parent = rocksModel
 
 		currentBalls[player] = ball
+
+		-- Teleport to the deck at the top of the hill
+		local character = player.Character
+		if character and character:FindFirstChild("HumanoidRootPart") then
+			savedSpots[player] = character:GetPivot()
+			local offset = Vector3.new(-WIDTH / 2 + 5 + column * spacing, 0, row * 3 - 4)
+			character:PivotTo(CFrame.lookAt(deck.Position + offset + Vector3.new(0, 4, 0), deck.Position + offset + Vector3.new(0, 4, -10)))
+		end
+		player.ReplicationFocus = ball -- keep the world loaded around their rock as it rolls
 		setFrozen(player, true)
 		Remotes.RaceBall:FireClient(player, true)
 	end
@@ -351,9 +378,17 @@ function Race.Run()
 		if player.Parent then
 			setFrozen(player, false)
 			Remotes.RaceBall:FireClient(player, false)
+			player.ReplicationFocus = nil
+			-- back to where they were before the race
+			local character = player.Character
+			local spot = savedSpots[player]
+			if character and spot then
+				character:PivotTo(spot)
+			end
 		end
 	end
 	table.clear(currentBalls)
+	table.clear(savedSpots)
 
 	active = false
 	workspace:SetAttribute("RaceActive", false)

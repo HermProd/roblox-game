@@ -10,6 +10,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local RockModel = require(script.Parent.RockModel)
 local Celebrate = require(script.Parent.Celebrate)
 local Quests = require(script.Parent.Quests)
+local Weather = require(script.Parent.Weather)
 
 local RollMachine = {}
 
@@ -39,12 +40,13 @@ local emitters = {} -- [rollerIndex] = sparkle emitter in that roller's dome
 -- Picks a rock and gives it to the player, with the reveal, effects and quest progress.
 local function giveRoll(player, roller, emitter)
 	local rock = RockData.RollRandom(rng, roller.Weights)
-	PlayerData.AddRock(player, rock.Id, Celebrate.RevealDelay)
-	Remotes.RollResult:FireClient(player, rock.Id)
+	local key = Weather.MaybeMutate(rock.Id) -- during weather, rolls can get its mutation
+	PlayerData.AddRock(player, key, Celebrate.RevealDelay)
+	Remotes.RollResult:FireClient(player, key)
 	if emitter then
-		Celebrate.Burst(emitter, rock.Id)
+		Celebrate.Burst(emitter, key)
 	end
-	Celebrate.AnnounceBigPull(player, rock.Id, "rolled")
+	Celebrate.AnnounceBigPull(player, key, "rolled")
 
 	Quests.Increment(player, "Roll", 1)
 	if RockData.GetRarity(rock.Id).Order >= RockData.RarityByName.Rare.Order then

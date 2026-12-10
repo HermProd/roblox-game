@@ -42,7 +42,7 @@ end
 function Celebrate.AnnounceBigPull(player, key, verb)
 	local _, mutation = RockData.Parse(key)
 	local rarity = RockData.GetRarity(key)
-	local isBig = rarity.Order >= RockData.RarityByName.Legendary.Order or (mutation and mutation.Name == "Rainbow")
+	local isBig = rarity.Order >= RockData.RarityByName.Legendary.Order or (mutation and mutation.Multiplier >= 10)
 	if not isBig then
 		return
 	end

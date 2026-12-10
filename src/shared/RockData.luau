@@ -19,19 +19,29 @@ RockData.Rocks = {
 	{ Id = "PebblePete", Name = "Pebble Pete", Rarity = "Common", Color = Color3.fromRGB(140, 140, 145), Material = Enum.Material.Slate, Accessory = "Sprout" },
 	{ Id = "GravelGary", Name = "Gravel Gary", Rarity = "Common", Color = Color3.fromRGB(125, 112, 100), Material = Enum.Material.Pebble, Accessory = "Mustache" },
 	{ Id = "CobbleCarl", Name = "Cobble Carl", Rarity = "Common", Color = Color3.fromRGB(165, 160, 150), Material = Enum.Material.Cobblestone, Accessory = "Cap" },
+	{ Id = "ChalkyCharlie", Name = "Chalky Charlie", Rarity = "Common", Color = Color3.fromRGB(235, 232, 220), Material = Enum.Material.Limestone, Accessory = "Glasses" },
+	{ Id = "ClayClaire", Name = "Clay Claire", Rarity = "Common", Color = Color3.fromRGB(200, 120, 85), Material = Enum.Material.Sandstone, Accessory = "Leaf" },
 	-- Uncommon
 	{ Id = "MossyMo", Name = "Mossy Mo", Rarity = "Uncommon", Color = Color3.fromRGB(95, 140, 80), Material = Enum.Material.Slate, Accessory = "Moss" },
 	{ Id = "SandySue", Name = "Sandy Sue", Rarity = "Uncommon", Color = Color3.fromRGB(225, 200, 145), Material = Enum.Material.Sandstone, Accessory = "Bow" },
+	{ Id = "SnowySam", Name = "Snowy Sam", Rarity = "Uncommon", Color = Color3.fromRGB(175, 185, 200), Material = Enum.Material.Slate, Accessory = "Snowcap" },
+	{ Id = "TopHatTed", Name = "Top Hat Ted", Rarity = "Uncommon", Color = Color3.fromRGB(95, 95, 105), Material = Enum.Material.Basalt, Accessory = "TopHat" },
 	-- Rare
 	{ Id = "RiverRex", Name = "River Rex", Rarity = "Rare", Color = Color3.fromRGB(85, 120, 150), Material = Enum.Material.Slate, Accessory = "Fin" },
+	{ Id = "CoralCora", Name = "Coral Cora", Rarity = "Rare", Color = Color3.fromRGB(255, 140, 130), Material = Enum.Material.Pebble, Accessory = "Coral" },
+	{ Id = "JadeJun", Name = "Jade Jun", Rarity = "Rare", Color = Color3.fromRGB(80, 190, 130), Material = Enum.Material.Glass, Transparency = 0.1, Reflectance = 0.15, Accessory = "Leaf" },
 	{ Id = "CrystalCleo", Name = "Crystal Cleo", Rarity = "Rare", Color = Color3.fromRGB(140, 210, 255), Material = Enum.Material.Ice, Accessory = "Crystals", AccessoryColor = Color3.fromRGB(170, 230, 255) },
 	-- Epic
 	{ Id = "AmethystAmy", Name = "Amethyst Amy", Rarity = "Epic", Color = Color3.fromRGB(155, 90, 215), Material = Enum.Material.Marble, Accessory = "Crystals", AccessoryColor = Color3.fromRGB(200, 140, 255) },
 	{ Id = "LavaLarry", Name = "Lava Larry", Rarity = "Epic", Color = Color3.fromRGB(255, 105, 30), Material = Enum.Material.CrackedLava, Accessory = "Flame" },
+	{ Id = "ThunderTom", Name = "Thunder Tom", Rarity = "Epic", Color = Color3.fromRGB(55, 70, 125), Material = Enum.Material.Slate, Accessory = "Antenna" },
+	{ Id = "FrostFiona", Name = "Frost Fiona", Rarity = "Epic", Color = Color3.fromRGB(185, 230, 255), Material = Enum.Material.Ice, Accessory = "Crystals", AccessoryColor = Color3.fromRGB(235, 250, 255) },
 	-- Legendary
 	{ Id = "GoldieNugget", Name = "Goldie Nugget", Rarity = "Legendary", Color = Color3.fromRGB(255, 200, 50), Material = Enum.Material.Foil, Reflectance = 0.2, Accessory = "Crown" },
 	{ Id = "MeteorMax", Name = "Meteor Max", Rarity = "Legendary", Color = Color3.fromRGB(70, 45, 75), Material = Enum.Material.Basalt, Accessory = "Meteor" },
+	{ Id = "SunnySol", Name = "Sunny Sol", Rarity = "Legendary", Color = Color3.fromRGB(255, 165, 40), Material = Enum.Material.SmoothPlastic, Accessory = "Halo" },
 	-- Mythic
+	{ Id = "GalaxyGus", Name = "Galaxy Gus", Rarity = "Mythic", Color = Color3.fromRGB(60, 35, 110), Material = Enum.Material.Glass, Reflectance = 0.2, Accessory = "Wings" },
 	{ Id = "DiamondDuke", Name = "Diamond Duke", Rarity = "Mythic", Color = Color3.fromRGB(200, 240, 255), Material = Enum.Material.Glass, Transparency = 0.25, Reflectance = 0.3, Accessory = "Crown", AccessoryColor = Color3.fromRGB(200, 240, 255) },
 }
 
@@ -40,6 +50,15 @@ RockData.Rocks = {
 RockData.Mutations = {
 	{ Name = "Golden", Chance = 35, Multiplier = 3, Color = Color3.fromRGB(255, 205, 50) },
 	{ Name = "Rainbow", Chance = 10, Multiplier = 10, Color = Color3.fromRGB(255, 120, 220) },
+}
+
+-- Weather mutations: only from rolling while that weather is happening (see Config.Weather).
+-- They can't come from the Mutation Station.
+RockData.WeatherMutations = {
+	{ Name = "Dewdrop", Multiplier = 2, Color = Color3.fromRGB(110, 200, 255) },
+	{ Name = "Frosty", Multiplier = 3, Color = Color3.fromRGB(200, 240, 255) },
+	{ Name = "Electric", Multiplier = 5, Color = Color3.fromRGB(255, 230, 60) },
+	{ Name = "Starstruck", Multiplier = 12, Color = Color3.fromRGB(170, 120, 255) },
 }
 
 -- Lookup tables, built from the lists above
@@ -55,6 +74,10 @@ for _, rock in ipairs(RockData.Rocks) do
 	RockData.ById[rock.Id] = rock
 end
 for _, mutation in ipairs(RockData.Mutations) do
+	RockData.MutationByName[mutation.Name] = mutation
+end
+for _, mutation in ipairs(RockData.WeatherMutations) do
+	mutation.Weather = true
 	RockData.MutationByName[mutation.Name] = mutation
 end
 

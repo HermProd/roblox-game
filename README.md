@@ -12,7 +12,7 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
 
 ## How the game works
 
-- **Rock Rollers** (in a row in front of spawn): press **E** (or **X** on a controller) to roll. Pricier rollers have better odds, shown on the front of each machine:
+- **Rock Rollers** (in a row in front of spawn): press **E** (or **X** on a controller) to roll. Pricier rollers have better odds, shown on the sign beside each machine:
   - Rock Roller: 50 coins
   - Shiny Roller: 2,000 coins (no Commons)
   - Crystal Roller: 40,000 coins (Rare or better)
@@ -20,14 +20,16 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
 - **Your best 8 rocks earn coins every second.** Rarer and mutated rocks earn more. Extra rocks don't earn, so use them at the Mutation Station.
 - **Mutation Station** (the bubbling cauldron left of spawn): put in 5 of the same rock, get 1 back. 35% Golden (3x coins), 10% Rainbow (10x coins), 55% no mutation.
 - **Your 3 best rocks follow you around** as pets, each with a personality (Bouncy, Sleepy, Zoomy, Curious, Shy or Show-off).
-- **Big map** with hills, rock spires, a lake island, lily pads, mushrooms, fenced paths and clouds.
+- **22 rocks** to collect, from Common to Mythic.
+- **The map**: hills, rock spires, a rounded lake with an island, a river with a bridge, a glowing crystal grove, a rock arch, an autumn grove, mushrooms and a fairy ring.
+- **Weather**: every 8 minutes it rains, snows, storms or (rarely) stars fall for 3 minutes. Rolls during weather can get its exclusive mutation: Rain = Dewdrop (2x), Snow = Frosty (3x), Thunderstorm = Electric (5x), Starfall = Starstruck (12x).
 - **Night event**: every 10 minutes the sky fades to a starry night for 3 minutes and the **shiny pebble hunt** begins: glowing pebbles appear around the map. Walk into them for coins (Shiny Pebble, Shiny Gem, or a rare Golden Nugget).
 - **Quests sidebar** (button on the right, **F** or **LB**): 3 daily quests (new ones every day at midnight UTC) and a free Crystal Roller roll for finishing all 3.
 - **Gifts** (button above the coins, or **LT**): playtime gifts at 5, 15, 30 and 60 minutes.
 - **Shop** (or **RT**): Double Coins game pass, doubles coins per second forever.
 - **Rock Index** (**G** or **RB**): every rock in Normal, Golden and Rainbow. Each complete row gives +5% coins forever.
 - **My Rocks**: click the button, or press **Q** / **Y** on a controller (**B** closes menus).
-- **The Great Rock Roll**: every 15 minutes, everyone's best rock races down the hill. Steer with **A / D**, the **left stick**, or the on-screen arrows on phones. The top 3 win coins, and 1st place gets a Race Win on the leaderboard.
+- **The Great Rock Roll**: every 15 minutes, everyone is teleported to the race hill (hidden far from the map the rest of the time) and their best rock races down it, then they're sent back. Steer with **A / D**, the **left stick**, or the on-screen arrows on phones. The top 3 win coins, and 1st place gets a Race Win on the leaderboard.
 - **The map** is built by `src/server/Map.luau` when the game starts, so you only see it after pressing Play.
 - **Music**: add Roblox audio IDs to `MusicIds` in `src/shared/Config.luau`.
 
@@ -51,6 +53,8 @@ Rough pacing: Shiny Roller after about 5-10 minutes, Crystal after about 15-35 m
 | `src/client/Reveal.luau` | The roll / mutation reveal animation |
 | `src/client/Music.luau` | Background music and the music button |
 | `src/server/Race.luau` | The hill and the race |
+| `src/server/Weather.luau` | Picks the weather and its roll mutation |
+| `src/client/Weather.luau` | Rain, snow, lightning and starfall on screen |
 | `src/server/PlayerData.luau` | Coins, rocks, saving |
 | `src/server/Pets.luau` | The 3 rocks that follow you, and their personalities |
 | `src/client/Hud.luau` | Everything on screen |

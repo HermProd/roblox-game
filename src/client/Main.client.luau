@@ -3,6 +3,7 @@ local Client = script.Parent
 
 require(Client.Effects).Start()
 require(Client.DayNight).Start()
+require(Client.Weather).Start()
 require(Client.PetAnimator).Start()
 require(Client.Toast).Start()
 require(Client.Hud).Start()

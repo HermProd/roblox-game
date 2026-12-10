@@ -319,7 +319,9 @@ function Hud.Start()
 	end
 	remotes:WaitForChild("RollResult").OnClientEvent:Connect(function(key)
 		if RockData.Parse(key) then
-			Reveal.Play("Rolling...", allRockIds, "You got...", key)
+			local _, mutation = RockData.Parse(key)
+			local title = (mutation and mutation.Weather) and (mutation.Name:upper() .. " MUTATION!") or "You got..."
+			Reveal.Play("Rolling...", allRockIds, title, key)
 		end
 	end)
 
@@ -524,6 +526,29 @@ function Hud.Start()
 		Text = "",
 		Parent = gui,
 	})
+	local weatherLabel = text({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 66),
+		Size = UDim2.fromOffset(420, 26),
+		Text = "",
+		Parent = gui,
+	})
+	local function updateWeatherLabel()
+		local now = workspace:GetServerTimeNow()
+		local weather = workspace:GetAttribute("Weather") or ""
+		if weather ~= "" then
+			local seconds = math.max(0, math.floor((workspace:GetAttribute("WeatherEndTime") or now) - now))
+			local mutationName = workspace:GetAttribute("WeatherMutation") or ""
+			local mutation = RockData.MutationByName[mutationName]
+			weatherLabel.Text = string.format("%s! Rolls can be %s  %d:%02d", weather, mutationName:upper(), seconds // 60, seconds % 60)
+			weatherLabel.TextColor3 = mutation and mutation.Color or WHITE
+		else
+			local nextWeather = workspace:GetAttribute("NextWeatherTime")
+			local seconds = nextWeather and math.max(0, math.floor(nextWeather - now)) or 0
+			weatherLabel.Text = nextWeather and string.format("Next weather in %d:%02d", seconds // 60, seconds % 60) or ""
+			weatherLabel.TextColor3 = WHITE
+		end
+	end
 	local NIGHT_BLUE = Color3.fromRGB(170, 190, 255)
 	local function updateNightLabel()
 		local now = workspace:GetServerTimeNow()
@@ -547,6 +572,7 @@ function Hud.Start()
 		end
 		elapsed = 0
 		updateNightLabel()
+		updateWeatherLabel()
 		if workspace:GetAttribute("RaceActive") then
 			timerLabel.Text = "RACE IN PROGRESS!"
 			timerLabel.TextColor3 = GOLD
