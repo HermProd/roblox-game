@@ -12,7 +12,7 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
 
 ## How the game works
 
-- **Rock Rollers** (in a row in front of spawn): press **E** (or **X** on a controller) to roll, or **R** (D-pad up) to **roll 3 at once**. Pricier rollers have longer, fancier reveal animations. **Each roller has its own rocks** (none are shared), and its odds are on the sign beside it. A rock earns its rarity's coins times its roller's multiplier, so even the Commons get better with each roller:
+- **Rock Rollers** (in a row in the middle of the map): press **E** (or **X** on a controller) to roll, or **R** (D-pad up) to **roll 3 at once**. Pricier rollers have longer, fancier reveal animations. **Each roller has its own rocks** (none are shared), and its odds are on the sign beside it. A rock earns its rarity's coins times its roller's multiplier, so even the Commons get better with each roller:
   - Rock Roller: 50 coins, x1 (Common to Epic)
   - Shiny Roller: 2,000 coins, x5 (Common to Epic)
   - Crystal Roller: 40,000 coins, x25 (Common to Legendary)
