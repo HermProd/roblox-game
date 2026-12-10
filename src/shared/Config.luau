@@ -84,6 +84,11 @@ return {
 	-- adds this % to your coins per second, forever
 	IndexBonusPerRow = 5,
 
+	-- Shop: Double Coins game pass. Create the pass on the Roblox website (see README),
+	-- then paste its ID here. While it's 0, the shop shows "Coming soon".
+	DoubleCoinsPassId = 0,
+	DoubleCoinsPrice = 5, -- only shown in the shop; the real price is set on the Roblox website
+
 	-- Music: Roblox audio IDs, played in order on repeat. Leave empty for no music.
 	-- Find calm tracks in Studio: Toolbox > Audio, search "calm" or "peaceful".
 	MusicIds = {},

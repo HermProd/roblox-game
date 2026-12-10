@@ -21,7 +21,9 @@ To get the newest code: stop Rojo (Ctrl+C), run `git pull`, then run `.\rojo.exe
 - **Mutation Station** (the bubbling cauldron left of spawn): put in 5 of the same rock, get 1 back. 35% Golden (3x coins), 10% Rainbow (10x coins), 55% no mutation.
 - **Your best rock follows you around** as a pet.
 - **Shiny pebble hunt**: glowing pebbles appear around the map. Walk into them for coins (Shiny Pebble, Shiny Gem, or a rare Golden Nugget).
-- **Quests & Gifts sidebar** (button on the right, **F** or **LB**): 3 daily quests (new ones every day at midnight UTC), a free Crystal Roller roll for finishing all 3, and playtime gifts at 5, 15, 30 and 60 minutes.
+- **Quests sidebar** (button on the right, **F** or **LB**): 3 daily quests (new ones every day at midnight UTC) and a free Crystal Roller roll for finishing all 3.
+- **Gifts** (button above the coins, or **LT**): playtime gifts at 5, 15, 30 and 60 minutes.
+- **Shop** (or **RT**): Double Coins game pass, doubles coins per second forever.
 - **Rock Index** (**G** or **RB**): every rock in Normal, Golden and Rainbow. Each complete row gives +5% coins forever.
 - **My Rocks**: click the button, or press **Q** / **Y** on a controller (**B** closes menus).
 - **The Great Rock Roll**: every 15 minutes, everyone's best rock races down the hill. Steer with **A / D**, the **left stick**, or the on-screen arrows on phones. The top 3 win coins, and 1st place gets a Race Win on the leaderboard.
@@ -51,6 +53,17 @@ Rough pacing: Shiny Roller after about 5-10 minutes, Crystal after about 15-35 m
 | `src/server/Pets.luau` | The rock that follows you |
 | `src/client/Hud.luau` | Everything on screen |
 | `src/client/RaceClient.luau` | Steering during the race |
+
+## Setting up the Double Coins game pass
+
+1. Publish the game (File > Publish to Roblox).
+2. Go to create.roblox.com > Creations, click your game, then **Monetization > Passes**.
+3. Click **Create a Pass**, name it "Double Coins", and save.
+4. Open the pass, go to **Sales**, turn on **Item for Sale**, set the price to 5 Robux, and save.
+5. Copy the pass ID (the number in the page address) and put it in `src/shared/Config.luau`:
+   `DoubleCoinsPassId = 123456789,`
+
+In Studio, buying it is a free test purchase, so you can try it safely.
 
 ## Saving
 

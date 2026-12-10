@@ -11,6 +11,7 @@ local Map = require(Server.Map)
 local MutationStation = require(Server.MutationStation)
 local Quests = require(Server.Quests)
 local Pebbles = require(Server.Pebbles)
+local Shop = require(Server.Shop)
 
 if Config.BuildMap then
 	Map.Build(Race.Track)
@@ -25,6 +26,7 @@ local function onPlayerAdded(player)
 	PlayerData.Load(player)
 	if player.Parent then
 		Quests.Init(player)
+		task.spawn(Shop.Init, player)
 	end
 	Pets.Track(player)
 end

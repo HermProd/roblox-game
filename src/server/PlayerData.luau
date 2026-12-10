@@ -53,7 +53,8 @@ local function updateStats(player, data)
 end
 
 local function updateRocks(player, data)
-	player:SetAttribute("Income", getIncome(data))
+	local multiplier = player:GetAttribute("DoubleCoins") and 2 or 1 -- from the shop's game pass
+	player:SetAttribute("Income", getIncome(data) * multiplier)
 	player:SetAttribute("BestRock", getBestRock(data))
 	Remotes.InventoryUpdate:FireClient(player, data.Rocks, data.Discovered)
 end
@@ -286,6 +287,14 @@ function PlayerData.SaveAll()
 	local started = os.clock()
 	while pending > 0 and os.clock() - started < 25 do
 		task.wait(0.1)
+	end
+end
+
+-- Recalculates coins per second (e.g. after buying Double Coins).
+function PlayerData.RefreshIncome(player)
+	local data = profiles[player]
+	if data then
+		updateRocks(player, data)
 	end
 end
 

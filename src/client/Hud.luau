@@ -17,6 +17,8 @@ local player = Players.LocalPlayer
 local UIKit = require(script.Parent.UIKit)
 local Reveal = require(script.Parent.Reveal)
 local IndexUI = require(script.Parent.IndexUI)
+local GiftsUI = require(script.Parent.GiftsUI)
+local ShopUI = require(script.Parent.ShopUI)
 local FONT, WHITE, GOLD = UIKit.FONT, UIKit.WHITE, UIKit.GOLD
 local new, rounded, outline, text = UIKit.new, UIKit.rounded, UIKit.outline, UIKit.text
 local formatNumber, rockFace, paintFace = UIKit.formatNumber, UIKit.rockFace, UIKit.paintFace
@@ -73,17 +75,38 @@ function Hud.Start()
 		Parent = gui,
 	}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }) })
 
-	local indexButton = new("TextButton", {
+	-- Above the coins: Index and Gifts, half size each
+	local function smallButton(label, color, x)
+		return new("TextButton", {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, x, 0.42, -67),
+			Size = UDim2.fromOffset(102, 44),
+			BackgroundColor3 = color,
+			Font = FONT,
+			Text = label,
+			TextColor3 = WHITE,
+			TextScaled = true,
+			Parent = gui,
+		}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) }) })
+	end
+	local indexButton = smallButton("Index", Color3.fromRGB(70, 160, 200), 12)
+	local giftsButton = smallButton("Gifts", Color3.fromRGB(200, 100, 200), 120)
+	GiftsUI.Start(giftsButton)
+
+	-- Under My Rocks: the Shop
+	local shopButton = new("TextButton", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 12, 0.42, 124),
 		Size = UDim2.fromOffset(210, 44),
-		BackgroundColor3 = Color3.fromRGB(70, 160, 200),
+		BackgroundColor3 = Color3.fromRGB(70, 185, 110),
 		Font = FONT,
-		Text = "Index",
+		Text = "Shop",
 		TextColor3 = WHITE,
 		TextScaled = true,
 		Parent = gui,
 	}, { rounded(), outline(), new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }) })
+	ShopUI.Start(shopButton)
+
 	IndexUI.Start(indexButton)
 
 	local collection = new("Frame", {

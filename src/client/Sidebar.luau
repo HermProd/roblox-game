@@ -1,4 +1,5 @@
--- The closeable sidebar on the right: daily quests, the all-3 bonus, and playtime gifts.
+-- The closeable sidebar on the right: daily quests and the bonus for finishing all 3.
+-- (Playtime gifts have their own panel: client/GiftsUI.luau)
 -- Open/close with the Quests button, F on keyboard, or LB on a controller.
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
@@ -67,7 +68,7 @@ function Sidebar.Start()
 		Visible = false,
 		Parent = gui,
 	}, { rounded(UDim.new(0, 16)), outline(4), new("UISizeConstraint", { MaxSize = Vector2.new(320, 560) }) })
-	text({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -70, 0, 32), Text = "Quests & Gifts", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
+	text({ Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -70, 0, 32), Text = "Quests", TextXAlignment = Enum.TextXAlignment.Left, Parent = panel })
 	local close = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -8, 0, 8),
@@ -217,31 +218,6 @@ function Sidebar.Start()
 			statusLabel(bonus, "Locked")
 		end
 
-		-- Playtime gifts
-		sectionTitle("Playtime Gifts")
-		for i, gift in state.Gifts do
-			local c = card(50)
-			text({ Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -110, 1, 0), Text = gift.Reward, TextXAlignment = Enum.TextXAlignment.Left, Parent = c })
-			if gift.Claimed then
-				statusLabel(c, "Claimed", GREEN)
-			else
-				local waiting = statusLabel(c, "")
-				local shownButton = false
-				table.insert(timers, function(now)
-					if now >= gift.UnlockAt then
-						if not shownButton then
-							shownButton = true
-							waiting:Destroy()
-							claimButton(c, "Gift", i)
-							selectFirstClaim()
-						end
-						return true
-					end
-					waiting.Text = formatTime(gift.UnlockAt - now)
-				end)
-			end
-		end
-
 		selectFirstClaim()
 	end
 
@@ -259,11 +235,6 @@ function Sidebar.Start()
 		end
 		if allClaimed and not state.BonusClaimed then
 			count += 1
-		end
-		for _, gift in state.Gifts do
-			if not gift.Claimed and now >= gift.UnlockAt then
-				count += 1
-			end
 		end
 		return count
 	end
